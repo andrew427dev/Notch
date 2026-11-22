@@ -18,3 +18,6 @@
 RuleSet = {games:[{id,type,participants,unit,segmentUnits?,nassauMode?}], handicap:{basis,afterMode,startHole,byPlayer,ratio,cap}, multipliers:[{id,condition,basis,timing,factor}], combine,maxFactor,skinsTie,skinsFinal,bonus:{basis,birdie,eagle,better,applyFactor}, caps:{pairHole,pairRound},displayRate}. 비율은 정수 퍼센트. 기본값은 스트로크 단위 1, gross, 배판·보너스·한도 꺼짐, max, 이월/마지막 소멸, 환산 1. 스키마 검증은 범위를 벗어난 수, 중복 ID, 끊긴 참조, 알 수 없는 연산, 안전정수 오버플로를 거부한다.
 
 백업 봉투 {format:"golf-ledger",schemaVersion,exportedAt,presets,presetRevisions,rounds,scores,events,reports}를 검증 후 staging에 읽는다. 선택 사진은 별도 선택 내보내기. 같은 ID·내용이면 건너뛰고 내용이 다르면 양쪽 보존용 새 ID 매핑을 미리 보여준다. 매핑은 외래키까지 한 트랜잭션으로 반영한다. 미래 버전은 현재 데이터 보존 후 종료. 확정 결과는 과거 엔진이 없어도 frozen 장부로 열 수 있다.
+
+## v1 배포 데이터 예시
+실제 백업 봉투는 `{format:"golf-ledger",schemaVersion:1,data:{version:1,revision,presets,rounds}}`다. `presets[].revisions[].rules`와 `rounds[].rules`는 독립 값이다. `rounds[].scores[holeIndex][seatIndex]`는 0 기반이며 빈 셀은 null이다. `rounds[].final`에 고정 리포트와 엔진 버전을 보관한다. 즐겨찾기는 선택적 `favorite` 플래그로 이전 백업에도 호환된다. `events[].source`가 ocr:로 시작하면 확인한 사진의 SHA-256 해시를 함께 보관한다. 가상의 선수명이나 예제 라운드는 첫 방문 데이터에 넣지 않는다.

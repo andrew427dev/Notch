@@ -30,15 +30,15 @@ test(`birdie launch artwork and installed identity in ${theme} mode`, async ({pa
         ctx.drawImage(img,0,0)
         const data = ctx.getImageData(0,0,img.width,img.height).data
         const target = dark?[[255,150,120],[255,241,223]]:[[180,72,46],[100,43,66]]
-        return target.every(([r,g,b]) => {
+        return target.map(([r,g,b]) => {
           let pixels = 0
           for(let i=0;i<data.length;i+=4) {
             if(Math.abs(data[i]-r)<4 && Math.abs(data[i+1]-g)<4 && Math.abs(data[i+2]-b)<4) pixels++
           }
-          return pixels > 100
+          return pixels > 100 ? "painted" : pixels
         })
       }, {png:png.toString('base64'),dark})
-    }).toBe(true)
+    }).toEqual(['painted','painted'])
   } finally { resume() }
   await expect(page.locator('#launch')).toHaveCount(0)
   await expect(page.getByRole('link',{name:'Notch 홈'})).toBeVisible()

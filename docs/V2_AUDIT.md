@@ -25,3 +25,14 @@
 - https://github.com/csb47679154-crypto/Golf_Betting/blob/7cefe363913582a612b728350e994bb4b9c53295/index.html
 - https://golf-betting.csb47679154.workers.dev/
 - https://developers.cloudflare.com/pages/platform/limits/
+
+## 2차 반영 및 검수
+|작업|변경 파일·Figma|검증 상태|
+|---|---|---|
+|요구사항·계산·이관 계약|PRD, RULE_SPEC, DATA_MODEL, TEST_MATRIX, ROADMAP|감사 기준 4d8c315|
+|Modern Golf 디자인|별도 페이지 15:890. 기존 64개와 별도로 32가지 화면/상태 × 2테마 × 모바일·데스크톱. 기본 액션·상태·환경의 18 variants, 5개 타이포그래피 역할|128프레임 텍스트 부모 경계 검사 0건. 모바일 OCR 및 데스크톱 라이브 렌더 확인. 전체 링크 748개 이후 환경 전환 4개 추가. 디자인에는 팀/여러 방 확장 제안 포함|
+|룰·과거 데이터|engine.ts, engine-v1.ts, engine-v1-0.ts, records.ts, tests/second-release.test.mjs|구버전별 장부 재현, 변조 감지, 쌍/개인 한도, 8인 보존, 조건 스코프와 최종 타차 보정 시험|
+|입력·프리셋·결과|app.tsx, builder.tsx, fields.tsx(기존 컴포넌트 재사용), round-tools.tsx, score.ts, style.css|필드/스크린·테마·타수 표기, 설명·예시, 순위, 전체 표, 보조 기록 및 앱 재시작|
+|OCR|vision.ts, photo.tsx, app.tsx, e2e/round.spec.ts|실제 스크린 카드 로컬에서 원본/축소판 18개 총타·18개 파 일치, 누락 0. 양수 무부호 및 −1, 장식 경계 포함. 최초 6홀 체크 가장자리의 1픽셀이 '2-' 후보를 만들어 보류됨. 고립 픽셀 제거 후 양 구간 소계 일치. 확인 전 기록 변경 0은 브라우저 회귀 시험에서 검사|
+|검증 및 배포|verify-production.yml, docs/releases/*.json, iOS XCUITest|31b0cf0 CI 27개 단위·통합, Chromium/WebKit 18개 E2E 통과. 배포 8개 자산 HTTP·MIME·SHA-256 대조 성공. 후속 개인 카드 버전은 아래 릴리스 기록 참조|
+|추가 검증|정답 확인된 필드 사진 미제공. 이 환경에 실물 휴대전화 제어 경로 없음|실물 iPhone·Android 설치 및 비행기 모드 복원 미검증. simulator와 모바일 브라우저 결과를 분리. 여러 방/팀 및 실시간 동기화는 데이터 모델·Figma 단계|

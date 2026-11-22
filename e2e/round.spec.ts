@@ -68,3 +68,16 @@ test('320 pixel viewport and unloaded score are distinct',async({page})=>{
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('')
   await page.getByRole('button',{name:'실시간 결과',exact:true}).click();await expect(page.getByRole('button',{name:'결과 확정'})).toBeDisabled()
 })
+test('auto-map second-nine headers and warn when the photographed total differs',async({page})=>{
+  await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByLabel('코스 이름').fill('후반');await page.getByLabel('홀 수',{exact:true}).selectOption('18');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await page.getByRole('button',{name:'사진에서 가져오기'}).click()
+  const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1001;c.height=241;const ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='black';ctx.font='40px Arial'
+    for(let j=0;j<=10;j++)ctx.fillRect(j*100,0,1,241);for(let i=0;i<=3;i++)ctx.fillRect(0,i*80,1001,1)
+    for(let i=0;i<3;i++)for(let j=0;j<10;j++)ctx.fillText(String(j===9?[0,35,45][i]:i===0?j+10:i===1?4:5),j*100+25,i*80+55)
+    return c.toDataURL().split(',')[1]})
+  await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({buffer:Buffer.from(bytes,'base64'),mimeType:'image/png',name:'back-nine.png'})
+  await page.getByText('1 · back-nine.png',{exact:true}).click();await page.getByLabel('마지막 열은 합계 · 타수와 대조').check()
+  await page.getByRole('button',{name:'점수 후보 읽기'}).click();await expect(page.getByText(/셀 합 36 \/ 사진 35/)).toBeVisible()
+  await expect(page.getByRole('heading',{name:'10번 홀 · 선수 1',exact:true})).toBeVisible()
+})

@@ -1,6 +1,6 @@
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
-export type Grid={rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean}
+export type Grid={rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
 export type Cell={hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
 function groups(on:boolean[]){const ranges:[number,number][]=[];let start=-1
@@ -34,10 +34,10 @@ function digits(){if(templates)return templates
     const mask=binary(ctx.getImageData(0,0,90,90)),b=boxOf(mask,90,[0,0,90,90])!;templates.push({digit,sig:signature(mask,90,90,b),ratio:b[2]/b[3]})
   }return templates
 }
-function readCell(mask:Uint8Array,w:number,h:number,area:Box){
+function readCell(mask:Uint8Array,w:number,h:number,area:Box,maxDigits=2){
   const b=boxOf(mask,w,area);if(!b||b[3]<5)return {value:null,confidence:0}
   const [x,y,bw,bh]=b,ink=Array.from({length:bw},(_,i)=>{for(let j=y;j<y+bh;j++)if(mask[j*w+x+i])return true;return false})
-  const parts=groups(ink);if(parts.length>2)return {value:null,confidence:0}
+  const parts=groups(ink);if(parts.length>maxDigits)return {value:null,confidence:0}
   let value=0,confidence=1
   for(const [l,r] of parts){
     const part=boxOf(mask,w,[x+l,y,r-l,bh])!,sig=signature(mask,w,h,part),ratio=part[2]/part[3]
@@ -46,7 +46,7 @@ function readCell(mask:Uint8Array,w:number,h:number,area:Box){
       const distance=sig.reduce((acc,n,i)=>acc+Math.abs(n-t.sig[i]),0)/sig.length+.07*Math.abs(Math.log(ratio/t.ratio))
       if(distance<best){best=distance;chosen=t.digit}
     }value=value*10+chosen;confidence=Math.min(confidence,Math.max(0,1-best))
-  }return {value:value>=1&&value<=99&&confidence>.55?value:null,confidence}
+  }return {value:value>=1&&value<10**maxDigits&&confidence>.55?value:null,confidence}
 }
 function boundaries(mask:Uint8Array,w:number,h:number,vertical:boolean){
   const length=vertical?w:h,cross=vertical?h:w
@@ -67,16 +67,43 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   const mask=binary(ctx.getImageData(ox,oy,w,h))
   const bx=boundaries(mask,w,h,true),by=boundaries(mask,w,h,false)
   const fallback=(n:number,len:number)=>Array.from({length:n+1},(_,i)=>Math.round(i*len/n))
-  const xs=g.auto&&bx.length===g.cols+1?bx:fallback(g.cols,w)
-  const ys=g.auto&&by.length===g.rows+1?by:fallback(g.rows,h)
-  const cells:Cell[]=[]
-  for(let k=0;k<g.order.length;k++){const row=g.firstRow+k;if(row<0||row>=ys.length-1)continue
-    for(let j=g.firstCol;j<xs.length-1;j++){const hole=g.firstHole+j-g.firstCol;if(hole>=holes)break
-      const cw=xs[j+1]-xs[j],ch=ys[row+1]-ys[row],mx=Math.max(2,Math.floor(cw*.07)),my=Math.max(2,Math.floor(ch*.08))
-      if(cw<=mx*2||ch<=my*2)continue
-      const area:Box=[xs[j]+mx,ys[row]+my,cw-2*mx,ch-2*my]
-      cells.push({hole,seat:g.order[k],bbox:[ox+xs[j],oy+ys[row],cw,ch],...readCell(mask,w,h,area)})
-    }
+  let xs=g.auto&&bx.length===g.cols+1?bx:fallback(g.cols,w)
+  let ys=g.auto&&by.length===g.rows+1?by:fallback(g.rows,h)
+  let firstRow=g.firstRow,firstCol=g.firstCol,firstHole=g.firstHole,endCol=xs.length-1-(g.total?1:0)
+  const notes:string[]=[]
+  function area(x:number[],y:number[],col:number,row:number):Box|null{
+    const cw=x[col+1]-x[col],ch=y[row+1]-y[row],mx=Math.max(2,Math.floor(cw*.07)),my=Math.max(2,Math.floor(ch*.08))
+    return cw>mx*2&&ch>my*2?[x[col]+mx,y[row]+my,cw-2*mx,ch-2*my]:null
   }
-  return {cells,canvas,detected:[xs.length-1,ys.length-1]}
+  if(g.auto&&g.header&&bx.length>=5&&bx.length<=25&&by.length>=3&&by.length<=15){
+    // Only accept a contiguous printed hole-number sequence. Each proposal is
+    // still shown beside its source crop for explicit human confirmation.
+    let best:{row:number,col:number,hole:number,length:number}|undefined
+    for(let row=0;row<Math.min(4,by.length-2);row++){
+      const numbers=bx.slice(0,-1).map((_,col)=>{const b=area(bx,by,col,row);return b?readCell(mask,w,h,b).value:null})
+      for(let col=0;col<numbers.length;col++){
+        const start=numbers[col];if(start!==1&&start!==10)continue
+        let length=1;while(col+length<numbers.length&&start+length<=holes&&numbers[col+length]===start+length)length++
+        if(length>=3&&(!best||length>best.length))best={row,col,hole:start-1,length}
+      }
+    }
+    if(best){xs=bx;ys=by;firstRow=best.row+1+g.firstRow;firstCol=best.col;firstHole=best.hole;endCol=firstCol+best.length;notes.push('인식한 홀 번호 '+(firstHole+1)+'~'+(firstHole+best.length)+' · 선수 행을 원본과 대조하세요.')}
+  }
+  const cells:Cell[]=[]
+  for(let k=0;k<g.order.length;k++){
+    const row=firstRow+k;if(row>=ys.length-1)continue
+    const rowCells:Cell[]=[]
+    for(let j=firstCol;j<endCol;j++){
+      const hole=firstHole+j-firstCol;if(hole>=holes)break
+      const b=area(xs,ys,j,row);if(!b)continue
+      rowCells.push({hole,seat:g.order[k],bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...readCell(mask,w,h,b)})
+    }
+    if(g.total&&endCol<xs.length-1){
+      const bbox=area(xs,ys,xs.length-2,row),total=bbox?readCell(mask,w,h,bbox,3).value:null
+      if(total===null||rowCells.some(c=>c.value===null))notes.push((k+1)+'번째 선수 합계 판독 보류')
+      else{const sum=rowCells.reduce((n,c)=>n+c.value!,0);notes.push((k+1)+'번째 선수 '+(sum===total?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total)}
+    }
+    cells.push(...rowCells)
+  }
+  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1]}
 }

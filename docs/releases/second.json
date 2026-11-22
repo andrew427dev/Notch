@@ -1,0 +1,13 @@
+{
+  "source": "31b0cf0dde1e21cd309d47e3ffb4dd3d38663d0c",
+  "assets": {
+    "assets/index-B5FaAAlG.js": "7d5972352d37c3b3b47f7d36b72c2d6ff840628a94b1e1ea2130249ea263086b",
+    "assets/index-CWykFTkK.css": "5f363262a490b28b919e67fd28d553ca5b2d5a330a39bec317e3d5992137bc6e",
+    "assets/ocr.worker-CHqaxcd7.js": "2eae9ab5bd415de10ccee26007498554f346a0d7d2c3703908516b8adec93efa",
+    "icon-192.png": "b9bd7a7a4ab3a76e70465e04e661f8788a021837c5b0eb685b14e76252f069a8",
+    "icon-512.png": "df9fa79e573bba5185ec1398d4797cca64fcfafb265d918ef142697ab69725f7",
+    "index.html": "e16e76c782f9beda02ad4ddce24d8d3f0ec7577eb7127be126e50bcc2f8d5d4b",
+    "manifest.webmanifest": "c5a0247e2f68880763259aa85e51b46ce34a8246e579e21aef875bfd9275a62c",
+    "sw.js": "e0b325f777894431b97f5e948374b8f69f6fcc62a1496dc316977aaac32588a5"
+  }
+}

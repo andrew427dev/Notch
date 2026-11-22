@@ -7,22 +7,42 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
+    runs-on: macos-15
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - name: Compare the latest release with the production origin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install playwright install webkit
+      - name: Verify from a clean Safari-engine context
         run: |
-          python3 - <<'PY'
-          import hashlib, json, pathlib, urllib.request
-          root = pathlib.Path('docs/releases')
-          release = json.loads(sorted(root.glob('*.json'))[-1].read_text())
-          print('Source', release['source'])
-          for path, expected in release['assets'].items():
-              url = 'https://golf-ledger-498.pages.dev/' + path
-              with urllib.request.urlopen(url, timeout=15) as response:
-                  actual = hashlib.sha256(response.read()).hexdigest()
-                  print(response.status, response.headers.get_content_type(), path, actual)
-                  if response.status != 200 or actual != expected:
-                      raise SystemExit('Production differs: ' + path)
-          PY
+          node --input-type=module <<'JS'
+          import {webkit} from 'playwright'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,readdirSync} from 'node:fs'
+          const file=readdirSync('docs/releases').filter(n=>n.endsWith('.json')).sort().at(-1)
+          const release=JSON.parse(readFileSync('docs/releases/'+file))
+          const browser=await webkit.launch()
+          try {
+            const ctx=await browser.newContext({serviceWorkers:'block'})
+            const page=await ctx.newPage()
+            const origin='https://golf-ledger-498.pages.dev'
+            const home=await page.goto(origin)
+            if(home.status()!==200)throw Error('Home HTTP '+home.status())
+            await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
+            for(const [path,expected] of Object.entries(release.assets)){
+              const data=await page.evaluate(async path=>{
+                const r=await fetch('/'+path,{cache:'no-store'})
+                if(!r.ok)throw Error(path+' HTTP '+r.status)
+                const h=await crypto.subtle.digest('SHA-256',await r.arrayBuffer())
+                return {hash:Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join(''),type:r.headers.get('content-type')}
+              },path)
+              console.log(path,data.type,data.hash)
+              if(data.hash!==expected)throw Error('Production differs: '+path)
+              const mime=path.endsWith('.js')?/javascript/:path.endsWith('.css')?/text\/css/:path.endsWith('.png')?/image\/png/:path.endsWith('.html')?/text\/html/:/json/
+              if(!mime.test(data.type))throw Error('Unexpected MIME: '+path)
+            }
+          } finally {await browser.close()}
+          JS

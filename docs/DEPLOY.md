@@ -12,7 +12,7 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 ## 현재 공개 버전 · 화이트·인디고
 
-[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)에 1차 확정 디자인을 반영했다. 소스는 [e5319c8](https://github.com/andrew427dev/Notch/commit/e5319c86cee924cb9d3e632a8202f49ec5f316c0)이며, [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45023939971)을 통과한 빌드의 캐시 식별자는 `golf-ledger-cdd5823ea07f6142`이다. [공개 파일 10개의 SHA-256 목록](releases/v006-indigo.json) · [운영 검증 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)
+[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)에 1차 확정 디자인을 반영했다. 공개 홈 재접속 수정 소스는 [807d013](https://github.com/andrew427dev/Notch/commit/807d013bac551dda4ed3040c18be9367f16834ea)이며, [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45025778736)을 통과했다. 홈 문서는 사이트 루트 응답을 캐시에 저장한다. [공개 파일 10개의 SHA-256 목록](releases/v007-navigation.json) · [운영 검증 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)
 
 이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 기존 주소(https://golf-ledger-498.pages.dev/)를 사용하던 기기는 해당 주소에 기록을 보관한다. 새 고정 주소(https://notch.golf-ledger-498.pages.dev/)는 별도 보관함을 사용한다. 기록을 옮길 때는 기존 주소에서 백업한 JSON을 새 주소에서 복원한다. 기존 사이트 데이터를 삭제하면 로컬 기록을 잃을 수 있다.
 

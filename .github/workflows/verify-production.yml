@@ -16,7 +16,7 @@ jobs:
           node-version: 22
       - run: npm ci --no-audit --no-fund
       - run: npx --no-install playwright install webkit chromium
-      - name: Verify published assets in WebKit and offline launch in Chromium
+      - name: Verify published assets, returning visits and offline launch
         run: |
           node --input-type=module <<'JS'
           import {chromium,webkit} from 'playwright'
@@ -49,21 +49,27 @@ jobs:
               await ctx.close()
             }
           } finally {await browser.close()}
-          const offlineBrowser=await chromium.launch()
-          try {
-            const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
-            const app=await live.newPage()
-            await app.goto(release.appUrl)
-            await app.getByText('오프라인 준비됨',{exact:true}).waitFor()
-            await app.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
-            await live.setOffline(true)
-            await app.reload({waitUntil:'domcontentloaded'})
-            await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
-            await app.getByRole('button',{name:'새 라운드',exact:true}).click()
-            await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
-            console.log('Offline round setup passed',release.appUrl)
-            await live.close()
-          } finally {await offlineBrowser.close()}
+          for(const engine of [chromium,webkit]){
+            const offlineBrowser=await engine.launch()
+            try {
+              for(const address of new Set([release.appUrl,release.deployment])){
+                const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
+                const app=await live.newPage()
+                await app.goto(address)
+                await app.getByText('오프라인 준비됨',{exact:true}).waitFor()
+                await app.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
+                await app.reload({waitUntil:'domcontentloaded'})
+                await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
+                await live.setOffline(true)
+                await app.reload({waitUntil:'domcontentloaded'})
+                await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
+                await app.getByRole('button',{name:'새 라운드',exact:true}).click()
+                await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
+                console.log('Returning and offline visits passed',engine.name(),address)
+                await live.close()
+              }
+            } finally {await offlineBrowser.close()}
+          }
           JS
       - uses: actions/upload-artifact@v4
         with:

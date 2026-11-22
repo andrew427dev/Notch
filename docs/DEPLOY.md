@@ -12,7 +12,7 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 ## 현재 공개 버전 · 화이트·인디고
 
-[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)과 [기존 주소](https://golf-ledger-498.pages.dev/)에 같은 빌드를 배포했다. v010은 라운드 준비·점수·사진 교정·결과·프리셋·룰 빌더·기록·백업/복원·통계의 화면 구성을 갱신한다. [소스 e90963e](https://github.com/andrew427dev/Notch/commit/e90963e195b65013d3937dec4c70e0b990be40e0) · [브라우저 시험과 화면 캡처](https://github.com/andrew427dev/Notch/actions/runs/45030546406) · [공개 자산 SHA-256](releases/v010-screen-qa.json) · [v009 홈 배포](releases/v009-round-home.json)
+[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)과 [기존 주소](https://golf-ledger-498.pages.dev/)에서 사진 교정·결과 장부의 메뉴 목적지를 바로 연다. [소스 4b6070a](https://github.com/andrew427dev/Notch/commit/4b6070a96a14d77e9b3bccfb0501c255d99f730e) · [전체 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45032054173) · [공개 자산 해시](releases/v011-task-navigation.json) · [v010 내부 9개 화면](releases/v010-screen-qa.json) · [프로젝트 현황](PROJECT_STATUS.md)
 
 이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 기존 주소(https://golf-ledger-498.pages.dev/)를 사용하던 기기는 해당 주소에 기록을 보관한다. 새 고정 주소(https://notch.golf-ledger-498.pages.dev/)는 별도 보관함을 사용한다. 기록을 옮길 때는 기존 주소에서 백업한 JSON을 새 주소에서 복원한다. 기존 사이트 데이터를 삭제하면 로컬 기록을 잃을 수 있다.
 

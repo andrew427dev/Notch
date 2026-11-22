@@ -20,7 +20,7 @@
 
 ## 1차 확정 디자인
 
-버디 심볼과 화이트·인디고 배색을 확정했다. 다음 검토 대상은 홈, 점수 입력, 결과 사이의 화면 구성이다. [필드·스크린 비교 보드](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [브랜드 명세](docs/BRAND.md) · [화면별 설계](docs/UI_UX_V3.md)
+버디 심볼과 화이트·인디고 배색을 확정했다. 홈과 내부 9개 화면을 배포했다. 현재 검증 범위와 남은 항목은 [프로젝트 현황](docs/PROJECT_STATUS.md)에서 확인한다. [필드·스크린 비교 보드](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [브랜드 명세](docs/BRAND.md) · [화면별 설계](docs/UI_UX_V3.md)
 
 ## 실행
 Node 22.13 이상에서 `npm ci`, `npm run dev`로 개발 서버를 연다. `npm test`는 독립 계산·기록 검증, `npm run build`는 타입 검사와 정적 번들·버전 캐시 생성이다. 프로덕션 빌드에서 `npx playwright install chromium webkit` 후 `npm run e2e`를 실행한다.

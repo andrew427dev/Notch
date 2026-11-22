@@ -74,3 +74,7 @@ Chromium과 WebKit에서 320×568, 390×844, 844×390, 1360×830, 1720×1233 크
 | 실기기 및 원본 필드 카드 | 실물 iPhone·Android의 홈 화면 설치, 실제 종이 카드 인식률 | 미검증 |
 
 [실행 기록 및 화면 이미지](https://github.com/andrew427dev/Notch/actions/runs/45030546406) · [화면별 디자인 적용 내역](UI_UX_V3.md)
+
+## v011 메뉴 회귀
+
+390px·1360px에서 홈 버튼과 내부 메뉴를 직접 누른다. 빈 보관함의 사진·장부 목적지, 생성 경유 후 원래 작업 복귀, 진행 중 라운드 ID 유지, 없는 ID 복구, 확정 원본에서 정정 사본으로 사진 교정을 시험한다. [전체 CI](https://github.com/andrew427dev/Notch/actions/runs/45032054173) · [검수 기록](PROJECT_STATUS.md)

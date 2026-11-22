@@ -34,6 +34,14 @@ jobs:
               const home=await page.goto(origin)
               if(home?.status()!==200)throw Error('Home HTTP '+home?.status())
               await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
+              await page.setViewportSize({width:1360,height:830})
+              await page.getByRole('complementary').getByRole('button',{name:'사진 교정',exact:true}).click()
+              await page.getByRole('heading',{name:'교정할 라운드가 필요합니다'}).waitFor()
+              if(new URL(page.url()).hash!=='#/photo')throw Error('Photo menu destination')
+              await page.getByRole('complementary').getByRole('button',{name:'결과 장부',exact:true}).click()
+              await page.getByRole('heading',{name:'아직 결과 장부가 없습니다'}).waitFor()
+              if(new URL(page.url()).hash!=='#/result')throw Error('Ledger menu destination')
+              await page.goto(origin)
               for(const [path,expected] of Object.entries(release.assets)){
                 const data=await page.evaluate(async path=>{
                   const r=await fetch('/'+path,{cache:'no-store'})

@@ -41,7 +41,7 @@ jobs:
               },path)
               console.log(path,data.type,data.hash)
               if(data.hash!==expected)throw Error('Production differs: '+path)
-              const mime=path.endsWith('.js')?/javascript/:path.endsWith('.css')?/text\/css/:path.endsWith('.png')?/image\/png/:path.endsWith('.html')?/text\/html/:/json/
+              const mime=path.endsWith('.js')?/javascript/:path.endsWith('.css')?/text\/css/:path.endsWith('.svg')?/image\/svg\+xml/:path.endsWith('.png')?/image\/png/:path.endsWith('.html')?/text\/html/:/json/
               if(!mime.test(data.type))throw Error('Unexpected MIME: '+path)
             }
           } finally {await browser.close()}

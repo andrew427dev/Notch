@@ -1,0 +1,16 @@
+{
+  "source": "e59fe2821b5f92d6c6a0253eeaa0c724c030a9b5",
+  "deployment": "6a0e42ea",
+  "assets": {
+    "assets/index-7YO0EoIT.css": "d27c906a429087b8d2005ebc961bfe9f7eac62a6edbf93d0e048f320318c9aa1",
+    "assets/index-AuWxsS1h.js": "51ad166c4d2602ee29a49178479432bad620f43946f631deb8d3d2fb4c3a9750",
+    "assets/ocr.worker-D8cutAmZ.js": "9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a",
+    "icon-180.png": "c763668f5e58b542ca28b92d344d38766ba211eb24d79d86081c8a9d0465219f",
+    "icon-192.png": "a1a0ec034891970602125cbd04817864834a1ab4dd183f957f295c71681b783c",
+    "icon-512.png": "0dd05af2827fc5c03373ddb63eaf92eee14ba4b9cbf7879222ffb3c97720fbf8",
+    "index.html": "b6b42cd175037c247e78db7a20dfe2f99a6fcdf1f5b0fefb45d7642c9cbcbec4",
+    "manifest.webmanifest": "2f36316e63054801feb3d89e4e2d17ec665fe914150a225f3a407c0428e37129",
+    "notch.svg": "c8bf1ab1dcecccdc93a526f47642ef7b7e013269f7d2876ada2ddf70d78ecd03",
+    "sw.js": "6d77f0422564d0c9bf70cd6a59a33069b759d389a4c3ebcea95dcbbf872bad05"
+  }
+}

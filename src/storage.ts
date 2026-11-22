@@ -1,0 +1,36 @@
+import {empty, type Library} from './records'
+const dbPromise=new Promise<IDBDatabase>((resolve,reject)=>{
+  const req=indexedDB.open('golf-ledger',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('library')
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=()=>reject(req.error)
+})
+export async function read():Promise<Library>{
+  const db=await dbPromise
+  return new Promise((resolve,reject)=>{
+    const req=db.transaction('library').objectStore('library').get('current')
+    req.onsuccess=()=>resolve(req.result??empty())
+    req.onerror=()=>reject(req.error)
+  })
+}
+export async function write(expected:number,mutate:(draft:Library)=>void):Promise<Library>{
+  const db=await dbPromise
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('library','readwrite'),store=tx.objectStore('library'),req=store.get('current')
+    let draft:Library, cause:unknown
+    req.onsuccess=()=>{
+      try{
+        draft=req.result??empty()
+        if(draft.revision!==expected)throw Error('다른 탭에서 기록이 바뀌었습니다. 최신 기록을 확인하고 다시 적용하세요.')
+        mutate(draft);draft.revision=expected+1;store.put(draft,'current')
+      }catch(e){cause=e;tx.abort()}
+    }
+    tx.oncomplete=()=>resolve(draft)
+    tx.onabort=()=>reject(cause??tx.error??new Error('저장하지 못했습니다. 남은 공간을 확인하세요.'))
+    tx.onerror=()=>reject(tx.error)
+  })
+}
+export function download(name:string,data:string){
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}

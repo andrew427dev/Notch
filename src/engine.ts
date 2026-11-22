@@ -11,7 +11,7 @@ export type Hole = {par:number, si:number}
 export type Player = {id:string,name:string,handicap:number}
 export type Round = {players:Player[],holes:Hole[],scores:(number|null)[][],rules:Rules,concessions?:Record<string,Record<number,number>>}
 export type Entry = {hole:number,game:string,from:number,to:number,points:number,reason:string}
-export const ENGINE='1.0.0'
+export const ENGINE='1.1.0'
 export const defaults=():Rules=>({games:[{id:'stroke',type:'stroke',unit:1}],basis:'gross',after:{mode:'off',start:1,bySeat:[],percent:50,cap:9},factors:[],combine:'max',maxFactor:8,tie:'carry',last:'void',bonus:{basis:'gross',birdie:0,eagle:0,better:0,scale:false},holeCap:null,roundCap:null,rate:1})
 function requireValue(ok:unknown,label:string):asserts ok{if(!ok)throw new Error(label)}
 function int(n:number,min:number,max:number,label:string){requireValue(Number.isSafeInteger(n)&&n>=min&&n<=max,label)}
@@ -42,7 +42,7 @@ export function allowance(handicap:number, rank:number, holes:number){
   const amount=Math.abs(handicap), order=handicap<0?holes+1-rank:rank
   return Math.sign(handicap)*(Math.floor(amount/holes)+Number(order<=amount%holes))
 }
-export function calculate(round:Round){
+function calculateScoredHoles(round:Round){
   const {players,holes,scores,rules:r}=round, H=holes.length, N=players.length
   requireValue([9,18].includes(H)&&scores.length===H,'코스 길이');int(N,2,4,'참가 인원');validateRules(r,N,H)
   requireValue(new Set(players.map(p=>p.id)).size===N,'선수 ID 중복')
@@ -115,4 +115,70 @@ export function calculate(round:Round){
   requireValue(totals.reduce((a,b)=>a+b,0)===0,'원장 불일치')
   const converted=totals.map(p=>{const value=p*r.rate;int(value,-Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER,'환산 범위');return value})
   return {engine:ENGINE,through:audit.length,complete:audit.length===H,entries,totals,converted,audit,stable}
+}
+
+// A conceded hole has a match outcome even if nobody enters a stroke score.
+export function matchProgress(round:Round, game:Game) {
+  const [a,b]=game.pair!, count=round.holes.length, rule=round.rules
+  let lead=0, played=0, closed=false
+  const backRanks=round.holes.slice(9).map(h=>h.si).sort((x,y)=>x-y)
+  const base=(i:number,seat:number)=>{
+    const score=round.scores[i][seat]
+    if(score===null)return null
+    return score-(rule.basis==='net'?allowance(round.players[seat].handicap,round.holes[i].si,count):0)
+  }
+  const net=(i:number,seat:number)=>{
+    const value=base(i,seat)
+    if(value===null)return null
+    if(rule.after.mode==='fixed'&&i+1>=rule.after.start)return value-(rule.after.bySeat[seat]??0)
+    if(rule.after.mode==='front'&&i>=9){
+      const totals=round.players.map((_,s)=>round.holes.slice(0,9).reduce((n,_h,k)=>n+(base(k,s)??NaN),0))
+      if(totals.some(n=>!Number.isFinite(n)))return null
+      const strokes=Math.min(rule.after.cap,Math.floor((totals[seat]-Math.min(...totals))*rule.after.percent/100))
+      return value-allowance(strokes,backRanks.indexOf(round.holes[i].si)+1,9)
+    }
+    return value
+  }
+  for(let i=0;i<count;i++){
+    const conceded=round.concessions?.[game.id]?.[i+1]
+    if(conceded!==undefined)lead+=conceded===a?1:-1
+    else {
+      const left=net(i,a),right=net(i,b)
+      if(left===null||right===null)break
+      lead+=Math.sign(right-left)
+    }
+    played=i+1
+    if(Math.abs(lead)>count-played||played===count){closed=true;break}
+  }
+  return {lead,played,closed}
+}
+export function calculate(round:Round){
+  const report=calculateScoredHoles(round)
+  if(report.complete)return report
+  const r=round.rules
+  if(r.games.some(g=>g.type!=='match')||r.bonus.birdie||r.bonus.eagle||r.bonus.better)return report
+  const progress=r.games.map(g=>matchProgress(round,g))
+  // Aggregate match awards per pair in closing-hole order before applying caps.
+  const extra:Entry[]=[], balances=new Map<string,number>()
+  for(let h=1;h<=round.holes.length;h++){
+    const awards:Entry[]=[]
+    r.games.forEach((g,i)=>{
+      const m=progress[i]
+      if(!m.closed||m.played!==h||!m.lead||!g.unit)return
+      const [a,b]=g.pair!
+      awards.push({hole:h,game:g.id,from:m.lead>0?b:a,to:m.lead>0?a:b,points:g.unit,reason:`승차 ${Math.abs(m.lead)} · 남은 ${round.holes.length-h}홀`})
+    })
+    extra.push(...awards)
+    for(let a=0;a<round.players.length;a++)for(let b=a+1;b<round.players.length;b++){
+      const delta=awards.reduce((s,e)=>s+(e.from===b&&e.to===a?e.points:e.from===a&&e.to===b?-e.points:0),0)
+      const key=a+'-'+b, prev=balances.get(key)??0, clamp=(x:number,l:number|null)=>l===null?x:Math.max(-l,Math.min(l,x))
+      const clipped=clamp(delta,r.holeCap),next=clamp(prev+clipped,r.roundCap)
+      for(const [adj,reason] of [[clipped-delta,'홀 한도'],[next-prev-clipped,'라운드 한도']] as const)
+        if(adj)extra.push({hole:h,game:'cap',from:adj>0?b:a,to:adj>0?a:b,points:Math.abs(adj),reason})
+      balances.set(key,next)
+    }
+  }
+  const totals=round.players.map(()=>0)
+  for(const e of extra){totals[e.from]-=e.points;totals[e.to]+=e.points}
+  return {...report,entries:extra,totals,converted:totals.map(n=>n*r.rate),complete:progress.every(m=>m.closed)}
 }

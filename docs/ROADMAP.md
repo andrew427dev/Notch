@@ -17,3 +17,6 @@
 - Figma 편집 파일 https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22 · 모바일 시작점 3:2, 데스크톱 시작점 3:781. 각 32개 화면, 탐색 연결 264개. Noto Sans KR 확인, 320px 모바일 텍스트 경계 점검. OCR 원본 비교와 홀 이동 컴포넌트 추가.
 - 비공개 GitHub https://github.com/andrew427dev/golf-ledger · Cloudflare 대시보드에서 Workers Free ($0) 확인.
 - 2단계 중간 검증: 독립 TypeScript 엔진 및 프리셋/백업 모듈. Node 테스트 18개 통과(혼합 규칙 200 라운드 포함), 엄격 TypeScript 검사 통과. 매치 컨시드와 미입력 홀의 병행 처리 및 제품 통합은 별도 검증 대상.
+- 기존 Figma 64프레임 및 탐색 연결 264개 재조회. 모바일 홈·룰·라이브·결과·프리셋·OCR와 데스크톱 홈을 구현 기준으로 대조.
+- 엔진 1.1.0: 컨시드 단독으로 조기 종료되는 매치와 혼합 게임의 미입력 보류 테스트 추가. 로컬 19개 통과.
+- React 화면·IndexedDB·서비스 워커·사진 숫자 워커 통합. 무료 Pages 정적 배포 대상으로 빌드. 실기기 설치와 실제 카드 성능은 별도 검증 대상.

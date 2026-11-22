@@ -1,6 +1,6 @@
 import { calculate, validateRules, ENGINE } from './engine.ts'
 import type { Round, Rules } from './engine.ts'
-export type Preset={id:string,name:string,revisions:{version:number,rules:Rules}[],deleted:boolean}
+export type Preset={id:string,name:string,revisions:{version:number,rules:Rules}[],deleted:boolean,favorite?:boolean}
 export type Saved=Round & {id:string,title:string,date:string,revision:number,previous?:string,preset?:{id:string,version:number},engine:string,final?:ReturnType<typeof calculate>,events:{hole:number,seat:number,before:number|null,after:number|null,source:string}[]}
 export type Library={version:1,revision:number,presets:Preset[],rounds:Saved[]}
 export const empty=():Library=>({version:1,revision:0,presets:[],rounds:[]})

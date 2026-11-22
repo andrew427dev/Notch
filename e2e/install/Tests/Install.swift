@@ -10,7 +10,7 @@ final class GolfInstall: XCTestCase {
         let share = safari.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Share' OR identifier == 'ShareButton'")).firstMatch
         if !share.exists {
             let more = safari.buttons["More"]
-            if more.exists { more.tap() } else { safari.buttons["Page Menu"].tap() }
+            if more.exists { more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } else { safari.buttons["Page Menu"].tap() }
         }
         let shareAction = safari.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH[c] 'Share' OR identifier == 'ShareButton'")).firstMatch

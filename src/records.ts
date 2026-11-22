@@ -1,7 +1,7 @@
-import { calculate, validateRules, ENGINE } from './engine.ts'
+import { calculate, validateRules } from './engine.ts'
 import type { Round, Rules } from './engine.ts'
 export type Preset={id:string,name:string,revisions:{version:number,rules:Rules}[],deleted:boolean,favorite?:boolean}
-export type Saved=Round & {id:string,title:string,date:string,revision:number,previous?:string,preset?:{id:string,version:number},engine:string,final?:ReturnType<typeof calculate>,events:{hole:number,seat:number,before:number|null,after:number|null,source:string}[]}
+export type Saved=Round & {environment?:'field'|'screen',assists?:Record<string,{mulligans:number,gimme:boolean,autoHoleOut:boolean}>,id:string,title:string,date:string,revision:number,previous?:string,preset?:{id:string,version:number},engine:string,final?:ReturnType<typeof calculate>,events:{hole:number,seat:number,before:number|null,after:number|null,source:string}[]}
 export type Library={version:1,revision:number,presets:Preset[],rounds:Saved[]}
 export const empty=():Library=>({version:1,revision:0,presets:[],rounds:[]})
 export function savePreset(db:Library,name:string,rules:Rules,id?:string){
@@ -23,7 +23,7 @@ export function setScore(round:Saved,hole:number,seat:number,value:number|null,s
 export function finalize(round:Saved){
   if(round.final)return
   const result=calculate(round);if(!result.complete)throw Error('모든 홀의 점수를 확인하세요.')
-  round.final=structuredClone(result);round.engine=ENGINE;round.revision++
+  round.final=structuredClone(result);round.engine=result.engine;round.revision++
 }
 export function correction(round:Saved):Saved{
   if(!round.final)throw Error('확정본만 정정할 수 있습니다.')
@@ -41,12 +41,17 @@ export function parseBackup(raw:string):Library{
   for(const p of d.presets){if(!p.name?.trim()||!p.revisions.length||typeof p.deleted!=='boolean')throw Error('프리셋 형식')
     p.revisions.forEach((v,i)=>{if(v.version!==i+1)throw Error('프리셋 버전');validateRules(v.rules)})}
   for(const r of d.rounds){
+    if(r.environment!==undefined&&!['field','screen'].includes(r.environment))throw Error('환경 값')
+    if(r.assists)for(const [key,a] of Object.entries(r.assists)){
+      const [h,seat]=key.split('-').map(Number)
+      if(r.environment!=='screen'||key!==h+'-'+seat||!r.holes[h]||!r.players[seat]||!Number.isInteger(a.mulligans)||a.mulligans<0||a.mulligans>99||typeof a.gimme!=='boolean'||typeof a.autoHoleOut!=='boolean')throw Error('스크린 기록 형식')
+    }
     const checked=calculate(r)
     if(!r.title?.trim()||!r.date||!Array.isArray(r.events)||!Number.isSafeInteger(r.revision))throw Error('라운드 형식')
     if(r.previous&&!d.rounds.some(x=>x.id===r.previous))throw Error('원본 라운드 누락')
     if(r.preset&&!d.presets.find(p=>p.id===r.preset!.id)?.revisions.some(v=>v.version===r.preset!.version))throw Error('프리셋 버전 누락')
     if(r.final){if(!r.final.complete||!checked.complete||r.final.totals.length!==r.players.length||r.final.totals.reduce((a,b)=>a+b,0)!==0)throw Error('확정 장부 손상')
-      if(r.engine===ENGINE&&JSON.stringify(r.final)!==JSON.stringify(checked))throw Error('확정 장부 검산 오류')}
+      if(JSON.stringify(r.final)!==JSON.stringify(checked))throw Error('확정 장부 검산 오류')}
   }
   return d
 }

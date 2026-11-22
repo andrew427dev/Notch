@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calculate as calc,allowance,defaults} from '../src/engine.ts'
+import {calculate as calc,allowance,defaults,ENGINE} from '../src/engine.ts'
 import {empty,savePreset,setScore,finalize,correction,exportBackup,parseBackup,mergeBackup,presetFile} from '../src/records.ts'
-const round=(H=9,N=2)=>({id:'r',engine:'1.0.0',title:'한빛',date:'2026-11-22',revision:0,events:[],players:Array.from({length:N},(_,i)=>({id:String(i),name:'선수'+i,handicap:0})),holes:Array.from({length:H},(_,i)=>({par:4,si:i+1})),scores:Array.from({length:H},()=>Array(N).fill(4)),rules:defaults()})
+const round=(H=9,N=2)=>({id:'r',engine:ENGINE,title:'한빛',date:'2026-11-22',revision:0,events:[],players:Array.from({length:N},(_,i)=>({id:String(i),name:'선수'+i,handicap:0})),holes:Array.from({length:H},(_,i)=>({par:4,si:i+1})),scores:Array.from({length:H},()=>Array(N).fill(4)),rules:defaults()})
 function game(r,type,unit=1,extra={}){r.rules.games=[{id:type,type,unit,...extra}]}
 const manual=(id,factor,holes=[1])=>({id,trigger:'manual',holes,factor,timing:'current',basis:'gross'})
 test('T01 T02 stroke pair ledger and ties',()=>{const r=round(9,3);r.scores[0]=[4,5,6];r.rules.games[0].unit=10;assert.deepEqual(calc(r).totals,[30,0,-30]);assert.equal(calc(r).entries.length,3)})

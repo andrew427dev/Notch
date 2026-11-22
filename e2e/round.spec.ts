@@ -117,3 +117,25 @@ test('two tabs report a stale write and keep the first committed value',async({p
   await page.getByRole('button',{name:'선수 1 한 타 줄이기'}).click()
   await expect(page.getByRole('alert')).toContainText('다른 탭');await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
 })
+
+test('screen relative input, assist metadata, theme and local persistence',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByLabel('라운드 환경').selectOption('screen')
+  await page.getByLabel('코스 이름').fill('스크린 검산')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await page.getByLabel('점수 표기').selectOption('relative')
+  for(const [seat,token] of [[1,'E'],[2,'+1']] as const){
+    const input=page.getByLabel('선수 '+seat+' 타수',{exact:true})
+    await input.fill(token);await input.press('Enter');await expect(input).toHaveValue(token)
+  }
+  await page.getByText('스크린 보조 기록',{exact:true}).click()
+  await page.getByLabel('기브미',{exact:true}).first().check()
+  await page.reload()
+  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('4')
+  await page.getByText('스크린 보조 기록',{exact:true}).click()
+  await expect(page.getByLabel('기브미',{exact:true}).first()).toBeChecked()
+  await page.getByRole('button',{name:'실시간 결과',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'선수 1 +1 P'})).toBeVisible()
+})

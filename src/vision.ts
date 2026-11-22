@@ -1,7 +1,8 @@
+import {grossFromText,type Notation} from './score.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
-export type Grid={rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
-export type Cell={hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
+export type Grid={notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
+export type Cell={raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
 function groups(on:boolean[]){const ranges:[number,number][]=[];let start=-1
   for(let i=0;i<=on.length;i++){if(on[i]&&start<0)start=i;if(!on[i]&&start>=0){ranges.push([start,i]);start=-1}}return ranges}
@@ -19,34 +20,37 @@ function boxOf(mask:Uint8Array,w:number,area:Box):Box|null{
   for(let j=y;j<y+bh;j++)for(let i=x;i<x+bw;i++)if(mask[j*w+i]){l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j)}
   return r<0?null:[l,t,r-l+1,b-t+1]
 }
-function binary(data:ImageData){
+function binary(data:ImageData,dark=false){
   const gray=new Uint8Array(data.width*data.height),hist=Array<number>(256).fill(0)
   let sum=0;for(let i=0;i<gray.length;i++){const k=i*4,v=Math.round(.299*data.data[k]+.587*data.data[k+1]+.114*data.data[k+2]);gray[i]=v;hist[v]++;sum+=v}
   let left=0,acc=0,best=-1,threshold=120
   for(let i=0;i<255;i++){left+=hist[i];acc+=i*hist[i];if(!left||left===gray.length)continue;const gap=acc/left-(sum-acc)/(gray.length-left),score=left*(gray.length-left)*gap*gap;if(score>best){best=score;threshold=i}}
-  return gray.map(x=>Number(x<=Math.min(210,threshold)))
+  return gray.map(x=>Number(dark?x>threshold:x<=Math.min(210,threshold)))
 }
-let templates:{digit:number,sig:number[],ratio:number}[]|undefined
+let templates:{digit:string,sig:number[],ratio:number}[]|undefined
 function digits(){if(templates)return templates
   templates=[];const c=new OffscreenCanvas(90,90),ctx=c.getContext('2d',{willReadFrequently:true})!
-  for(const font of ['Arial','Georgia','monospace','sans-serif'])for(const weight of ['normal','bold'])for(let digit=0;digit<=9;digit++){
+  for(const font of ['Arial','Georgia','monospace','sans-serif'])for(const weight of ['normal','bold'])for(const digit of '0123456789E+-'){
     ctx.fillStyle='#fff';ctx.fillRect(0,0,90,90);ctx.fillStyle='#000';ctx.font=weight+' 60px '+font;ctx.fillText(String(digit),10,70)
     const mask=binary(ctx.getImageData(0,0,90,90)),b=boxOf(mask,90,[0,0,90,90])!;templates.push({digit,sig:signature(mask,90,90,b),ratio:b[2]/b[3]})
   }return templates
 }
-function readCell(mask:Uint8Array,w:number,h:number,area:Box,maxDigits=2){
+function readCell(mask:Uint8Array,w:number,h:number,area:Box,maxDigits=2,notation?:Notation){
   const b=boxOf(mask,w,area);if(!b||b[3]<5)return {value:null,confidence:0}
   const [x,y,bw,bh]=b,ink=Array.from({length:bw},(_,i)=>{for(let j=y;j<y+bh;j++)if(mask[j*w+x+i])return true;return false})
   const parts=groups(ink);if(parts.length>maxDigits)return {value:null,confidence:0}
-  let value=0,confidence=1
+  let raw='',confidence=1
   for(const [l,r] of parts){
     const part=boxOf(mask,w,[x+l,y,r-l,bh])!,sig=signature(mask,w,h,part),ratio=part[2]/part[3]
-    let best=Infinity,chosen=0
+    let best=Infinity,chosen=''
     for(const t of digits()){
+      if(!/[0-9]/.test(t.digit)&&!(notation==='relative'||(notation==='net'&&t.digit==='-')))continue
       const distance=sig.reduce((acc,n,i)=>acc+Math.abs(n-t.sig[i]),0)/sig.length+.07*Math.abs(Math.log(ratio/t.ratio))
       if(distance<best){best=distance;chosen=t.digit}
-    }value=value*10+chosen;confidence=Math.min(confidence,Math.max(0,1-best))
-  }return {value:value>=1&&value<10**maxDigits&&confidence>.55?value:null,confidence}
+    }raw+=chosen;confidence=Math.min(confidence,Math.max(0,1-best))
+  }
+  const value=Number(raw)
+  return {raw:confidence>.55?raw:undefined,value:value>=1&&value<10**maxDigits&&confidence>.55?value:null,confidence}
 }
 function boundaries(mask:Uint8Array,w:number,h:number,vertical:boolean){
   const length=vertical?w:h,cross=vertical?h:w
@@ -64,7 +68,7 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   if(left>=right||top>=bottom)throw Error('표 범위의 시작과 끝을 확인하세요.')
   const ox=Math.floor(left*canvas.width/100),oy=Math.floor(top*canvas.height/100)
   const w=Math.max(1,Math.floor(right*canvas.width/100)-ox),h=Math.max(1,Math.floor(bottom*canvas.height/100)-oy)
-  const mask=binary(ctx.getImageData(ox,oy,w,h))
+  const mask=binary(ctx.getImageData(ox,oy,w,h),g.polarity==='dark')
   const bx=boundaries(mask,w,h,true),by=boundaries(mask,w,h,false)
   const fallback=(n:number,len:number)=>Array.from({length:n+1},(_,i)=>Math.round(i*len/n))
   let xs=g.auto&&bx.length===g.cols+1?bx:fallback(g.cols,w)
@@ -96,9 +100,12 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
     for(let j=firstCol;j<endCol;j++){
       const hole=firstHole+j-firstCol;if(hole>=holes)break
       const b=area(xs,ys,j,row);if(!b)continue
-      rowCells.push({hole,seat:g.order[k],bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...readCell(mask,w,h,b)})
+      const notation=g.notation??'gross',seen=readCell(mask,w,h,b,notation==='gross'?2:3,notation)
+      let value:number|null=null
+      if(seen.raw){try{value=grossFromText(seen.raw,notation,g.pars?.[hole]??4,g.allowances?.[hole]?.[g.order[k]]??0)}catch{/* Unrecognized tokens remain reviewable. */}}
+      rowCells.push({hole,seat:g.order[k],bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...seen,value})
     }
-    if(g.total&&endCol<xs.length-1){
+    if(g.total&&endCol<xs.length-1&&(!g.notation||g.notation==='gross')){
       const bbox=area(xs,ys,xs.length-2,row),total=bbox?readCell(mask,w,h,bbox,3).value:null
       if(total===null||rowCells.some(c=>c.value===null))notes.push((k+1)+'번째 선수 합계 판독 보류')
       else{const sum=rowCells.reduce((n,c)=>n+c.value!,0);notes.push((k+1)+'번째 선수 '+(sum===total?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total)}

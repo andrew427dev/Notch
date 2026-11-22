@@ -1,6 +1,6 @@
 # Notch 프로젝트 현황 · 2026-11-22
 
-기준은 [앱 소스](https://github.com/andrew427dev/Notch/commit/4b6070a96a14d77e9b3bccfb0501c255d99f730e), [전체 CI](https://github.com/andrew427dev/Notch/actions/runs/45032054173), [릴리스 파일](releases/v011-task-navigation.json), [확정 Figma](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=28-890)이다. 이전 감사와 로드맵의 수치에는 당시 릴리스가 포함된다.
+기준은 [앱·서비스 워커 소스](https://github.com/andrew427dev/Notch/commit/9dfd74b4f1d03ae11b71eeda0e4b35e61e1b52d0), [전체 CI](https://github.com/andrew427dev/Notch/actions/runs/45032736258), [릴리스 파일](releases/v012-navigation-update.json), [확정 Figma](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=28-890)이다. 이전 감사와 로드맵의 수치에는 당시 릴리스가 포함된다.
 
 ## 이번에 재현하고 고친 메뉴
 
@@ -15,9 +15,13 @@
 
 홈과 내부 탐색이 같은 목적지 결정 함수를 쓴다. 사진·장부에서 새로 시작한 라운드는 생성 직후 원래 작업으로 돌아간다. 별도 화면을 열기만 해서는 기록을 만들지 않는다. 구현은 [앱 라우팅](../src/app.tsx)과 [홈](../src/home.tsx), 검증은 [메뉴 클릭 시험](../e2e/task-navigation.spec.ts)과 [확정본·복원 시험](../e2e/round.spec.ts)에서 확인한다.
 
+### 기존 설치본 갱신
+
+v011 배포 직후 공개 주소를 이전에 사용한 Chrome에서는 기존 서비스 워커가 예전 화면을 계속 반환하는 현상도 재현했다. v012는 새 파일 전부를 받은 뒤 열린 탭이 있어도 워커를 활성화한다. 다음 탐색이나 새로고침에서 새 셸을 제공하며 이미 열어 둔 입력 화면은 강제로 다시 로드하지 않는다. 한 세대 전의 정적 자산은 진행 중인 화면을 위해 유지한다.
+
 ## 완료 및 증거
 
-이 소스의 전체 CI에서 단위·통합 27개와 Chromium·WebKit E2E 46개가 통과했다. 배포 후 같은 두 URL에서 파일 해시·MIME, 메뉴 클릭, 오프라인 재접속을 검사하는 [운영 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)가 별도로 실행된다.
+이 소스의 전체 CI에서 단위·통합 27개와 Chromium·WebKit E2E 48개가 통과했다. 배포 후 같은 두 URL에서 파일 해시·MIME, 메뉴 클릭, 오프라인 재접속을 검사하는 [운영 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)가 별도로 실행된다.
 
 | 영역 | 현재 제공하는 범위 | 확인 근거 |
 |---|---|---|
@@ -30,13 +34,13 @@
 
 ## 진행 중인 검증
 
-확정 UI 페이지를 다시 집계하면 390px 프레임 42개(앱 상태 40 + 스플래시 2), 1360px 프레임 23개, 기준 보드 1개다. 프로토타입 시작점은 8개다. 기존 문서의 63개는 스플래시를 제외한 화면 상태 수다.
+확정 UI 페이지를 다시 집계하면 390px 프레임 42개(앱 상태 40 + 스플래시 2), 1360px 프레임 23개, 기준 보드 1개다. 프로토타입 시작점은 8개다. 목적지 ID가 있는 연결 297개가 가리키는 서로 다른 대상 63개를 조회했고, 없는 목적지는 0개였다. 이는 Figma 내부의 유효성 검사다. 브라우저 동작은 별도 시험했다. 기존 문서의 63개는 스플래시를 제외한 화면 상태 수다.
 
 | 영역 | 확보한 증거 | 완료 조건 |
 |---|---|---|
 | 디자인 일치·접근성 | 대표 화면 18장 및 이번 두 메뉴의 프로토타입 목적지 대조 | 앱 상태 63개와 스플래시 2개 대비 실제 빈 상태·오류·로딩 목록 작성, 텍스트 확대·스크린리더·포커스 복귀 확인 |
 | OCR 현장 품질 | 개인 스크린 카드 1장과 재생성한 표 테스트. 원본 일부 셀의 낮은 신뢰도 기록 | 정답이 있는 손글씨 필드 카드와 다른 스크린 양식별 오인식·누락·교정 후 일치율 측정 |
-| 설치·오프라인 | Chromium·WebKit 오프라인 재접속, 과거 iOS 시뮬레이터의 홈 화면 설치 성공 | 실물 iPhone·Android에서 설치, 재실행, 비행기 모드 입력, 백업 후 복원 확인 |
+| 설치·오프라인 | Chromium·WebKit 오프라인 재접속, [iOS 시뮬레이터의 홈 화면 설치 성공](https://github.com/andrew427dev/Notch/actions/runs/45011526444) | 실물 iPhone·Android에서 설치, 재실행, 비행기 모드 입력, 백업 후 복원 확인 |
 
 ## 해야 할 작업과 우선순위
 

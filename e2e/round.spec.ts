@@ -22,6 +22,13 @@ const test=base.extend<{origin:{url:string,available:boolean}}>({
     try{await use(state)}finally{server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()))}
   }
 })
+async function navigate(page:Page,name:string){
+  const direct=page.getByRole('button',{name,exact:true})
+  if(!await direct.count()){
+    await page.locator('.route-menu summary').click()
+    await page.locator('.route-menu').getByRole('button',{name,exact:true}).click()
+  }else await direct.click()
+}
 async function create(page:Page){
   await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
   await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
@@ -51,7 +58,7 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   }
   await page.getByRole('button',{name:'실시간 결과',exact:true}).click();await expect(page.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()
   await page.getByRole('button',{name:'결과 확정'}).click();await expect(page.getByRole('button',{name:'정정 사본 만들기'})).toBeVisible()
-  await page.getByRole('button',{name:'라운드 기록',exact:true}).click();await page.getByRole('button',{name:'백업 및 복원'}).click()
+  await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const path=await (await download).path()
   const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto('http://127.0.0.1:4173/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다.')).toBeVisible();await p.goto('http://127.0.0.1:4173/#/history');await p.getByRole('button',{name:/한빛.*확정/}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
 })
@@ -91,25 +98,25 @@ test('changing or deleting a preset preserves the active round and exported rule
   const file=page.waitForEvent('download');await click('공유 파일');const exported=await (await file).path()
   await click('이 룰로 시작');await page.getByLabel('코스 이름').fill('보호된 라운드');await click('라운드 시작')
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
-  await click('프리셋');await click('수정');await page.getByLabel('타당 기준 P').fill('20');await click('프리셋 저장')
+  await navigate(page,'프리셋');await click('수정');await page.getByLabel('타당 기준 P').fill('20');await click('프리셋 저장')
   await click('복제');await expect(page.getByRole('heading',{name:'모임 복사',exact:true})).toBeVisible()
   const original=page.locator('section.card').filter({has:page.getByRole('heading',{name:'모임',exact:true})})
   await original.getByRole('button',{name:'삭제',exact:true}).click();await original.getByRole('button',{name:'삭제 확인'}).click()
   await expect(original).toHaveCount(0)
   await page.locator('input[type=file]').setInputFiles(exported!);await expect(page.getByLabel('타당 기준 P')).toHaveValue('3')
   await page.getByLabel('프리셋 이름').fill('복원한 룰');await click('프리셋 저장')
-  await click('스코어카드')
+  await navigate(page,'스코어카드')
   for(const [i,v] of [[1,'4'],[2,'5']] as const){const field=page.getByLabel('선수 '+i+' 타수',{exact:true});await field.fill(v);await field.press('Enter');await expect(field).toHaveValue(v)}
   await click('실시간 결과');await expect(page.getByRole('heading',{name:'선수 1 +3 P'})).toBeVisible()
 })
 test('a damaged backup is rejected without losing existing scores',async({page})=>{
   await create(page);await page.getByRole('button',{name:'선수 1 한 타 늘리기'}).click()
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
-  await page.getByRole('button',{name:'라운드 기록',exact:true}).click();await page.getByRole('button',{name:'백업 및 복원'}).click()
+  await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   await page.locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"format":"golf-ledger","schemaVersion":9}')})
   await expect(page.getByRole('alert')).toContainText('지원하지 않는')
   await expect(page.getByRole('button',{name:'병합 확인'})).toHaveCount(0)
-  await page.getByRole('button',{name:'스코어카드',exact:true}).click();await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
+  await navigate(page,'스코어카드');await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
 })
 test('two tabs report a stale write and keep the first committed value',async({page,context})=>{
   await create(page);const second=await context.newPage();await second.goto(page.url())
@@ -124,7 +131,7 @@ test('screen relative input, assist metadata, theme and local persistence',async
   await page.emulateMedia({colorScheme:'light'})
   await page.goto('/')
   await page.getByRole('button',{name:'새 라운드',exact:true}).click()
-  await page.getByLabel('라운드 환경').selectOption('screen')
+  await page.getByRole('radio',{name:'스크린',exact:true}).check()
   await page.getByLabel('코스 이름').fill('스크린 검산')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.locator('html')).toHaveCSS('background-color','rgb(246, 246, 253)')
@@ -170,7 +177,7 @@ test('personal simulator card reads both nines, ignores putts and preserves par 
   await page.goto('/')
   await page.getByRole('button',{name:'새 라운드',exact:true}).click()
   await page.getByLabel('코스 이름').fill('실물 카드 검산')
-  await page.getByLabel('라운드 환경').selectOption('screen')
+  await page.getByRole('radio',{name:'스크린',exact:true}).check()
   await page.getByLabel('홀 수',{exact:true}).selectOption('18')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByRole('button',{name:'사진에서 가져오기'}).click()

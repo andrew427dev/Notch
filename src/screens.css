@@ -1,0 +1,90 @@
+/* Inner routes share the home rail. Content grids follow each task's reading order. */
+.screen-layout {min-height:100dvh}
+.screen-main {min-width:0;width:min(100%,720px);margin:0 auto;padding:max(8px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.screen-heading {display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:54px;height:auto;padding:0;margin-bottom:24px}
+.screen-heading h1 {font-size:18px;line-height:1.35;margin:0}
+.screen-heading .back {background:transparent;border:0;font-size:30px;font-weight:400;padding:0;min-width:44px}
+.mobile-home-link {margin-left:auto;min-height:44px;display:grid;align-items:center;color:var(--muted);font-size:14px}
+.screen-main h2 {font-size:clamp(19px,2vw,25px);line-height:1.36;margin:0 0 8px}
+.screen-main h3 {padding:0;margin:12px 0 4px;font-size:17px}
+.screen-work,.form-panel,.record-list,.preset-list,.photo-source,.photo-review,.ledger-box {min-width:0;display:grid;align-content:start;gap:12px}
+.screen-work>.hero {background:none;color:var(--ink);min-height:0;padding:0;margin:0 0 12px}
+.screen-work>.hero small,.screen-work>.hero p {color:var(--muted)}
+.screen-work>.hero h2 {font-size:clamp(27px,3vw,40px);margin:5px 0}
+.screen-work>.hero p {line-height:1.5}
+.setup-grid,.library-grid,.history-grid,.backup-grid,.builder-grid,.photo-grid,.result-grid,.stat-grid {display:grid;gap:clamp(18px,3vw,36px);align-items:start}
+.form-panel,.ledger-box,.photo-review,.course-board .table-scroll {background:var(--surface);border-radius:16px;padding:clamp(15px,2.2vw,26px)}
+.form-panel h3,.photo-review h3 {margin-top:4px}
+.screen-work fieldset:not(.segmented),.screen-work .card {display:grid;align-content:start;gap:9px}
+.screen-work .field input:not([type=checkbox]),.screen-work .field select {min-height:48px}
+.screen-work>button,.page-cta button {min-height:50px}
+.segmented,.mode-tabs {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--tint);border:0;border-radius:12px}
+.segmented legend {font-size:14px;margin-bottom:8px}
+.segmented label,.mode-tabs button {position:relative;display:grid;place-items:center;min-height:44px;border-radius:9px;font-weight:650;cursor:pointer}
+.segmented input {position:absolute;opacity:0}
+.segmented label:has(:checked),.mode-tabs button[aria-pressed="true"] {background:var(--surface);color:var(--action)}
+.segmented label:focus-within {outline:3px solid var(--action)}
+.mode-tabs button {border:0;background:transparent;color:var(--muted)}
+.screen-work .primary {min-height:54px}
+.page-cta {position:sticky;bottom:0;z-index:1;background:var(--canvas);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.page-cta button {width:100%}
+.rule-preview {background:var(--tint)}.rule-preview details {background:transparent;border:0;padding:0}
+.rule-preview details strong {color:var(--action)}
+.preset-list>.card {padding:16px}.preset-list>.card h3 {margin:0}
+.screen-work .stepper {gap:6px;min-height:60px}
+.score-name {display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.score-name small {color:var(--muted);font-size:12px}
+.view-live .screen-work>.hero,.view-result .screen-work>.hero {background:var(--pitch);color:var(--chalk);border-radius:16px;padding:20px}
+.view-live .screen-work>.hero h2,.view-result .screen-work>.hero h2 {color:var(--flag)}
+.view-live .screen-work>.hero small,.view-result .screen-work>.hero small,.view-live .screen-work>.hero p,.view-result .screen-work>.hero p {color:var(--chalk)}
+.course-board {display:none;min-width:0}
+.table-scroll {overflow-x:auto;min-width:0}
+.course-board table,.ranking {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.course-board caption {text-align:left;font-weight:700;padding:0 0 8px}
+.course-board .table-scroll {padding:14px;margin-bottom:18px}
+.course-board th,.course-board td,.ranking td,.ranking th {padding:8px 5px;text-align:center;border-bottom:1px solid var(--line)}
+.course-board td[data-selected=true],.course-board th[data-selected=true],.ranking tr[data-selected=true] {background:var(--tint)}
+.course-board th:first-child {text-align:start;max-width:14ch;overflow-wrap:anywhere}
+.course-board button {border:0;background:transparent;padding:2px;min-width:44px;min-height:44px}
+.course-board small,.ranking small {display:block;color:var(--muted);font-size:12px}
+.rank-panel {min-width:0}.ranking {table-layout:fixed}.ranking th,.ranking td {overflow-wrap:anywhere}.ranking thead th {font-size:13px;color:var(--muted)}
+.ranking th button {background:none;border:0;width:100%;padding:4px;color:var(--ink)}
+.ledger-box {background:var(--tint)}.ledger-box>strong {font-size:28px;color:var(--action)}
+.ledger-line {display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere;padding-block:8px;border-top:1px solid var(--line)}
+.record-list>button {text-align:start;background:transparent;border-width:0 0 1px;border-radius:0;padding:16px 4px;min-height:58px}
+.stat-grid .row {align-items:start;flex-direction:column;padding:20px}.stat-grid strong {font-size:26px}
+.source-preview {margin:0;display:grid;gap:6px}.source-preview img {display:block;width:100%;max-height:48vh;object-fit:contain;background:var(--surface);border-radius:12px}
+.source-preview figcaption {overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.photo-review p,.form-panel p,.ledger-box p {margin:0;line-height:1.55}
+.ocr-option {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.ocr-option button {flex:none;display:grid;place-items:center;padding:1px 4px}.ocr-option span {min-width:0}
+.photo-review .card {background:var(--canvas)}
+.screen-nav {position:static;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:24px;padding-block:10px}
+.screen-nav button {background:transparent;border:0;font-size:13px}
+.screen-main output:not(:empty) {display:block;margin-top:12px}
+@media (min-width:850px){
+  .screen-layout {display:grid;grid-template-columns:clamp(174px,15.5vw,218px) minmax(0,1fr)}
+  .screen-layout .home-rail button[aria-current=page] {background:var(--flag);color:#181d40}
+  .screen-main {width:100%;max-width:1440px;padding:clamp(36px,7vh,76px) clamp(24px,3.2vw,56px)}
+  .screen-heading {border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:clamp(20px,4vh,36px)}
+  .screen-heading h1 {font-size:clamp(26px,3vw,40px)}
+  .screen-nav,.mobile-home-link,.screen-heading .back,.mobile-score-table {display:none}
+  .setup-grid,.builder-grid,.history-grid,.result-grid,.library-grid {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .backup-grid,.photo-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .screen-split {display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:clamp(16px,2.5vw,36px);align-items:start}
+  .course-board {display:block}
+  .photo-source,.rule-preview {position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto}
+  .page-cta {position:static;max-width:420px}
+}
+@media(max-width:380px){.screen-main {padding-inline:14px}.screen-work .stepper {padding-inline:7px}.photo-review {padding:12px}}
+
+.screen-nav {grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);position:sticky;bottom:0;z-index:1;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.screen-nav button {display:grid;place-items:center;gap:4px;color:var(--muted)}.screen-nav [aria-current] {color:var(--action)}
+.screen-nav i {width:22px;height:22px;background:currentColor;mask:var(--icon) center / contain no-repeat}
+.route-menu {padding:0;background:none;border:0;position:relative}
+.route-menu summary {font-size:14px;color:var(--muted);list-style:none;padding:12px 4px}
+.route-menu>div {position:absolute;z-index:5;right:0;top:100%;width:155px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #10153028;display:grid}
+.route-menu button {border:0;text-align:start}
+@media(min-width:850px){.screen-heading .route-menu {display:none}}
+@media(max-height:600px){.screen-nav,.page-cta {position:static}}

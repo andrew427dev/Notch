@@ -19,6 +19,13 @@ jobs:
       - run: npm run build
       - run: npx --no-install playwright install chromium webkit
       - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-screen-qa
+          path: qa-screens/
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Package tested Pages build
         run: cd dist && zip -q -r "$RUNNER_TEMP/notch-pages.zip" .
       - uses: actions/upload-artifact@v4

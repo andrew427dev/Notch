@@ -11,7 +11,7 @@ export const explanations = {
   nassau:['전반·후반·전체 라운드를 세 번의 승부로 계산합니다.','각 구간에서 두 선수의 타수 합 또는 홀 승차를 비교해 구간 기준 포인트를 부여합니다.'],
   stableford:['각 홀의 파 대비 성적으로 경기 포인트를 쌓습니다.','파는 2점, 버디는 3점, 보기는 1점입니다. 범위는 0~5점이고 선수 간 지급 없이 별도 집계합니다.']
 } as const
-export function RuleGuide({rules}:{rules:Rules}){
+export function RuleGuide({rules,expanded=false}:{rules:Rules;expanded?:boolean}){
  const count=Math.max(4,...rules.games.flatMap(g=>(g.pair??[]).map(s=>s+1)))
  const players=Array.from({length:count},(_,i)=>({id:String(i),name:String.fromCharCode(65+i),handicap:0}))
  const scores=Array.from({length:18},(_,h)=>players.map((_,s)=>h===0?3+s:4))
@@ -21,7 +21,7 @@ export function RuleGuide({rules}:{rules:Rules}){
  const opts=rules.factors.map(f=>{const targets=rules.games.filter(g=>f.targets?f.targets.includes(g.id):['skins','stroke'].includes(g.type)).map(g=>games[g.type]).join('·')||'선택 없음'
  const triggers={lowTie:'공동 최저',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
  return triggers[f.trigger]+' → '+(f.timing==='next'?'다음':'현재')+' 홀 '+targets+' ×'+f.factor})
- return <details><summary>룰 설명과 계산 예시</summary>{rules.games.map(g=><p key={g.id}><b>{games[g.type]}</b> · {explanations[g.type][1]}</p>)}
+ return <details open={expanded||undefined}><summary>룰 설명과 계산 예시</summary>{rules.games.map(g=><p key={g.id}><b>{games[g.type]}</b> · {explanations[g.type][1]}</p>)}
  <p>{rules.games.map(g=>games[g.type]+' '+(g.type==='nassau'?g.segments?.join('/')+' P':g.type==='stableford'?'경기 점수':g.unit+' P')).join(' · ')}</p>
  {opts.map((v,i)=><p key={i}>{v}</p>)}<p>버디 {rules.bonus.birdie} P · 이글 {rules.bonus.eagle} P · 후핸디 {{off:'꺼짐',fixed:'홀별 차감',front:'후반 배정',total:'최종 타차 × '+rules.after.totalRate+' P'}[rules.after.mode]}</p><p>{rules.basis==='gross'?'총타':'핸디 차감 타수'} 기준 · 배판 {rules.factors.length}개 · 선수 전체 한도 {rules.playerCap??'없음'}</p>
  <p>파 4인 18홀에서 첫 홀은 {scores[0].join('·')}타, 이후는 전원 4타로 가정합니다.</p><strong>{example}</strong></details>

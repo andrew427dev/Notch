@@ -1,6 +1,6 @@
 # 무료 운영과 배포
 
-목표 호스팅은 Cloudflare Pages Free의 pages.dev. React 정적 산출물 dist, 빌드 npm ci && npm run build. GitHub의 기본 브랜치를 프로덕션으로 지정한다. 첫 배포 전에 정적 자산별 25 MiB, 총 20,000개, 월 500회 빌드, 동시 빌드 1개, 20분 제한을 확인한다. 언어팩과 WASM은 배포 크기 검사를 통과해야 한다. 기본 경로에 Functions, Workers Paid, R2 또는 결제 서비스가 필요하지 않다.
+목표 호스팅은 Cloudflare Pages Free의 pages.dev. React 정적 산출물 dist, 빌드 npm ci && npm run build. main의 CI에서 검증한 빌드를 Pages Direct Upload로 발행한다. 첫 배포 전에 정적 자산별 25 MiB, 총 20,000개, 월 500회 빌드, 동시 빌드 1개, 20분 제한을 확인한다. 언어팩과 WASM은 배포 크기 검사를 통과해야 한다. 기본 경로에 Functions, Workers Paid, R2 또는 결제 서비스가 필요하지 않다.
 
 CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브라우저 E2E → 크기 검사 순. private 저장소는 요금제별 Actions 무료량과 초과 차단을 확인한 뒤 호스팅 러너를 켠다. 비용 차단이 확인되지 않으면 동일 CI를 자체 러너에 지정한다. 프리뷰 브랜치 빌드 범위를 제한한다. 조직 공통 결제 설정을 자동 수정하지 않는다.
 
@@ -10,6 +10,10 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 공식 문서: https://developers.cloudflare.com/pages/platform/limits/ · https://docs.github.com/en/billing/concepts/product-billing/github-actions · https://firebase.google.com/docs/firestore/quotas · https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md
 
+## 1차 디자인 확정 시점
+
+GitHub에는 화이트·인디고 C안을 반영했다. 마지막으로 공개 주소와 바이트 일치를 확인한 배포 기록은 [v005-birdie](releases/v005-birdie.json)이며, 그 버전은 이전 버건디 배색이다. C안 공개 배포는 별도 작업이다. [운영 자산 검증 기록](https://github.com/andrew427dev/golf-ledger/actions/runs/45021599712)
+
 ## 배포 기록 · 2026-11-22
 프로덕션은 https://golf-ledger-498.pages.dev/ 이다. Workers Free 계정의 Pages Direct Upload 프로젝트 `golf-ledger`에 dist 루트의 파일 8개를 올렸다. 프로젝트는 Git 자동 배포 방식과 별개다. 재배포 시 CI 성공 커밋에서 `npm ci && npm run build`를 실행하고 dist 내부를 압축해 해당 프로젝트의 새 production deployment로 올린다. 사이트 루트에서 manifest와 sw.js가 열려야 한다.
 
@@ -18,7 +22,7 @@ GitHub Actions 계정 예산은 $0, 초과 사용 차단 상태를 확인했다.
 iOS Simulator 설치 시험은 Safari 공유 시트 → 홈 화면 추가 → SpringBoard 아이콘 → 독립 앱 실행을 검사한다. 실제 기기에서 오프라인 앱을 검수할 때는 처음 홈 화면 아이콘으로 앱을 온라인에서 열어 ‘오프라인 준비됨’을 확인한 뒤 비행기 모드로 전환한다.
 
 ## 2차 프로덕션 · 2026-11-22
-기존 Pages 프로젝트와 origin에 Direct Upload했다. 검증된 앱 소스 9c9dc81e64fbf925b7a8ef55d2e14424f230b4fc. 테스트 통과 빌드와 업로드 빌드의 자산 집합 지문은 golf-ledger-2fc1b44ee7c29c71이다. 이전 프로덕션은 d603d446, 현재는 32fdbe2a다. 전환으로 사용자의 로컬 보관함 origin은 유지된다.
+기존 Pages 프로젝트와 origin에 Direct Upload했다. 검증된 앱 소스 9c9dc81e64fbf925b7a8ef55d2e14424f230b4fc. 테스트 통과 빌드와 업로드 빌드의 자산 집합 지문은 golf-ledger-2fc1b44ee7c29c71이다. 이 시점에 d603d446에서 32fdbe2a로 전환했다. 전환으로 사용자의 로컬 보관함 origin은 유지된다.
 
 - 운영 https://golf-ledger-498.pages.dev/ · 고정 배포 https://32fdbe2a.golf-ledger-498.pages.dev/
 - 코드 CI https://github.com/andrew427dev/golf-ledger/actions/runs/45006383525 · 타입 검사·빌드·27개 Node 시험, 모바일 Chromium/WebKit 20개 E2E 통과.

@@ -12,6 +12,10 @@
 
 규칙 근거: USGA Rule 3의 스트로크와 매치 형식을 참고한다. 모임 배수·후핸디·포인트 공식과 나소 구간 옵션은 RULE_SPEC의 제품 선택값이다. https://www.usga.org/content/usga/home-page/rules-hub/topics/match-play.html
 
+## 현재 디자인 기준
+
+화이트·인디고 C안과 버디 심볼을 1차 디자인으로 확정했다. 다음 작업은 확정본을 바탕으로 한 화면 구성 검토다. 아래의 초기 화면 번호와 단계별 시안은 당시의 이력이다. [확정본](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117)
+
 ## 실행 기록 · 2026-11-22
 - 0단계 문서 8종과 시나리오 T01–T29 작성. 1단계에서 룰·OCR·결과·예외 화면에 매핑했다.
 - Figma 편집 파일 https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22 · 모바일 시작점 3:2, 데스크톱 시작점 3:781. 각 32개 화면, 탐색 연결 264개. Noto Sans KR 확인, 320px 모바일 텍스트 경계 점검. OCR 원본 비교와 홀 이동 컴포넌트 추가.
@@ -24,7 +28,7 @@
 - 1차 인계 시점: 프로덕션 https://golf-ledger-498.pages.dev/ · 배포 코드 5094f32. 추가로 JSON 프리셋 공유·재수입, 프리셋 변경·삭제 후 기존 룰 유지, 손상 백업 거부, 다중 탭 충돌 검증을 반영했다. https://github.com/andrew427dev/golf-ledger/actions/runs/45001856659 에서 엔진/기록 19개와 브라우저 E2E 14개 통과.
 - iOS Simulator Safari에서 프로덕션 홈과 오프라인 준비 표시를 확인했다. 최초 홈 화면 설치 시험은 Safari 축약 도구막대에서 공유 버튼을 찾지 못해 실패했고, 경로를 수정해 https://github.com/andrew427dev/golf-ledger/actions/runs/45001763485 에서 재실행했다. 실물 기기 설치 및 실제 손글씨 카드 정확도는 미검증. 다중 사용자 실시간 동기화는 남은 기능이다.
 
-## 2차 실행 순서
+## 2차 착수 당시의 실행 순서
 1. 감사 결과와 멤버 앱 출처는 V2_AUDIT. 코드에서 확인한 기능, CI 기록, 사용자 제보 및 재현 여부를 따로 기록한다.
 2. PRD/RULE_SPEC/DATA_MODEL/TEST_MATRIX 2차 계약에 따라 원본 Figma 옆에 Modern Golf 화면·테마·재사용 상태를 작성한다. 화면별 데이터, 오버플로, 대비, 탐색 확인 후 구현한다.
 3. P0은 기존 백업·확정본 보호, 입력 표기·환경, 계산 순서·정답 테스트다. P1은 프리셋 설명, 입력/검수·결과·테마, 실제 스코어카드와 현장 시험이다. P2는 5–8인·팀/여러 방 수합 및 충돌 모델 검증이다.

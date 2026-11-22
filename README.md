@@ -14,10 +14,14 @@
 
 설계 기준일 2026-11-22. 단계 통과는 ROADMAP의 증거로 확인한다. 테스트 표의 정답은 명세 예시이며 실행 결과는 별도로 기록한다.
 
+## 1차 확정 디자인
+
+버디 심볼과 화이트·인디고 배색을 확정했다. 다음 검토 대상은 홈, 점수 입력, 결과 사이의 화면 구성이다. [필드·스크린 비교 보드](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [브랜드 명세](docs/BRAND.md) · [화면별 설계](docs/UI_UX_V3.md)
+
 ## 실행
 Node 22.13 이상에서 `npm ci`, `npm run dev`로 개발 서버를 연다. `npm test`는 독립 계산·기록 검증, `npm run build`는 타입 검사와 정적 번들·버전 캐시 생성이다. 프로덕션 빌드에서 `npx playwright install chromium webkit` 후 `npm run e2e`를 실행한다.
 
-[모바일 디자인](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=3-2) · [데스크톱 디자인](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=3-781)
+[모바일 홈](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=29-890) · [데스크톱 홈](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=32-952)
 
 기기 저장소를 지우기 전에 기록 및 백업에서 JSON을 내려받는다. 사진은 기기에서 처리하며 서버에 전송하지 않는다. 글자가 겹치거나 표에 그림자가 있는 사진은 제안이 틀릴 수 있다. 사진마다 전·후반, 선수 행, 영역을 확인하고 필요한 셀만 선택한다.
 
@@ -25,4 +29,4 @@ Node 22.13 이상에서 `npm ci`, `npm run dev`로 개발 서버를 연다. `npm
 새 라운드에서 필드 또는 스크린을 고른 뒤 2–8명을 등록한다. 같은 게임과 프리셋을 두 환경에서 공유한다. 입력 화면에서 총타·네트·파 대비 표기를 바꿀 수 있다. 스크린 보조 기록은 기기가 표시한 타수와 별도로 보관한다.
 개인 스크린 카드는 18홀 라운드에서 사진을 추가하고 카드의 선수를 지정한다. 두 구간의 Par와 Score를 읽어 총타로 변환한다. 원본과 홀 파가 다르면 선택한 값을 적용하기 전에 파 변경도 확인한다. 새 프리셋의 설명과 예시는 현재 설정으로 다시 계산한다. 최종 후핸디와 선수 전체 한도는 고급 설정에서 지정한다.
 
-[2차 감사 및 검증 상태](docs/V2_AUDIT.md) · [2차 Figma](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22/?node-id=15-890) · [운영 서비스](https://golf-ledger-498.pages.dev/)
+[2차 감사 및 검증 상태](docs/V2_AUDIT.md) · [확정 시안](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [운영 서비스](https://golf-ledger-498.pages.dev/)

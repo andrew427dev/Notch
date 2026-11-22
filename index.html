@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#FFF5E8">
+  <meta name="theme-color" content="#FFFFFF">
   <meta name="apple-mobile-web-app-title" content="Notch">
   <meta name="description" content="노치 · 골프 스코어와 모임 룰을 기기에 기록하는 포인트 장부">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -15,15 +15,15 @@
       const choice = localStorage.getItem('golf-theme');
       const dark = choice === 'dark' || (choice !== 'light' && localStorage.getItem('notch-last-theme') === 'dark');
       document.documentElement.dataset.launch = dark ? 'dark' : 'light';
-      if (dark) document.querySelector('meta[name="theme-color"]').content = '#30202B';
+      if (dark) document.querySelector('meta[name="theme-color"]').content = '#141625';
     } catch {}
   </script>
   <style>
-    :root { --brand-ring:#b4482e; --brand-ink:#642b42 }
-    #launch { --surface:#fff5e8; --rule:#d9bdae; --sub:#642b42; position:fixed; inset:0; z-index:10;
+    :root { --brand-ring:#4b55ce; --brand-ink:#202334 }
+    #launch { --surface:#ffffff; --rule:#c9cddf; --sub:#535972; position:fixed; inset:0; z-index:10;
       display:grid; place-content:center; justify-items:center; background:var(--surface); color:var(--brand-ink);
       font-family:system-ui,sans-serif; pointer-events:auto }
-    [data-launch=dark] #launch { --surface:#30202b; --brand-ring:#ff9678; --brand-ink:#fff1df; --rule:#684452; --sub:#dabcb8 }
+    [data-launch=dark] #launch { --surface:#141625; --brand-ring:#aeb6ff; --brand-ink:#f4f5ff; --rule:#464d69; --sub:#b9bfd6 }
     .notch-mark { width:1.45em; height:1.45em; display:block; flex:none; color:var(--brand-ink) }
     .notch-mark .ring { color:var(--brand-ring) }
     #launch .scoreline { display:flex; align-items:center; gap:16px }

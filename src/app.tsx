@@ -47,7 +47,7 @@ function App(){
     if(!ready)return
     const mode=dark?'dark':'light'
     document.documentElement.dataset.theme=mode
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#30202B':'#FFF5E8')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#141625':'#F6F6FD')
     try{localStorage.setItem('notch-last-theme',mode)}catch{}
   },[ready,dark])
   useEffect(()=>{

@@ -1,4 +1,6 @@
 # 2차 감사 및 릴리스 기록 · 2026-11-22
+이 문서의 Modern Golf 화면 번호와 측정값은 당시 감사 기록이다. 현재 검토에는 [확정 디자인](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117)을 사용한다.
+
 기준 main ee833761a7fa3c5307459a56ddddd95c180bb82b. 대상은 같은 저장소·Figma·Pages origin이다.
 
 |대상|확인 방법 및 결과|차이·작업|

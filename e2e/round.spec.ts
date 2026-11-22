@@ -9,6 +9,8 @@ const test=base.extend<{origin:{url:string,available:boolean}}>({
     const server=createServer(async(req,res)=>{
       if(!state.available){req.socket.destroy();return}
       const path=new URL(req.url!,'http://localhost').pathname;
+      // Match the canonical index redirect used by Cloudflare Pages.
+      if(path==='/index.html'){res.writeHead(308,{Location:'/'}).end();return}
       if(!/^\/(?:assets\/[a-zA-Z0-9_.-]+|(?:index\.html|sw\.js|manifest\.webmanifest|notch\.svg|icon-[0-9]+\.png)?)$/.test(path)){res.writeHead(404).end();return}
       try{const file=path==='/'?'/index.html':path;
         const mime:Record<string,string>={js:'application/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',html:'text/html',webmanifest:'application/manifest+json'}
@@ -42,6 +44,7 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible();await expect(page).toHaveURL(/#\/live\//)
   await expect(page.getByText('오프라인 준비됨')).toBeVisible()
   await page.evaluate(()=>navigator.serviceWorker.controller?Promise.resolve():new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true})))
+  await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   origin.available=false;await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   for(let h=1;h<=9;h++){
     for(const [i,v] of [[1,'4'],[2,'5']] as const){const input=page.getByLabel('선수 '+i+' 타수',{exact:true});await input.fill(v);await input.press('Enter');await expect(input).toHaveValue(v)}

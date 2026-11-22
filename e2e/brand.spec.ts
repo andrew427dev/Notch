@@ -1,8 +1,10 @@
 import {expect, test} from '@playwright/test'
 
-test('launch identity, reduced motion, theme and installed PWA metadata', async ({page, request}) => {
-  await page.emulateMedia({reducedMotion:'reduce'})
-  await page.addInitScript(() => localStorage.setItem('golf-theme','dark'))
+for (const theme of ['light','dark'] as const) {
+test(`birdie launch artwork and installed identity in ${theme} mode`, async ({page, request}) => {
+  const dark = theme === 'dark'
+  await page.emulateMedia({reducedMotion:dark?'reduce':'no-preference'})
+  await page.addInitScript(value => localStorage.setItem('golf-theme',value), theme)
   // Hold the application bundle so the first HTML paint can be inspected.
   let resume!: () => void
   const gate = new Promise<void>(resolve => { resume = resolve })
@@ -11,8 +13,32 @@ test('launch identity, reduced motion, theme and installed PWA metadata', async 
   try {
     const splash = page.getByRole('status', {name:'노치 시작 중'})
     await expect(splash).toBeVisible()
-    await expect(splash).toHaveCSS('background-color','rgb(24, 46, 65)')
-    expect(await splash.locator('.glyph').evaluate(node => getComputedStyle(node,'::after').animationName)).toBe('none')
+    await expect(splash.getByText('골프 스코어 기록 · 모임 포인트 계산')).toBeVisible()
+    await expect(splash).toHaveCSS('background-color',dark?'rgb(48, 32, 43)':'rgb(255, 245, 232)')
+    expect(await splash.locator('.ring').evaluate(node => getComputedStyle(node).animationName)).toBe(dark?'none':'record-birdie')
+    // Inspect painted pixels so a broken external SVG reference cannot pass.
+    await expect.poll(async () => {
+      const png = await splash.locator('svg').screenshot()
+      return page.evaluate(async ({png, dark}) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + png
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')!
+        ctx.drawImage(img,0,0)
+        const data = ctx.getImageData(0,0,img.width,img.height).data
+        const target = dark?[[255,150,120],[255,241,223]]:[[180,72,46],[100,43,66]]
+        return target.every(([r,g,b]) => {
+          let pixels = 0
+          for(let i=0;i<data.length;i+=4) {
+            if(Math.abs(data[i]-r)<4 && Math.abs(data[i+1]-g)<4 && Math.abs(data[i+2]-b)<4) pixels++
+          }
+          return pixels > 100
+        })
+      }, {png:png.toString('base64'),dark})
+    }).toBe(true)
   } finally { resume() }
   await expect(page.locator('#launch')).toHaveCount(0)
   await expect(page.getByRole('link',{name:'Notch 홈'})).toBeVisible()
@@ -24,3 +50,4 @@ test('launch identity, reduced motion, theme and installed PWA metadata', async 
     expect((await request.get(icon)).ok()).toBeTruthy()
   }
 })
+}

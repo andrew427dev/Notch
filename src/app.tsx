@@ -16,7 +16,7 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',
 function draft(rule=defaults()):Saved{return {id:uid(),title:'',date:today(),environment:'field',engine:ENGINE,revision:0,players:['선수 1','선수 2'].map(name=>({id:uid(),name,handicap:0})),holes:course(9),scores:[],rules:structuredClone(rule),events:[]}}
 function course(count:number){return Array.from({length:count},(_,i)=>({par:4,si:i+1}))}
 function Brand(){
-  return <span className="brand"><i className="notch-mark" aria-hidden="true"/>Notch</span>
+  return <span className="brand"><svg className="notch-mark" viewBox="0 0 64 64" aria-hidden="true"><use className="ring" href="/notch.svg#birdie-ring"/><use href="/notch.svg#pin-score"/></svg>Notch</span>
 }
 function App(){
   const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
@@ -47,7 +47,7 @@ function App(){
     if(!ready)return
     const mode=dark?'dark':'light'
     document.documentElement.dataset.theme=mode
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#182E41':'#F7F7F2')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#30202B':'#FFF5E8')
     try{localStorage.setItem('notch-last-theme',mode)}catch{}
   },[ready,dark])
   useEffect(()=>{

@@ -1,0 +1,54 @@
+import type {ReactNode} from 'react'
+import type {Saved} from './records'
+import {Btn} from './fields'
+import './home.css'
+
+type Props = {
+  brand:ReactNode; rounds:Saved[]; ready:boolean; error:string; notice:string
+  start:()=>void; openRound:(round:Saved)=>void; presets:()=>void; history:()=>void; photo:()=>void; result:()=>void
+}
+
+export function RoundHome({brand,rounds,ready,error,notice,start,openRound,presets,history,photo,result}:Props){
+  const newest=[...rounds].reverse()
+  const current=newest.find(round=>!round.final)
+  const latest=newest.find(round=>round.id!==current?.id)
+  const unfinished=current?.scores.findIndex(row=>row.includes(null))??-1
+  const complete=current?.scores.filter(row=>row.every(value=>value!==null)).length??0
+  const date=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long'}).format(new Date())
+  const brandLink=<a className="home-brand" href="#/home" aria-label="Notch 홈">{brand}</a>
+  const resume=()=>current&&openRound(current)
+  const photoHint=current?'스코어카드 원본 확인':'라운드 설정 후 사진 교정'
+  return <div className="round-home">
+    <aside className="home-rail" aria-label="라운드 메뉴">{brandLink}
+      <a href="#/home" aria-current="page">라운드 홈</a>
+      <Btn onClick={current?resume:start}>스코어카드</Btn><Btn onClick={presets}>프리셋</Btn>
+      <Btn onClick={photo}>사진 교정</Btn><Btn onClick={result}>결과 장부</Btn><Btn onClick={history}>기록 관리</Btn>
+    </aside>
+    <main className="home"><div className="home-inner">
+      <header className="home-heading">{brandLink}<p>{date}</p><h1>나의 라운드</h1></header>
+      {error&&<p className="error" role="alert">{error}</p>}
+      {!ready?<p role="status">기록을 여는 중…</p>:<>
+        <div className="home-columns"><section className="home-round">
+          <article className="round-panel">
+            <small>{current?'진행 중  /  '+(current.environment==='screen'?'스크린':current.environment==='field'?'필드':'환경 미기록'):'첫 티샷 전'}</small>
+            <h2>{current?.title??'라운드를 시작하세요'}</h2>
+            <p>{current?current.players.length+'명 · '+current.holes.length+'홀':'함께할 선수와 코스를 정하고 우리 모임의 룰을 골라보세요.'}</p>
+            {current&&<div className="hole-summary"><div><strong>{String(unfinished<0?current.holes.length:unfinished+1).padStart(2,'0')}</strong> / {current.holes.length}홀</div>
+              <div className="hole-strip" aria-hidden="true">{current.scores.map((row,i)=><i key={i} className={row.every(n=>n!==null)?'done':i===unfinished?'next':''}/>)}</div>
+              <span>{complete}개 홀 완료</span></div>}
+          </article>
+          <Btn primary onClick={current?resume:start}>{current?(unfinished<0?'스코어카드 검토':(unfinished+1)+'번 홀 이어서 입력'):'새 라운드'}</Btn>
+        </section><section className="home-quick" aria-label="빠른 시작"><h2>빠른 시작</h2>
+          {current&&<button onClick={start} aria-label="새 라운드">새 라운드<small>환경 · 선수 · 프리셋</small></button>}
+          <button onClick={photo} aria-label="사진 가져오기">사진 가져오기<small>{photoHint}</small></button>
+          <button onClick={presets} aria-label="나만의 프리셋" className={current?'home-presets':''}>나만의 프리셋<small>저장한 모임 룰</small></button>
+        </section></div>
+        <section className="home-recent"><h2>최근 기록</h2>
+          {latest?<button onClick={()=>openRound(latest)}><span><b>{latest.title}</b><small>{latest.date} · {latest.holes.length}홀 · {latest.players.length}명</small></span><strong>보기</strong></button>:
+          <p>{current?'다른 라운드 기록이 없습니다.':'저장한 라운드가 여기에 표시됩니다.'}</p>}
+        </section></>}
+      {notice&&<output aria-live="polite">{notice}</output>}
+    </div><nav aria-label="주요 메뉴"><a href="#/home" aria-current="page"><i className="icon-home"/>라운드</a>
+      <button onClick={presets}><i className="icon-presets"/>프리셋</button><button onClick={history}><i className="icon-history"/>기록</button></nav></main>
+  </div>
+}

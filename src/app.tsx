@@ -7,6 +7,7 @@ import {Builder,template} from './builder'
 import {Btn,Field,Hero,Num,Row,games} from './fields'
 import {ScoreInput,ScoreTable,NotationSelect,AssistPanel,explanations,RuleGuide} from './round-tools'
 import type {Notation} from './score'
+import {RoundHome} from './home'
 import './style.css'
 type Screen='home'|'setup'|'builder'|'presets'|'live'|'result'|'history'|'backup'|'photo'|'stats'
 const titles:Record<Screen,string>={home:'나의 라운드',setup:'새 라운드',builder:'룰 빌더',presets:'나만의 프리셋',live:'실시간 스코어카드',result:'실시간 결과',history:'라운드 기록',backup:'백업과 복원',photo:'사진 점수 교정',stats:'라운드 통계'}
@@ -25,6 +26,7 @@ function App(){
   const [rules,setRules]=useState(defaults),[presetId,setPresetId]=useState(''),[name,setName]=useState(''),[fromSetup,from]=useState(false)
   const [restore,setRestore]=useState<Library>(),[historyMode,setHistoryMode]=useState<'merge'|'replace'>('merge')
   const [notation,setNotation]=useState<Notation>('gross')
+  const photoAfterSetup=useRef(false)
   const introStarted=useRef(performance.now())
   const [hole,setHole]=useState(0),[route,setRoute]=useState(location.hash),[toDelete,del]=useState(''),[undo,setUndo]=useState<Saved['events'][number]>()
   const backupInput=useRef<HTMLInputElement>(null),presetInput=useRef<HTMLInputElement>(null)
@@ -39,7 +41,7 @@ function App(){
   const [page,roundId]=route.replace(/^#\/?/,'').split('/')
   const screen:Screen=Object.hasOwn(titles,page)?page as Screen:'home'
   const go=(s:Screen,id='')=>{location.hash='/'+s+(id?'/'+id:'')}
-  const round=db.rounds.find(r=>r.id===roundId),recent=db.rounds.at(-1),current=[...db.rounds].reverse().find(r=>!r.final)
+  const round=db.rounds.find(r=>r.id===roundId),current=[...db.rounds].reverse().find(r=>!r.final)
   const report=round&&(round.final??calculate(round))
   useEffect(()=>{
     const splash=document.getElementById('launch')
@@ -62,11 +64,11 @@ function App(){
     catch(e){error((e as Error).message);try{syncDb(await read())}catch{}return false}
     finally{busy.current=false}});queue.current=op;return op
   }
-  function start(rules=defaults(),p?:Preset){setNotation('gross');const d=draft(rules);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version};if(rules.games.some(g=>g.type==='nassau')||rules.after.mode==='front')d.holes=course(18);const size=Math.max(2,...rules.games.flatMap(g=>(g.pair??[]).map(i=>i+1)));while(d.players.length<size)d.players.push({id:uid(),name:'선수 '+(d.players.length+1),handicap:0});setDraft(d);go('setup')}
+  function start(rules=defaults(),p?:Preset,photo=false){photoAfterSetup.current=photo;setNotation('gross');const d=draft(rules);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version};if(rules.games.some(g=>g.type==='nassau')||rules.after.mode==='front')d.holes=course(18);const size=Math.max(2,...rules.games.flatMap(g=>(g.pair??[]).map(i=>i+1)));while(d.players.length<size)d.players.push({id:uid(),name:'선수 '+(d.players.length+1),handicap:0});setDraft(d);go('setup')}
   function edit(p?:Preset,setup=false){setPresetId(p?.id??'');setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);go('builder')}
   function updateDraft(f:(d:Saved)=>void){setDraft(prev=>{const copy=structuredClone(prev);f(copy);return copy})}
   async function create(){const d=structuredClone(newRound);d.title=d.title.trim();d.scores=d.holes.map(()=>d.players.map(()=>null))
-    if(await commit(lib=>{if(!d.title||!d.date)throw Error('코스 이름과 날짜를 입력하세요.');calculate(d);lib.rounds.push(d)})){setHole(0);setUndo(undefined);go('live',d.id)}}
+    if(await commit(lib=>{if(!d.title||!d.date)throw Error('코스 이름과 날짜를 입력하세요.');calculate(d);lib.rounds.push(d)})){setHole(0);setUndo(undefined);go(photoAfterSetup.current?'photo':'live',d.id);photoAfterSetup.current=false}}
   async function changeScore(seat:number,v:number|null,source='manual'){
     if(!round)return;const e={hole:h,seat,before:round.scores[h][seat],after:v,source}
     if(await commit(lib=>setScore(lib.rounds.find(r=>r.id===round.id)!,h,seat,v,source)))setUndo(e)
@@ -77,7 +79,6 @@ function App(){
   async function importPreset(file:File){try{if(file.size>100000)throw Error('프리셋 파일이 너무 큽니다.');const v=JSON.parse(await file.text());if(v.format!=='golf-ledger-preset'||v.schemaVersion!==1||typeof v.name!=='string')throw Error('프리셋 형식을 확인하세요.');validateRules(v.rules);setPresetId('');setName(v.name);setRules(v.rules);from(false);go('builder')}catch(e){error((e as Error).message)}}
   async function importBackup(file:File){try{if(file.size>20000000)throw Error('20MB 이하 파일을 선택하세요.');const v=parseBackup(await file.text());mergeBackup(db,v);setRestore(v);setHistoryMode('merge')}catch(e){setRestore(undefined);error((e as Error).message)}}
   let hero:ReactNode,body:ReactNode
-  if(screen==='home'){hero=<Hero label={recent?'최근 라운드':'첫 라운드'} title={recent?.title??'라운드를 시작하세요'} detail={recent?recent.date+' · '+recent.players.length+'인 · '+recent.holes.length+'홀':'선수와 코스를 입력하고 모임 룰을 선택하세요.'}/>;body=<><h3>이어지는 기록</h3>{current&&<><Row label="진행 중" value={calculate(current).through+' / '+current.holes.length+'홀'}/><Btn primary onClick={()=>openRound(current)}>스코어카드 이어서 열기</Btn></>}<Btn primary={!current} onClick={()=>start()}>새 라운드</Btn><Btn onClick={()=>go('presets')}>나만의 프리셋</Btn><Btn onClick={()=>go('history')}>기록 및 백업</Btn></>}
   if(screen==='setup'){hero=<Hero label="코스와 선수" title={newRound.title||'라운드 준비'} detail={newRound.players.length+'인 · '+newRound.holes.length+'홀'}/>;body=<><Field label="라운드 환경"><select value={newRound.environment} onChange={e=>updateDraft(d=>{d.environment=e.target.value as Saved['environment']})}><option value="field">필드 · 종이 스코어카드</option><option value="screen">스크린 · 디지털 스코어카드</option></select></Field><Field label="코스 이름"><input value={newRound.title} maxLength={80} onChange={e=>updateDraft(d=>{d.title=e.target.value})}/></Field><Field label="날짜"><input type="date" value={newRound.date} onChange={e=>updateDraft(d=>{d.date=e.target.value})}/></Field>
     <Field label="홀 수"><select value={newRound.holes.length} onChange={e=>updateDraft(d=>{d.holes=course(+e.target.value)})}><option>9</option><option>18</option></select></Field>
     <details><summary>홀별 파와 난도</summary>{newRound.holes.map((v,i)=><div className="pair" key={i}><Num label={(i+1)+'번 파'} value={v.par} min={3} max={6} onChange={n=>updateDraft(d=>{d.holes[i].par=n})}/><Num label={(i+1)+'번 난도'} value={v.si} min={1} max={newRound.holes.length} onChange={n=>updateDraft(d=>{d.holes[i].si=n})}/></div>)}</details>
@@ -105,7 +106,11 @@ function App(){
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="프리셋 버전, 라운드와 확정 장부를 JSON으로 보관합니다."/>;body=<><Btn primary onClick={()=>download('golf-ledger-'+today()+'.json',exportBackup(db))}>백업 내려받기</Btn><input hidden ref={backupInput} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])importBackup(e.target.files[0]);e.target.value=''}}/><Btn onClick={()=>backupInput.current?.click()}>백업 파일 열기</Btn>{restore&&<><Field label="복원 방식"><select value={historyMode} onChange={e=>setHistoryMode(e.target.value as typeof historyMode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field><Row label="파일 내용" value={restore.rounds.length+' 라운드 · '+restore.presets.length+' 프리셋'}/><Row label="병합 시 충돌 사본" value={mergeBackup(db,restore).conflicts}/><Btn onClick={()=>setRestore(undefined)}>취소</Btn><Btn primary onClick={async()=>{if(await commit(d=>Object.assign(d,historyMode==='merge'?mergeBackup(d,restore).data:restore),'복원을 완료했습니다.'))setRestore(undefined)}}>{historyMode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn></>}</>}
   if(screen==='photo'&&round&&!round.final){hero=<Hero label={round.title} title="사진 점수 교정" detail="사진과 기존 기록을 비교한 뒤 적용하세요."/>;body=<Photo round={round} onApply={async(cells)=>{const ok=await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.revision!==round.revision)throw Error('라운드가 변경되었습니다. 다시 확인하세요.');cells.forEach(c=>{if(c.par!==undefined&&r.holes[c.hole].par!==c.par){r.holes[c.hole].par=c.par;r.revision++}setScore(r,c.hole,c.seat,c.value,c.source)})});if(ok)go('live',round.id)}}/>}
   if(!body&&ready)body=<><p>이 주소에서 열 수 있는 라운드가 없습니다.</p><Btn onClick={()=>go('history')}>기록 보기</Btn></>
-  return <div className="shell"><aside><b><Brand/></b>{nav()}</aside><main className={screen==='home'?'home':undefined}><header><a href="#/home" aria-label="Notch 홈"><Brand/></a></header><div className="layout"><div><h1>{titles[screen]}</h1>{hero}</div><section className="work">{err&&<p className="error" role="alert">{err}</p>}{ready?body:<p role="status">기록을 여는 중…</p>}<output aria-live="polite">{note}</output></section></div><nav aria-label="주요 메뉴">{nav()}</nav></main></div>
+  if(screen==='home')return <RoundHome brand={<Brand/>} rounds={db.rounds} ready={ready} error={err} notice={note}
+    start={()=>start()} openRound={openRound} presets={()=>go('presets')} history={()=>go('history')}
+    photo={()=>current?go('photo',current.id):start(defaults(),undefined,true)}
+    result={()=>{const latest=current??db.rounds.at(-1);if(latest)go('result',latest.id);else go('history')}}/>
+  return <div className="shell"><aside><b><Brand/></b>{nav()}</aside><main><header><a href="#/home" aria-label="Notch 홈"><Brand/></a></header><div className="layout"><div><h1>{titles[screen]}</h1>{hero}</div><section className="work">{err&&<p className="error" role="alert">{err}</p>}{ready?body:<p role="status">기록을 여는 중…</p>}<output aria-live="polite">{note}</output></section></div><nav aria-label="주요 메뉴">{nav()}</nav></main></div>
 }
 import {Photo} from './photo'
 createRoot(document.getElementById('root')!).render(<App/>)

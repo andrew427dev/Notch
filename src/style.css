@@ -29,31 +29,3 @@ header span,output{color:var(--muted)}
 header .brand,.brand{color:var(--brand-ink)}
 .stepper:focus-within{background:var(--tint)}
 .stepper:focus-within input{color:var(--action)}
-
-/* Keep short home content centered between its header and navigation.
-   Long lists and short landscape viewports grow naturally and scroll. */
-.home {
-  min-height:100vh; min-height:100dvh;
-  display:flex; flex-direction:column;
-  padding-top:max(12px,env(safe-area-inset-top));
-  padding-bottom:max(12px,env(safe-area-inset-bottom));
-}
-.home>.layout { width:100%; max-width:1100px; margin:auto; padding-block:clamp(16px,4vh,48px) }
-.home>header,.home>nav { flex:none }
-.home>nav { margin-top:0 }
-.home output:empty { display:none }
-@media (min-width:850px) {
-  .shell:has(.home) { padding-block:0 }
-  .shell:has(.home)>aside { align-content:center }
-  .home>.layout { align-items:center }
-  .home>.layout>div { position:static; align-self:center }
-  .home>.layout>.work { margin-top:0 }
-}
-
-@media (max-width:849px) and (max-height:640px) {
-  .home>.layout { padding-block:10px }
-  .home .hero { min-height:0; padding:14px 16px }
-  .home h1 { margin-block:6px 8px }
-  .home .layout>.work { margin-top:8px }
-  .home>nav { position:static }
-}

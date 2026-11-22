@@ -15,7 +15,7 @@ test(`birdie launch artwork and installed identity in ${theme} mode`, async ({pa
   await page.goto('/')
   const splash = page.getByRole('status', {name:'노치 시작 중'})
   await expect(splash).toBeVisible()
-  await expect(splash.getByText('골프 스코어 기록 · 모임 포인트 계산')).toBeVisible()
+  await expect(splash.getByText('한 타 한 타, 우리만의 룰로.')).toBeVisible()
   await expect(splash).toHaveCSS('background-color',dark?'rgb(20, 22, 37)':'rgb(255, 255, 255)')
   expect(await splash.locator('.ring').evaluate(node => getComputedStyle(node).animationName)).toBe(dark?'none':'record-birdie')
   // Sample both painted colors in the real screenshot.
@@ -60,7 +60,7 @@ test(`birdie launch artwork and installed identity in ${theme} mode`, async ({pa
 })
 }
 
-for (const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]) {
+for (const [width,height] of [[320,568],[390,844],[844,390],[1360,830],[1720,1233]]) {
   test(`launch timing and home placement at ${width}x${height}`,async({page})=>{
     await page.setViewportSize({width,height})
     await page.addInitScript(()=>{
@@ -80,16 +80,37 @@ for (const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]) {
     expect(Math.abs((top!.y+bottom!.y+bottom!.height)/2-height/2)).toBeLessThan(6)
     await expect(page.locator('#launch')).toHaveCount(0)
     expect(await page.evaluate(()=>performance.measure('visible splash','splash-present','splash-removed').duration)).toBeGreaterThanOrEqual(1750)
-    const bounds=await page.locator('main.home').evaluate(main=>{
-      const rect=(s:string)=>main.querySelector(s)!.getBoundingClientRect()
-      const nav=rect('nav')
-      return {top:rect('.layout').top-rect('header').bottom,
-        bottom:(nav.height?nav.top:main.getBoundingClientRect().bottom-parseFloat(getComputedStyle(main).paddingBottom))-rect('.layout').bottom,
-        overflow:document.documentElement.scrollWidth-innerWidth}
+    const boxes=await page.locator('.round-home').evaluate(home=>{
+      const rect=(selector:string)=>home.querySelector(selector)!.getBoundingClientRect()
+      return {over:document.documentElement.scrollWidth-innerWidth,card:rect('.round-panel').toJSON(),
+        quick:rect('.home-quick').toJSON(),nav:rect('nav').height,rail:rect('aside').width,
+        heading:rect('h1').top,brand:Array.from(home.querySelectorAll('.home-brand')).filter(x=>x.getBoundingClientRect().width>0).length}
     })
-    expect(bounds.overflow).toBeLessThanOrEqual(1)
-    if(height>=568)expect(Math.abs(bounds.top-bounds.bottom)).toBeLessThan(6)
+    expect(boxes.over).toBeLessThanOrEqual(1)
+    expect(boxes.brand).toBe(1)
+    expect(boxes.heading).toBeLessThan(180)
+    if(width>=850){
+      expect(boxes.rail).toBeGreaterThan(160)
+      expect(boxes.quick.left).toBeGreaterThan(boxes.card.right)
+      expect(boxes.nav).toBe(0)
+    }else{
+      expect(boxes.quick.top).toBeGreaterThan(boxes.card.bottom)
+      expect(boxes.nav).toBeGreaterThanOrEqual(44)
+    }
     await page.getByRole('button',{name:'새 라운드',exact:true}).click()
     await expect(page.getByRole('heading',{name:'새 라운드'})).toBeVisible()
   })
 }
+
+test('photo setup and active round home use actual saved progress',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'사진 가져오기',exact:true}).click()
+  await page.getByLabel('코스 이름').fill('토요일 라운드')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'사진 점수 교정'})).toBeVisible()
+  await page.getByRole('link',{name:'Notch 홈'}).click()
+  await expect(page.getByRole('heading',{name:'토요일 라운드'})).toBeVisible()
+  await expect(page.getByText('0개 홀 완료')).toBeVisible()
+  await page.getByRole('button',{name:'1번 홀 이어서 입력'}).click()
+  await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
+})

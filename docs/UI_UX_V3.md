@@ -61,3 +61,9 @@
 
 - Benji Taylor의 Stageshow에서 대표 행동 하나를 중심으로 화면을 구성하고 완성 이미지를 렌더링해 검토하는 방식을 참고했다. [저장소](https://github.com/benjitaylor/skills) · [Stageshow](https://benji.org/stageshow)
 - Toss의 overlay-kit에서 별도 확인 과정과 원래 작업으로 돌아가는 역할을 살펴봤다. TDS의 FixedBottomCTA를 참고해 홀 저장과 사진 반영을 모바일 하단 동작으로 배치했다. [Toss GitHub](https://github.com/toss) · [overlay-kit](https://github.com/toss/overlay-kit) · [FixedBottomCTA](https://tossmini-docs.toss.im/tds-mobile/components/BottomCTA/fixed-bottom-cta/)
+
+## 배포 UI 대조 · 홈 개편
+
+- 비교 프레임은 모바일 29:890(390×844), 데스크톱 32:952(1360×830)이다. 노치 심볼과 기기 테마는 이전 배포에서 반영했으나 홈은 공통 2열 레이아웃을 사용해 탐색과 카드의 관계가 시안과 달랐다.
+- 이번 홈은 단일 로고, 날짜·제목, 진행 라운드 카드, 홀별 진행 표시, 이어 입력, 사진 가져오기, 최근 기록을 연결한다. 데스크톱은 짙은 탐색 영역과 빠른 시작 목록을 둔다. 첫 방문에는 저장된 기록이 없어 첫 라운드 생성 동작을 표시한다. 예시 선수·코스·점수는 만들지 않는다.
+- 확인된 차이로 데스크톱 실시간 스코어카드는 공통 레이아웃 안에서 홀 편집과 표를 차례로 제공한다. 확정 프레임 32:1061은 전후반 표 옆에 홀 편집기를 둔다. OCR 원본·교정값 대조, 결과 장부, 프리셋 등 나머지 화면의 상태별 시각 일치는 미검증이다. 전체 시안 반영 완료로 집계하지 않는다.

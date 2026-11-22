@@ -19,14 +19,14 @@
 ## 실행 기록 · 2026-11-22
 - 0단계 문서 8종과 시나리오 T01–T29 작성. 1단계에서 룰·OCR·결과·예외 화면에 매핑했다.
 - Figma 편집 파일 https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22 · 모바일 시작점 3:2, 데스크톱 시작점 3:781. 각 32개 화면, 탐색 연결 264개. Noto Sans KR 확인, 320px 모바일 텍스트 경계 점검. OCR 원본 비교와 홀 이동 컴포넌트 추가.
-- 비공개 GitHub https://github.com/andrew427dev/golf-ledger · Cloudflare 대시보드에서 Workers Free ($0) 확인.
+- 비공개 GitHub https://github.com/andrew427dev/Notch · Cloudflare 대시보드에서 Workers Free ($0) 확인.
 - 2단계 중간 검증: 독립 TypeScript 엔진 및 프리셋/백업 모듈. Node 테스트 18개 통과(혼합 규칙 200 라운드 포함), 엄격 TypeScript 검사 통과. 매치 컨시드와 미입력 홀의 병행 처리 및 제품 통합은 별도 검증 대상.
 - 기존 Figma 64프레임 및 탐색 연결 264개 재조회. 모바일 홈·룰·라이브·결과·프리셋·OCR와 데스크톱 홈을 구현 기준으로 대조.
 - 엔진 1.1.0: 컨시드 단독으로 조기 종료되는 매치와 혼합 게임의 미입력 보류 테스트 추가. 로컬 19개 통과.
 - React 화면·IndexedDB·서비스 워커·사진 숫자 워커 통합. 무료 Pages 정적 배포 대상으로 빌드. 실기기 설치와 실제 카드 성능은 별도 검증 대상.
 - 3~5단계 현재 릴리스와 검증 증거는 DEPLOY 참조. CI 19개 단위·통합 + 8개 브라우저 E2E 통과. 두 사진 충돌, 후반 헤더, 합계 35/36 불일치, 320px, 오프라인 재로드·입력, 새 프로필 복원까지 검증. 실제 촬영 사진과 실물 기기 설치 결과는 별도 기록.
-- 1차 인계 시점: 프로덕션 https://golf-ledger-498.pages.dev/ · 배포 코드 5094f32. 추가로 JSON 프리셋 공유·재수입, 프리셋 변경·삭제 후 기존 룰 유지, 손상 백업 거부, 다중 탭 충돌 검증을 반영했다. https://github.com/andrew427dev/golf-ledger/actions/runs/45001856659 에서 엔진/기록 19개와 브라우저 E2E 14개 통과.
-- iOS Simulator Safari에서 프로덕션 홈과 오프라인 준비 표시를 확인했다. 최초 홈 화면 설치 시험은 Safari 축약 도구막대에서 공유 버튼을 찾지 못해 실패했고, 경로를 수정해 https://github.com/andrew427dev/golf-ledger/actions/runs/45001763485 에서 재실행했다. 실물 기기 설치 및 실제 손글씨 카드 정확도는 미검증. 다중 사용자 실시간 동기화는 남은 기능이다.
+- 1차 인계 시점: 프로덕션 https://golf-ledger-498.pages.dev/ · 배포 코드 5094f32. 추가로 JSON 프리셋 공유·재수입, 프리셋 변경·삭제 후 기존 룰 유지, 손상 백업 거부, 다중 탭 충돌 검증을 반영했다. https://github.com/andrew427dev/Notch/actions/runs/45001856659 에서 엔진/기록 19개와 브라우저 E2E 14개 통과.
+- iOS Simulator Safari에서 프로덕션 홈과 오프라인 준비 표시를 확인했다. 최초 홈 화면 설치 시험은 Safari 축약 도구막대에서 공유 버튼을 찾지 못해 실패했고, 경로를 수정해 https://github.com/andrew427dev/Notch/actions/runs/45001763485 에서 재실행했다. 실물 기기 설치 및 실제 손글씨 카드 정확도는 미검증. 다중 사용자 실시간 동기화는 남은 기능이다.
 
 ## 2차 착수 당시의 실행 순서
 1. 감사 결과와 멤버 앱 출처는 V2_AUDIT. 코드에서 확인한 기능, CI 기록, 사용자 제보 및 재현 여부를 따로 기록한다.

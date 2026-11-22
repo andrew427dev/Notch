@@ -20,8 +20,8 @@
 도입할 아이디어는 시작 단계에서 자주 쓰는 옵션을 먼저 보여주는 구성, 코스 파 미리보기, 서로 다른 후핸디 공식에 방향을 포함한 예시를 붙이는 방식이다. 한 파일에 UI·계산·저장을 모으는 구조는 독립 엔진과 버전별 재현을 요구하는 Golf Ledger에 부적합하다. 니어·지우개는 추가 룰 후보이며 기존 프리셋에 암묵적으로 적용하지 않는다.
 
 ## 근거
-- https://github.com/andrew427dev/golf-ledger/compare/5094f32...ee83376
-- https://github.com/andrew427dev/golf-ledger/actions/runs/45001763485
+- https://github.com/andrew427dev/Notch/compare/5094f32...ee83376
+- https://github.com/andrew427dev/Notch/actions/runs/45001763485
 - https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22
 - https://golf-ledger-498.pages.dev/
 - https://github.com/csb47679154-crypto/Golf_Betting/blob/7cefe363913582a612b728350e994bb4b9c53295/index.html

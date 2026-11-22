@@ -1,6 +1,8 @@
 # Notch · 노치
 
-**[Notch 웹앱 바로 열기 ↗](https://golf-ledger-498.pages.dev/)**
+**[Notch 웹앱 바로 열기 ↗](https://notch.golf-ledger-498.pages.dev/)**
+
+기존 주소에서 저장한 라운드는 [기존 보관함](https://golf-ledger-498.pages.dev/)에서 확인할 수 있다. 주소를 옮길 때는 기존 보관함에서 JSON 백업을 내보낸 후 새 주소에서 복원한다.
 
 골프 모임에서 한 사람이 스코어를 기록하고, 모두가 홀별 계산을 검산하는 한국어 로컬 우선 PWA. 기본 단위는 포인트(P)다. 환산 계수는 표시 전용이다. 결제, 예치, 송금 기능은 범위 밖이다.
 
@@ -31,4 +33,4 @@ Node 22.13 이상에서 `npm ci`, `npm run dev`로 개발 서버를 연다. `npm
 새 라운드에서 필드 또는 스크린을 고른 뒤 2–8명을 등록한다. 같은 게임과 프리셋을 두 환경에서 공유한다. 입력 화면에서 총타·네트·파 대비 표기를 바꿀 수 있다. 스크린 보조 기록은 기기가 표시한 타수와 별도로 보관한다.
 개인 스크린 카드는 18홀 라운드에서 사진을 추가하고 카드의 선수를 지정한다. 두 구간의 Par와 Score를 읽어 총타로 변환한다. 원본과 홀 파가 다르면 선택한 값을 적용하기 전에 파 변경도 확인한다. 새 프리셋의 설명과 예시는 현재 설정으로 다시 계산한다. 최종 후핸디와 선수 전체 한도는 고급 설정에서 지정한다.
 
-[2차 감사 및 검증 상태](docs/V2_AUDIT.md) · [확정 시안](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [운영 서비스](https://golf-ledger-498.pages.dev/)
+[2차 감사 및 검증 상태](docs/V2_AUDIT.md) · [확정 시안](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [운영 서비스](https://notch.golf-ledger-498.pages.dev/)

@@ -13,5 +13,6 @@
     "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
     "sw.js": "2a807b037e2cb755e3b2db3941091f435239b5c5635706b273c763c62602cf09"
   },
-  "cacheVersion": "golf-ledger-cdd5823ea07f6142"
+  "cacheVersion": "golf-ledger-cdd5823ea07f6142",
+  "appUrl": "https://notch.golf-ledger-498.pages.dev/"
 }

@@ -12,9 +12,15 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 ## 현재 공개 버전 · 화이트·인디고
 
-[Notch 웹앱](https://golf-ledger-498.pages.dev/)에 1차 확정 디자인을 반영했다. 소스는 [e5319c8](https://github.com/andrew427dev/Notch/commit/e5319c86cee924cb9d3e632a8202f49ec5f316c0)이며, [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45023939971)을 통과한 빌드의 캐시 식별자는 `golf-ledger-cdd5823ea07f6142`이다. [공개 파일 10개의 SHA-256 목록](releases/v006-indigo.json) · [운영 검증 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)
+[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)에 1차 확정 디자인을 반영했다. 소스는 [e5319c8](https://github.com/andrew427dev/Notch/commit/e5319c86cee924cb9d3e632a8202f49ec5f316c0)이며, [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45023939971)을 통과한 빌드의 캐시 식별자는 `golf-ledger-cdd5823ea07f6142`이다. [공개 파일 10개의 SHA-256 목록](releases/v006-indigo.json) · [운영 검증 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)
 
-이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 홈 화면에 설치해 사용하던 기기도 같은 주소를 사용한다.
+이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 기존 주소(https://golf-ledger-498.pages.dev/)를 사용하던 기기는 해당 주소에 기록을 보관한다. 새 고정 주소(https://notch.golf-ledger-498.pages.dev/)는 별도 보관함을 사용한다. 기록을 옮길 때는 기존 주소에서 백업한 JSON을 새 주소에서 복원한다. 기존 사이트 데이터를 삭제하면 로컬 기록을 잃을 수 있다.
+
+### 새 버전 발행
+
+1. 같은 CI 빌드 ZIP을 Cloudflare Pages의 Production과 Preview 이름 `notch`에 각각 업로드한다. 고정 접속 주소는 이 Preview 별칭을 사용한다.
+2. 새 릴리스 JSON에 Production 주소 `deployment`, 사용자용 고정 주소 `appUrl`, 파일별 해시 `assets`를 기록한다.
+3. 운영 검증 워크플로가 두 주소에서 홈과 모든 파일 해시·MIME을 검사한다. 고정 주소에서는 서비스 워커 활성화 후 오프라인 재접속도 확인한다.
 
 ## 배포 기록 · 2026-11-22
 프로덕션은 https://golf-ledger-498.pages.dev/ 이다. Workers Free 계정의 Pages Direct Upload 프로젝트 `golf-ledger`에 dist 루트의 파일 8개를 올렸다. 프로젝트는 Git 자동 배포 방식과 별개다. 재배포 시 CI 성공 커밋에서 `npm ci && npm run build`를 실행하고 dist 내부를 압축해 해당 프로젝트의 새 production deployment로 올린다. 사이트 루트에서 manifest와 sw.js가 열려야 한다.

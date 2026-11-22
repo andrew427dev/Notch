@@ -1,6 +1,6 @@
 # 노치 · 1차 확정 UI
 
-현재 서비스 이름은 노치(Notch)다. 로고, 필드·스크린 색상, 시작 화면의 최신 기준은 [노치 브랜드 명세](BRAND.md)에 있다.
+현재 서비스 이름은 노치(Notch)다. 로고, 기기 설정에 따른 라이트·다크 색상, 시작 화면의 최신 기준은 [노치 브랜드 명세](BRAND.md)에 있다.
 
 ## 범위
 
@@ -16,7 +16,7 @@
 
 | 작업 | 화면 구성 | 시안 |
 |---|---|---|
-| 이어서 입력 | 홈의 현재 홀 → 타수 조정 → 저장 후 다음 홀. 스크린에서는 어두운 주 입력 흐름을 유지한다. | [모바일 입력](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=29-952) · [스크린](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=29-1183) |
+| 이어서 입력 | 홈의 현재 홀 → 타수 조정 → 저장 후 다음 홀. 입력 화면도 기기 설정의 밝기를 따른다. | [모바일 입력](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=29-952) · [스크린](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=29-1183) |
 | 라운드 설정 | 환경을 먼저 선택하고 선수·코스·룰 버전을 확인한다. 스크린에서는 방을 함께 표기한다. | [새 라운드](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=30-936) |
 | 프리셋과 룰 | 자주 쓰는 규칙을 상단에 두고, 간편 설정과 고급 조건을 분리한다. 타당 포인트를 100 P에서 200 P로 바꾸면 1타 차이 예시도 +200 P로 바뀐다. 저장 시 새 버전을 만든다. | [라이브러리](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=30-1002) · [설정 변경 후](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=34-1003) |
 | OCR 검토 | 원본 셀 → 인식한 파 대비 값 → 환산 타수 순서. 6번 홀 Par 4의 +2와 +7 후보를 사용자가 비교한다. 별도 반영 조작이 있어야 저장한다. | [모바일 교정](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=31-944) · [데스크톱 대조](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=33-975) |

@@ -49,3 +49,11 @@ header .brand,.brand{color:var(--brand-ink)}
   .home>.layout>div { position:static; align-self:center }
   .home>.layout>.work { margin-top:0 }
 }
+
+@media (max-width:849px) and (max-height:640px) {
+  .home>.layout { padding-block:10px }
+  .home .hero { min-height:0; padding:14px 16px }
+  .home h1 { margin-block:6px 8px }
+  .home .layout>.work { margin-top:8px }
+  .home>nav { position:static }
+}

@@ -18,6 +18,7 @@
       display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--surface); color:var(--brand-ink);
       font-family:system-ui,sans-serif; pointer-events:auto }
     @media (prefers-color-scheme:dark) { #launch { --surface:#141625; --brand-ring:#aeb6ff; --brand-ink:#f4f5ff; --rule:#464d69; --sub:#b9bfd6 } }
+    #root[inert] { visibility:hidden }
     .notch-mark { width:1.45em; height:1.45em; display:block; flex:none; color:var(--brand-ink) }
     .notch-mark .ring { color:var(--brand-ring) }
     #launch .scoreline { display:flex; align-items:center; gap:16px }

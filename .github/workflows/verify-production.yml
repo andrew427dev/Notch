@@ -20,6 +20,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {chromium,webkit} from 'playwright'
+          import {networkGate} from './scripts/verify-network.mjs'
           import {readFileSync,readdirSync} from 'node:fs'
           const file=readdirSync('docs/releases').filter(n=>n.endsWith('.json')).sort().at(-1)
           const release=JSON.parse(readFileSync('docs/releases/'+file))
@@ -50,9 +51,11 @@ jobs:
             }
           } finally {await browser.close()}
           for(const engine of [chromium,webkit]){
-            const offlineBrowser=await engine.launch()
+            const gate=engine===webkit ? await networkGate([release.appUrl,release.deployment]) : null
+            const offlineBrowser=await engine.launch(gate ? {proxy:{server:gate.url}} : {})
             try {
               for(const address of new Set([release.appUrl,release.deployment])){
+                gate?.resume()
                 const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
                 const app=await live.newPage()
                 await app.goto(address)
@@ -60,7 +63,14 @@ jobs:
                 await app.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
                 await app.reload({waitUntil:'domcontentloaded'})
                 await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
-                await live.setOffline(true)
+                if(gate)gate.disconnect()
+                else await live.setOffline(true)
+                const disconnected=await app.evaluate(async()=>{
+                  try{await fetch('/?offline-probe='+Date.now(),{cache:'no-store'});return false}
+                  catch{return true}
+                })
+                if(!disconnected)throw Error('Network is reachable during the offline check')
+
                 await app.reload({waitUntil:'domcontentloaded'})
                 await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
                 await app.getByRole('button',{name:'새 라운드',exact:true}).click()
@@ -68,7 +78,7 @@ jobs:
                 console.log('Returning and offline visits passed',engine.name(),address)
                 await live.close()
               }
-            } finally {await offlineBrowser.close()}
+            } finally {await offlineBrowser.close();await gate?.close()}
           }
           JS
       - uses: actions/upload-artifact@v4

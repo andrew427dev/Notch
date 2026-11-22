@@ -18,8 +18,12 @@ export function RuleGuide({rules}:{rules:Rules}){
  let example:string
  try{const result=calculate({holes:scores.map((_,i)=>({par:4,si:i+1})),players,scores,rules});example=players.map((p,i)=>p.name+' '+result.totals[i]+' P').join(' · ')
  for(const pts of Object.values(result.stable))example+=' / 경기점수 '+pts.join(' · ')}catch(e){example=(e as Error).message}
+ const opts=rules.factors.map(f=>{const targets=rules.games.filter(g=>f.targets?f.targets.includes(g.id):['skins','stroke'].includes(g.type)).map(g=>games[g.type]).join('·')||'선택 없음'
+ const triggers={lowTie:'공동 최저',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
+ return triggers[f.trigger]+' → '+(f.timing==='next'?'다음':'현재')+' 홀 '+targets+' ×'+f.factor})
  return <details><summary>룰 설명과 계산 예시</summary>{rules.games.map(g=><p key={g.id}><b>{games[g.type]}</b> · {explanations[g.type][1]}</p>)}
- <p>{rules.basis==='gross'?'총타':'핸디 차감 타수'} 기준 · 배판 {rules.factors.length}개 · 선수 전체 한도 {rules.playerCap??'없음'}</p>
+ <p>{rules.games.map(g=>games[g.type]+' '+(g.type==='nassau'?g.segments?.join('/')+' P':g.type==='stableford'?'경기 점수':g.unit+' P')).join(' · ')}</p>
+ {opts.map((v,i)=><p key={i}>{v}</p>)}<p>버디 {rules.bonus.birdie} P · 이글 {rules.bonus.eagle} P · 후핸디 {{off:'꺼짐',fixed:'홀별 차감',front:'후반 배정',total:'최종 타차 × '+rules.after.totalRate+' P'}[rules.after.mode]}</p><p>{rules.basis==='gross'?'총타':'핸디 차감 타수'} 기준 · 배판 {rules.factors.length}개 · 선수 전체 한도 {rules.playerCap??'없음'}</p>
  <p>파 4인 18홀에서 첫 홀은 {scores[0].join('·')}타, 이후는 전원 4타로 가정합니다.</p><strong>{example}</strong></details>
 }
 export function ScoreTable({round}:{round:Saved}){
@@ -34,6 +38,6 @@ export function NotationSelect({value,set}:{value:Notation,set:(v:Notation)=>voi
  return <Select label="점수 표기" value={value} options={{gross:'총타 · Gross',net:'네트 · Net',relative:'파 대비 · E, +1, −1'}} onChange={set}/>
 }
 export type Assist={mulligans:number,gimme:boolean,autoHoleOut:boolean}
-export function AssistPanel({round,hole,update}:{round:Saved,hole:number,update:(key:string,data:Partial<Assist>)=>void}){
- return <details><summary>스크린 보조 기록</summary><p>기기에서 최종 표시한 타수를 입력하세요. 보조 기록은 타수를 다시 조정하지 않습니다.</p>{round.players.map((p,s)=>{const key=hole+'-'+s,a=round.assists?.[key];return <fieldset key={p.id}><legend>{p.name}</legend><Field label="멀리건 횟수"><input type="number" value={a?.mulligans??0} min={0} max={99} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isInteger(n)&&n>=0&&n<=99)update(key,{mulligans:n})}}/></Field>{(['gimme','autoHoleOut'] as const).map((k,i)=><label key={k}><input type="checkbox" checked={a?.[k]??false} onChange={e=>update(key,{[k]:e.target.checked})}/>{['기브미','자동 홀아웃'][i]}</label>)}</fieldset>})}</details>
+export function AssistPanel({round,hole,update}:{round:Saved,hole:number,update:(key:string,data:Partial<Assist>)=>Promise<boolean>}){
+ return <details><summary>스크린 보조 기록</summary><p>기기에서 최종 표시한 타수를 입력하세요. 보조 기록은 타수를 다시 조정하지 않습니다.</p>{round.players.map((p,s)=>{const key=hole+'-'+s,a=round.assists?.[key];return <fieldset key={p.id}><legend>{p.name}</legend><Field label="멀리건 횟수"><input type="number" value={a?.mulligans??0} min={0} max={99} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isInteger(n)&&n>=0&&n<=99)update(key,{mulligans:n})}}/></Field>{(['gimme','autoHoleOut'] as const).map((k,i)=><label key={k}><input type="checkbox" key={key+'-'+String(a?.[k]??false)} defaultChecked={a?.[k]??false} onChange={async e=>{const input=e.currentTarget,desired=input.checked;input.disabled=true;try{if(!await update(key,{[k]:desired}))input.checked=!desired}finally{input.disabled=false}}}/>{['기브미','자동 홀아웃'][i]}</label>)}</fieldset>})}</details>
 }

@@ -132,10 +132,33 @@ test('screen relative input, assist metadata, theme and local persistence',async
   }
   await page.getByText('스크린 보조 기록',{exact:true}).click()
   await page.getByLabel('기브미',{exact:true}).first().check()
+  await expect(page.getByText('스크린 보조 기록을 저장했습니다.')).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('4')
   await page.getByText('스크린 보조 기록',{exact:true}).click()
   await expect(page.getByLabel('기브미',{exact:true}).first()).toBeChecked()
   await page.getByRole('button',{name:'실시간 결과',exact:true}).click()
   await expect(page.getByRole('heading',{name:'선수 1 +1 P'})).toBeVisible()
+})
+
+test('dark digital scorecard recognizes E, +1 and -1 as gross candidates',async({page})=>{
+  await create(page)
+  await page.getByRole('button',{name:'사진에서 가져오기'}).click()
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=540;c.height=140
+    const ctx=c.getContext('2d')!
+    ctx.fillStyle='black';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='white';ctx.font='32px Arial'
+    for(let y=0;y<2;y++)for(let x=0;x<9;x++)ctx.fillText(['E','+1','-1'][x%3],x*60+10,y*70+45)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'digital.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  await page.getByText('1 · digital.png',{exact:true}).click()
+  await page.getByLabel('원본 점수 표기').selectOption('relative')
+  await page.getByLabel('사진 배경').selectOption('dark')
+  await page.getByRole('button',{name:'점수 후보 읽기'}).click()
+  for(const [hole,value] of [[1,4],[2,5],[3,3]]){
+    const group=page.locator('section.card').filter({has:page.getByRole('heading',{name:hole+'번 홀 · 선수 1',exact:true})})
+    await expect(group.getByRole('button',{name:value+'타 선택'})).toBeVisible()
+  }
+  await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용'})).toBeDisabled()
 })

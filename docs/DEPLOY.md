@@ -16,3 +16,12 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 GitHub Actions 계정 예산은 $0, 초과 사용 차단 상태를 확인했다. CI 실행 https://github.com/andrew427dev/golf-ledger/actions/runs/45000646443 에서 Node 19개, 모바일 브라우저 8개와 타입 검사·빌드 통과. 대상 커밋 5094f32b13401126af8bb1af87c64c871a68fab4. 직접 배포한 파일과 로컬 빌드의 바이트 일치 확인. 배포 후 Chrome에서 한국어 홈이 열렸다.
 
 iOS Simulator 설치 시험은 Safari 공유 시트 → 홈 화면 추가 → SpringBoard 아이콘 → 독립 앱 실행을 검사한다. 실제 기기에서 오프라인 앱을 검수할 때는 처음 홈 화면 아이콘으로 앱을 온라인에서 열어 ‘오프라인 준비됨’을 확인한 뒤 비행기 모드로 전환한다.
+
+## 2차 프로덕션 · 2026-11-22
+기존 Pages 프로젝트와 origin에 Direct Upload했다. 검증된 앱 소스 9c9dc81e64fbf925b7a8ef55d2e14424f230b4fc. 테스트 통과 빌드와 업로드 빌드의 자산 집합 지문은 golf-ledger-2fc1b44ee7c29c71이다. 이전 프로덕션은 d603d446, 현재는 32fdbe2a다. 전환으로 사용자의 로컬 보관함 origin은 유지된다.
+
+- 운영 https://golf-ledger-498.pages.dev/ · 고정 배포 https://32fdbe2a.golf-ledger-498.pages.dev/
+- 코드 CI https://github.com/andrew427dev/golf-ledger/actions/runs/45006383525 · 타입 검사·빌드·27개 Node 시험, 모바일 Chromium/WebKit 20개 E2E 통과.
+- 운영 검증 https://github.com/andrew427dev/golf-ledger/actions/runs/45006619377 · 새 WebKit 컨텍스트에서 서비스 워커를 차단해 원본 응답을 읽었다. 운영 홈 응답과 index·manifest·서비스 워커·JS·CSS·OCR 워커·아이콘 2개의 MIME·SHA-256 일치. 운영 홈 캡처는 같은 실행의 production-home 아티팩트다.
+- 운영 PWA의 사진 교정 화면에서 사용자 제공 카드의 비식별 점수표를 선택했다. 실제 브라우저 워커가 파 18셀과 총타 18셀을 맞혔다. 전반 +7, 후반 +1, 합계 80타. 저신뢰 17·18번 홀은 ‘확인 필요’, 선택 전 0셀 적용 비활성. 수동 입력·실시간 계산·OCR은 로컬에서 동작한다.
+- 앱 코드 커밋 이후 main 변경은 테스트·검증 워크플로·설명 문서·배포 해시 목록이다. 재배포는 새 자산 지문과 운영본을 다시 대조한다.

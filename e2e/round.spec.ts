@@ -162,3 +162,53 @@ test('dark digital scorecard recognizes E, +1 and -1 as gross candidates',async(
   }
   await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용'})).toBeDisabled()
 })
+
+test('personal simulator card reads both nines, ignores putts and preserves par until approval',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByLabel('코스 이름').fill('실물 카드 검산')
+  await page.getByLabel('라운드 환경').selectOption('screen')
+  await page.getByLabel('홀 수',{exact:true}).selectOption('18')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await page.getByRole('button',{name:'사진에서 가져오기'}).click()
+  const file=process.env.GOLF_LOCAL_CARD
+  if(file)await page.getByLabel('스코어카드 사진 여러 장').setInputFiles(file)
+  else {
+    const png=await page.evaluate(()=>{
+      const c=document.createElement('canvas');c.width=960;c.height=830
+      const ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,960,830)
+      const pars=[5,4,3,4,4,4,3,4,5,5,3,4,5,3,4,3,4,5]
+      const delta=[0,1,3,0,0,2,0,0,1,1,0,2,-1,0,0,1,-1,-1]
+      for(let half=0;half<2;half++){const top=15+half*400
+        ctx.fillStyle='#465260';ctx.fillRect(20,top,920,72)
+        ctx.fillStyle='#666';ctx.font='32px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+        for(let j=0;j<9;j++){const x=20+920*(.12+.793*(j+.5)/9);const i=half*9+j;ctx.fillText(String(pars[i]),x,top+115);ctx.fillText(String(delta[i]),x,top+197);ctx.fillText('2',x,top+279)}
+        ctx.fillText(half?'1':'7',900,top+197)
+      }return c.toDataURL().split(',')[1]
+    })
+    await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'generated-table.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  }
+  await page.getByRole('button',{name:'점수 후보 읽기'}).click()
+  await expect(page.getByText(/후반 상대타 합/)).toBeVisible()
+  const gross=[5,5,6,4,4,6,3,4,6,6,3,6,4,3,4,4,3,4]
+  const pars=[5,4,3,4,4,4,3,4,5,5,3,4,5,3,4,3,4,5]
+  const found=page.locator('section.card')
+  await expect(found).toHaveCount(18)
+  const seen=await found.allTextContents()
+  console.log('Personal card:',seen.join('\n'))
+  await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용'})).toBeDisabled()
+  for(let i=0;i<18;i++){
+    const group=found.filter({has:page.getByRole('heading',{name:(i+1)+'번 홀 · 선수 1',exact:true})})
+    await expect(group).toContainText('PAR '+pars[i]+' · 총타 '+gross[i])
+    await group.getByRole('button',{name:gross[i]+'타 선택'}).click()
+  }
+  await expect(page.getByText(/전반 상대타 합 7 \/ 원본 7 · 일치/)).toBeVisible()
+  await expect(page.getByText(/후반 상대타 합 1 \/ 원본 1 · 일치/)).toBeVisible()
+  const apply=page.getByRole('button',{name:'18셀 확인 · 스코어카드에 적용'})
+  await expect(apply).toBeDisabled()
+  await page.getByLabel(/홀의 파를 원본으로 변경/).check()
+  await apply.click()
+  await page.getByText(/전체 스코어카드 · 18홀/).click()
+  await expect(page.getByRole('row').filter({hasText:'선수 1'}).getByRole('cell').last()).toHaveText('80')
+  await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('')
+})

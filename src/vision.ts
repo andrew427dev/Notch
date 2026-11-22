@@ -1,8 +1,8 @@
 import {grossFromText,type Notation} from './score.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
-export type Grid={notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
-export type Cell={raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
+export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
+export type Cell={par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
 function groups(on:boolean[]){const ranges:[number,number][]=[];let start=-1
   for(let i=0;i<=on.length;i++){if(on[i]&&start<0)start=i;if(!on[i]&&start>=0){ranges.push([start,i]);start=-1}}return ranges}
@@ -57,6 +57,57 @@ function boundaries(mask:Uint8Array,w:number,h:number,vertical:boolean){
   const flags=Array.from({length},(_,p)=>{let ink=0;for(let q=0;q<cross;q++)ink+=mask[vertical?q*w+p:p*w+q];return ink>cross*.48})
   return groups(flags).map(([a,b])=>Math.floor((a+b-1)/2))
 }
+// Personal digital cards have two dark hole headers separated by Par, Score,
+// Putt and Sensor rows. Locate the headers before interpreting any numbers.
+function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
+  const {width:w,height:h}=data,pixels=data.data
+  const luminance=(i:number)=>.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]
+  const dark=(x:number,y:number)=>luminance(4*(y*w+x))<148
+  const bands=groups(Array.from({length:h},(_,y)=>{
+    let hits=0;for(let x=0;x<w;x+=4)if(dark(x,y))hits++
+    return hits*4>w*.64
+  })).filter(([a,b])=>b-a>w*.025&&b-a<w*.13)
+  if(bands.length!==2)return null
+  const [[start,end],[back,backEnd]]=bands,pitch=(back-start)/5
+  if(pitch<(end-start)*.82||pitch>(end-start)*1.6||Math.abs((backEnd-back)-(end-start))>pitch*.25)return null
+  const spans=groups(Array.from({length:w},(_,x)=>dark(x,Math.min(end-1,start+8))))
+  if(!spans.length)return null
+  const left=spans[0][0],right=spans.at(-1)![1],width=right-left
+  // Separators isolate the row label and total. Decorative icons are colored;
+  // retain only neutral score ink in the central part of each cell.
+  const first=left+width*.12,last=left+width*.913,column=(last-first)/9
+  const ink=new Uint8Array(w*h)
+  for(let i=0;i<ink.length;i++){
+    const k=i*4, r=pixels[k],green=pixels[k+1],b=pixels[k+2]
+    ink[i]=Number(Math.max(r,green,b)-Math.min(r,green,b)<22&&luminance(k)<185)
+  }
+  const cells:Cell[]=[],notes:string[]=[]
+  for(const [half,top] of [start,back].entries()){
+    const section:Cell[]=[]
+    const read=(x:number,y:number,bw:number,bh:number,notation?:Notation)=>{
+      const box:Box=[Math.round(x-bw/2),Math.round(y-bh/2),Math.round(bw),Math.round(bh)]
+      if(box[0]<0||box[1]<0||box[0]+box[2]>w||box[1]+box[3]>h)return {raw:undefined,value:null,confidence:0}
+      return readCell(ink,w,h,box,3,notation)
+    }
+    for(let j=0;j<9;j++){
+      const x=first+(j+.5)*column,y=top+pitch*2.46,hole=half*9+j
+      const par=read(x,top+pitch*1.44,column*.61,pitch*.55).value
+      const candidate=read(x,y,column*.62,pitch*.57,'relative')
+      const raw=candidate.raw
+      const delta=raw==='E'?0:raw&&/^[+-]?\d{1,2}$/.test(raw)?Number(raw):null
+      const validPar=par!==null&&par>=3&&par<=6
+      const gross=validPar&&delta!==null?par+delta:null
+      section.push({hole,seat:g.seat??0,raw,par:validPar?par:undefined,value:gross!==null&&gross>=1&&gross<=99?gross:null,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
+    }
+    const scoreTotal=read((right+last)/2,top+pitch*2.46,column*.73,pitch*.55,'relative').raw
+    const sum=section.every(c=>c.value!==null)?section.reduce((n,c)=>n+c.value!-c.par!,0):null
+    notes.push((half?'후반':'전반')+' 상대타 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(sum!==null&&scoreTotal!==undefined&&Number(scoreTotal)===sum?'일치':'확인 필요'))
+    cells.push(...section)
+  }
+  if(cells.filter(c=>c.par!==undefined).length<14)return null
+  return {cells,notes}
+}
+
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   if(!Number.isInteger(g.rows)||g.rows<1||g.rows>12||!Number.isInteger(g.cols)||g.cols<1||g.cols>24||
     !Number.isInteger(g.firstRow)||g.firstRow<0||g.firstRow>=g.rows||!Number.isInteger(g.firstCol)||g.firstCol<0||g.firstCol>=g.cols||
@@ -68,7 +119,14 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   if(left>=right||top>=bottom)throw Error('표 범위의 시작과 끝을 확인하세요.')
   const ox=Math.floor(left*canvas.width/100),oy=Math.floor(top*canvas.height/100)
   const w=Math.max(1,Math.floor(right*canvas.width/100)-ox),h=Math.max(1,Math.floor(bottom*canvas.height/100)-oy)
-  const mask=binary(ctx.getImageData(ox,oy,w,h),g.polarity==='dark')
+  const pixels=ctx.getImageData(ox,oy,w,h)
+  if(g.layout==='personal'||g.layout==='auto'){
+    const result=readPersonalCard(pixels,g,ox,oy)
+    if(result){if(holes!==18)throw Error('전후반 개인 카드는 18홀 라운드에서 가져오세요.')
+      return {...result,canvas,detected:[9,2]}}
+    if(g.layout==='personal')throw Error('두 구간의 홀 헤더를 찾지 못했습니다. 표 영역을 확인하거나 일반 표를 선택하세요.')
+  }
+  const mask=binary(pixels,g.polarity==='dark')
   const bx=boundaries(mask,w,h,true),by=boundaries(mask,w,h,false)
   const fallback=(n:number,len:number)=>Array.from({length:n+1},(_,i)=>Math.round(i*len/n))
   let xs=g.auto&&bx.length===g.cols+1?bx:fallback(g.cols,w)

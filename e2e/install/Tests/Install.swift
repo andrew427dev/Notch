@@ -2,14 +2,23 @@ import XCTest
 
 final class GolfInstall: XCTestCase {
     func testInstallFromSafariAndOpenFromHomeScreen() throws {
+        continueAfterFailure = false
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.activate()
         let home = safari.staticTexts["나의 라운드"]
         XCTAssertTrue(home.waitForExistence(timeout: 35), safari.debugDescription)
         let share = safari.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Share' OR identifier == 'ShareButton'")).firstMatch
-        XCTAssertTrue(share.waitForExistence(timeout: 10), safari.debugDescription)
-        share.tap()
+        if !share.exists {
+            let more = safari.buttons["More"]
+            if more.exists { more.tap() } else { safari.buttons["Page Menu"].tap() }
+        }
+        let shareAction = safari.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH[c] 'Share' OR identifier == 'ShareButton'")).firstMatch
+        XCTAssertTrue(shareAction.waitForExistence(timeout: 10), safari.debugDescription)
+        shareAction.tap()
         let add = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'Add to Home Screen'")).firstMatch
+        let showMore = safari.buttons.matching(NSPredicate(format: "label == 'View More' OR label == 'Show More'")).firstMatch
+        if showMore.exists && showMore.isHittable && !add.isHittable { showMore.tap() }
         for _ in 0..<4 {
             if add.exists && add.isHittable { break }
             safari.swipeUp()

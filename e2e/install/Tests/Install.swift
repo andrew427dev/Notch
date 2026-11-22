@@ -50,7 +50,7 @@ final class GolfInstall: XCTestCase {
         confirm.tap()
         let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if !spring.wait(for: .runningForeground, timeout: 5) { XCUIDevice.shared.press(.home) }
-        let icons = spring.icons.matching(NSPredicate(format: "label CONTAINS[c] 'Golf' OR label CONTAINS '골프'"))
+        let icons = spring.icons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Notch' OR label BEGINSWITH '노치'"))
         func visibleIcon() -> XCUIElement? {
             icons.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.frame.isEmpty })
         }

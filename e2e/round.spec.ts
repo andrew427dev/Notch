@@ -9,9 +9,9 @@ const test=base.extend<{origin:{url:string,available:boolean}}>({
     const server=createServer(async(req,res)=>{
       if(!state.available){req.socket.destroy();return}
       const path=new URL(req.url!,'http://localhost').pathname;
-      if(!/^\/(?:assets\/[a-zA-Z0-9_.-]+|(?:index\.html|sw\.js|manifest\.webmanifest|icon-[0-9]+\.png)?)$/.test(path)){res.writeHead(404).end();return}
+      if(!/^\/(?:assets\/[a-zA-Z0-9_.-]+|(?:index\.html|sw\.js|manifest\.webmanifest|notch\.svg|icon-[0-9]+\.png)?)$/.test(path)){res.writeHead(404).end();return}
       try{const file=path==='/'?'/index.html':path;
-        const mime:Record<string,string>={js:'application/javascript',css:'text/css',png:'image/png',html:'text/html',webmanifest:'application/manifest+json'}
+        const mime:Record<string,string>={js:'application/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',html:'text/html',webmanifest:'application/manifest+json'}
         const bytes=await readFile('dist'+file);res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)!],'Cache-Control':'no-store'}).end(bytes)
       }catch{res.writeHead(404).end()}
     })

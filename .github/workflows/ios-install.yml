@@ -28,3 +28,16 @@ jobs:
         run: |
           xcrun simctl openurl "$SIMULATOR_ID" https://golf-ledger-498.pages.dev/
           xcodebuild test -project GolfInstallCheck.xcodeproj -scheme Install -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Install.xcresult" CODE_SIGNING_ALLOWED=NO
+      - name: Inspect simulator web clips
+        if: always()
+        run: |
+          python3 - <<'PYCODE'
+          import os, pathlib, plistlib
+          root = pathlib.Path.home() / "Library/Developer/CoreSimulator/Devices" / os.environ["SIMULATOR_ID"] / "data/Library/WebClips"
+          clips = []
+          for path in root.glob("*/Info.plist"):
+              info = plistlib.loads(path.read_bytes())
+              if "golf-ledger-498.pages.dev" in str(info.get("URL", "")):
+                  clips.append((info.get("Title"), info.get("URL"), info.get("FullScreen")))
+          print("Installed Golf Ledger web clips:", clips)
+          PYCODE

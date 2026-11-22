@@ -46,16 +46,27 @@ final class GolfInstall: XCTestCase {
         add.tap()
         let confirm = safari.buttons["Add"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 8), safari.debugDescription)
+        print("Add to Home Screen confirmation: " + safari.debugDescription)
         confirm.tap()
-        XCUIDevice.shared.press(.home)
         let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = spring.icons.matching(NSPredicate(format: "label BEGINSWITH 'Golf Ledger'")).firstMatch
-        for _ in 0..<4 {
-            if icon.exists && icon.isHittable { break }
-            spring.swipeLeft()
+        if !spring.wait(for: .runningForeground, timeout: 5) { XCUIDevice.shared.press(.home) }
+        let icons = spring.icons.matching(NSPredicate(format: "label CONTAINS[c] 'Golf' OR label CONTAINS '골프'"))
+        func visibleIcon() -> XCUIElement? {
+            icons.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.frame.isEmpty })
         }
-        XCTAssertTrue(icon.exists && icon.isHittable, spring.debugDescription)
-        icon.tap()
+        var found = visibleIcon()
+        for _ in 0..<4 {
+            if found != nil { break }
+            print("Home icons: " + spring.icons.allElementsBoundByIndex.map { $0.label }.joined(separator: ", "))
+            spring.swipeLeft()
+            found = visibleIcon()
+        }
+        guard let icon = found else {
+            self.add(XCTAttachment(screenshot: XCUIScreen.main.screenshot()))
+            XCTFail("No hittable installed icon. " + spring.debugDescription)
+            return
+        }
+        icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let standalone = XCUIApplication(bundleIdentifier: "com.apple.webapp")
         let start = standalone.buttons["새 라운드"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 25), standalone.debugDescription)

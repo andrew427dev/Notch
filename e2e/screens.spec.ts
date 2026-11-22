@@ -17,6 +17,7 @@ for(const width of [390,1360]){
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
       if(info.project.name==='mobile-chromium'){
         await mkdir('qa-screens',{recursive:true})
+        await page.evaluate(()=>window.scrollTo(0,0))
         await page.screenshot({path:'qa-screens/'+width+'-'+route+'.png'})
       }
     }
@@ -64,3 +65,17 @@ for(const width of [390,1360]){
     expect(errors).toEqual([])
   })
 }
+
+test('eight players and long names remain usable on a 320px phone',async({page})=>{
+  await page.setViewportSize({width:320,height:568})
+  await page.goto('/#/setup')
+  await page.getByLabel('코스 이름').fill('좁은 화면에서 여덟 명이 진행하는 라운드')
+  for(let n=2;n<8;n++)await page.getByRole('button',{name:'선수 추가',exact:true}).click()
+  await page.getByLabel('8번 선수 이름').fill('마지막으로등록한긴이름의선수')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  const input=page.getByLabel('마지막으로등록한긴이름의선수 타수',{exact:true})
+  await input.fill('5');await input.press('Enter');await expect(input).toHaveValue('5')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+  await page.getByRole('button',{name:'다음 홀',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
+})

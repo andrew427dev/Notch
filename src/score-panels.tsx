@@ -35,6 +35,8 @@ export function Standings({round,totals,entries}:{round:Saved;totals:number[];en
         <td>{round.scores.some(row=>row[seat]===null)?'—':subtotal(round.scores.map(row=>row[seat]))}</td><td><b>{signed(points)}</b>{round.rules.rate!==1&&<small>환산 {signed(points*round.rules.rate)}</small>}</td></tr>)}
     </tbody></table></section><section className="ledger-box" aria-label="선택한 선수의 상대별 장부"><small>선수쌍별 장부</small><h2>{selected.player.name}</h2>
     <strong>{signed(selected.points)} P</strong>
-    {pairs.size?Array.from(pairs,([other,value])=><div className="ledger-line" key={other}><span>{round.players[other].name} 상대</span><b>{signed(value)} P</b></div>):<p>집계된 선수 간 포인트가 없습니다.</p>}
+    {pairs.size?Array.from(pairs,([other,value])=><details className="ledger-line" key={other}><summary><span>{round.players[other].name} 상대</span><b>{signed(value)} P</b></summary>
+      {entries.filter(e=>(e.from===other&&e.to===selected.seat)||(e.to===other&&e.from===selected.seat)).map((e,i)=>
+        <p key={i}>{e.hole}번 홀 · {e.reason} · {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
     </section></div>
 }

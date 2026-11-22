@@ -3,7 +3,7 @@ import type {Grid,Cell} from './vision'
 import type {Saved} from './records'
 import {allowance} from './engine'
 import {Select,Btn,Field,Num} from './fields'
-type Page={file:File,hash:string,grid:Grid,cells?:Cell[],notes?:string[],url:string,width:number,height:number}
+type Page={file:File,hash:string,grid:Grid,cells?:Cell[],notes?:string[],originalUrl:string,url:string,width:number,height:number}
 type Applied={hole:number,seat:number,value:number,source:string,par?:number}
 export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Promise<void>}){
   const [pages,setPages]=useState<Page[]>([]),[values,choose]=useState<Record<string,string>>({}),[message,say]=useState(''),[working,busy]=useState(false)
@@ -17,11 +17,12 @@ export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Pr
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')
       if(next.some(p=>p.hash===hash)){duplicates++;continue}
       const grid:Grid={layout:round.environment==='screen'?'auto':'grid',seat:0,notation:'gross',polarity:'light',pars:round.holes.map(h=>h.par),allowances:round.holes.map(h=>round.players.map(p=>allowance(p.handicap,h.si,round.holes.length))),rows:round.players.length,cols:9,firstRow:0,firstCol:0,firstHole:0,order:round.players.map((_,i)=>i),crop:[0,0,100,100],rotate:0,auto:true,header:true}
-      next.push({file,hash,grid,url:url(file),width:0,height:0})
-    }setPages(next);say(duplicates?'중복 사진 '+duplicates+'장 제외':'사진마다 첫 홀과 표 범위를 확인하세요.')
+      const originalUrl=url(file)
+      next.push({file,hash,grid,originalUrl,url:originalUrl,width:0,height:0})
+    }setPages(next);setUsePars(false);say(duplicates?'중복 사진 '+duplicates+'장 제외':'사진마다 첫 홀과 표 범위를 확인하세요.')
   }catch(e){say((e as Error).message)}finally{busy(false)}}
-  function edit(i:number,fn:(g:Grid)=>void){setPages(rows=>rows.map((p,k)=>{if(i!==k)return p;const grid=structuredClone(p.grid);fn(grid);return {...p,grid,cells:undefined}}));choose({})}
-  async function scan(){busy(true);choose({});say('이 기기에서 숫자를 읽고 있습니다.')
+  function edit(i:number,fn:(g:Grid)=>void){setPages(rows=>rows.map((p,k)=>{if(i!==k)return p;const grid=structuredClone(p.grid);fn(grid);return {...p,grid,cells:undefined}}));choose({});setUsePars(false)}
+  async function scan(){busy(true);choose({});setUsePars(false);say('이 기기에서 숫자를 읽고 있습니다.')
     try{const next=[];for(const p of pages){const w=new Worker(new URL('./ocr.worker.ts',import.meta.url),{type:'module'});worker.current=w
       try{const result=await new Promise<{cells:Cell[],preview:Blob,notes:string[],width:number,height:number}>((res,rej)=>{w.onmessage=e=>e.data.error?rej(Error(e.data.error)):res(e.data);w.onerror=e=>rej(Error(e.message||'이 브라우저에서 사진 판독을 실행할 수 없습니다.'));w.postMessage({file:p.file,grid:p.grid,holes:round.holes.length})})
       if(!mounted.current)return;next.push({...p,cells:result.cells,notes:result.notes,url:url(result.preview),width:result.width,height:result.height})
@@ -39,7 +40,7 @@ export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Pr
   const accepted=Object.entries(values).filter(([,v])=>/^[1-9]\d?$/.test(v))
   const preview=pages[source]
   return <div className="photo-grid"><section className="photo-source" aria-label="원본 카드"><h2>원본 카드</h2><Field label="스코어카드 사진 여러 장"><input className="file" type="file" accept="image/*" multiple disabled={working} onChange={e=>{files(Array.from(e.target.files??[]));e.target.value=''}}/></Field>
-  {preview&&<figure className="source-preview">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<img src={preview.url} alt={preview.file.name+' 카드 전체'}/><figcaption>{preview.file.name}</figcaption></figure>}
+  {preview&&<figure className="source-preview">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<img src={preview.originalUrl} alt={preview.file.name+' 카드 전체'}/><figcaption>{preview.file.name}</figcaption></figure>}
   {pages.map((p,i)=><details key={p.hash}><summary>{i+1} · {p.file.name}</summary><fieldset disabled={working}><legend>표 매핑</legend><Select label="카드 양식" value={p.grid.layout??'grid'} options={{auto:'자동 감지',grid:'일반 표',personal:'개인 스크린 카드 · 전후반 2단'}} onChange={v=>edit(i,g=>{g.layout=v})}/>{p.grid.layout!=='grid'&&<Field label="개인 카드 선수"><select value={p.grid.seat??0} onChange={e=>edit(i,g=>{g.seat=+e.target.value})}>{round.players.map((p,j)=><option key={p.id} value={j}>{p.name}</option>)}</select></Field>}<Select label="원본 점수 표기" value={p.grid.notation??'gross'} options={{gross:'총타',net:'네트',relative:'파 대비 E / +1 / −1'}} onChange={v=>edit(i,g=>{g.notation=v})}/><Select label="사진 배경" value={p.grid.polarity??'light'} options={{light:'밝은 배경',dark:'어두운 배경'}} onChange={v=>edit(i,g=>{g.polarity=v})}/>
     <p>선수 점수 영역을 지정하세요. 이름·합계 열과 파·핸디 행은 범위에서 제외하세요.</p>
     <Num label="첫 홀 번호" min={1} max={round.holes.length} value={p.grid.firstHole+1} onChange={n=>edit(i,g=>{g.firstHole=n-1})}/>

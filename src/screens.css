@@ -88,3 +88,7 @@
 .route-menu button {border:0;text-align:start}
 @media(min-width:850px){.screen-heading .route-menu {display:none}}
 @media(max-height:600px){.screen-nav,.page-cta {position:static}}
+
+.ledger-box details.ledger-line {display:block;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:0}
+.ledger-line summary {display:flex;justify-content:space-between;gap:8px}
+.ledger-line p {padding:5px 2px;font-size:14px}

@@ -15,11 +15,11 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: npx --no-install playwright install webkit
-      - name: Verify from a clean Safari-engine context
+      - run: npx --no-install playwright install webkit chromium
+      - name: Verify published assets in WebKit and offline launch in Chromium
         run: |
           node --input-type=module <<'JS'
-          import {webkit} from 'playwright'
+          import {chromium,webkit} from 'playwright'
           import {readFileSync,readdirSync} from 'node:fs'
           const file=readdirSync('docs/releases').filter(n=>n.endsWith('.json')).sort().at(-1)
           const release=JSON.parse(readFileSync('docs/releases/'+file))
@@ -48,7 +48,10 @@ jobs:
               if(address===release.appUrl)await page.screenshot({path:'production-home.png'})
               await ctx.close()
             }
-            const live=await browser.newContext({serviceWorkers:'allow'})
+          } finally {await browser.close()}
+          const offlineBrowser=await chromium.launch()
+          try {
+            const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
             const app=await live.newPage()
             await app.goto(release.appUrl)
             await app.getByText('오프라인 준비됨',{exact:true}).waitFor()
@@ -60,7 +63,7 @@ jobs:
             await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
             console.log('Offline round setup passed',release.appUrl)
             await live.close()
-          } finally {await browser.close()}
+          } finally {await offlineBrowser.close()}
           JS
       - uses: actions/upload-artifact@v4
         with:

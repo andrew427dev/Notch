@@ -25,3 +25,5 @@ iOS Simulator 설치 시험은 Safari 공유 시트 → 홈 화면 추가 → Sp
 - 운영 검증 https://github.com/andrew427dev/golf-ledger/actions/runs/45006619377 · 새 WebKit 컨텍스트에서 서비스 워커를 차단해 원본 응답을 읽었다. 운영 홈 응답과 index·manifest·서비스 워커·JS·CSS·OCR 워커·아이콘 2개의 MIME·SHA-256 일치. 운영 홈 캡처는 같은 실행의 production-home 아티팩트다.
 - 운영 PWA의 사진 교정 화면에서 사용자 제공 카드의 비식별 점수표를 선택했다. 실제 브라우저 워커가 파 18셀과 총타 18셀을 맞혔다. 전반 +7, 후반 +1, 합계 80타. 저신뢰 17·18번 홀은 ‘확인 필요’, 선택 전 0셀 적용 비활성. 수동 입력·실시간 계산·OCR은 로컬에서 동작한다.
 - 앱 코드 커밋 이후 main 변경은 테스트·검증 워크플로·설명 문서·배포 해시 목록이다. 재배포는 새 자산 지문과 운영본을 다시 대조한다.
+
+iOS Simulator 설치 재검증 성공. Safari의 공유 동작을 앱과 시스템 양쪽에서 찾고, 홈 화면 전환 후 실제로 누를 수 있는 아이콘을 선택하도록 UI 시험을 수정했다. 운영 사이트에서 ‘홈 화면에 추가’와 확인 → SpringBoard 아이콘 → 독립 웹앱 실행 → 새 라운드 화면까지 통과했다. 실행 https://github.com/andrew427dev/golf-ledger/actions/runs/45011526444 . 실물 iPhone·Android 설치와 실기기 오프라인 복원은 별도 미검증이다.

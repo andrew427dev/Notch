@@ -1,4 +1,25 @@
-import {test,expect,type Page} from '@playwright/test'
+import {test as base,expect,type Page} from '@playwright/test'
+import {createServer} from 'node:http'
+import {readFile} from 'node:fs/promises'
+import type {AddressInfo} from 'node:net'
+// A disconnected origin tests a real browser cache path in both engines.
+const test=base.extend<{origin:{url:string,available:boolean}}>({
+  origin:async({},use)=>{
+    const state={url:'',available:true}
+    const server=createServer(async(req,res)=>{
+      if(!state.available){req.socket.destroy();return}
+      const path=new URL(req.url!,'http://localhost').pathname;
+      if(!/^\/(?:assets\/[a-zA-Z0-9_.-]+|(?:index\.html|sw\.js|manifest\.webmanifest|icon-[0-9]+\.png)?)$/.test(path)){res.writeHead(404).end();return}
+      try{const file=path==='/'?'/index.html':path;
+        const mime:Record<string,string>={js:'application/javascript',css:'text/css',png:'image/png',html:'text/html',webmanifest:'application/manifest+json'}
+        const bytes=await readFile('dist'+file);res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)!],'Cache-Control':'no-store'}).end(bytes)
+      }catch{res.writeHead(404).end()}
+    })
+    await new Promise<void>(ok=>server.listen(0,'127.0.0.1',ok))
+    state.url='http://127.0.0.1:'+(server.address() as AddressInfo).port
+    try{await use(state)}finally{server.closeAllConnections();await new Promise<void>(ok=>server.close(()=>ok()))}
+  }
+})
 async function create(page:Page){
   await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
   await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
@@ -12,15 +33,16 @@ async function printCard(page:Page,first:number){
     return c.toDataURL('image/png').split(',')[1]},first)
   return {name:'card-'+first+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}
 }
-test('preset reuse, snapshot, offline reload, frozen report and backup restore',async({page,context,browser})=>{
-  await page.goto('/');await page.getByRole('button',{name:'나만의 프리셋',exact:true}).click()
+test('preset reuse, snapshot, offline reload, frozen report and backup restore',async({page,browser,origin})=>{
+  await page.goto(origin.url);await page.getByRole('button',{name:'나만의 프리셋',exact:true}).click()
   await page.getByRole('button',{name:'프리셋 만들기'}).click()
   await page.getByLabel('타당 기준 P').fill('10');await page.getByLabel('프리셋 이름').fill('주말 10P')
   await page.getByRole('button',{name:'프리셋 저장'}).click();await page.getByRole('button',{name:'이 룰로 시작'}).click()
   await page.getByLabel('코스 이름').fill('한빛');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible();await expect(page).toHaveURL(/#\/live\//)
   await expect(page.getByText('오프라인 준비됨')).toBeVisible()
   await page.evaluate(()=>navigator.serviceWorker.controller?Promise.resolve():new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true})))
-  await context.setOffline(true);await page.reload()
+  origin.available=false;await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   for(let h=1;h<=9;h++){
     for(const [i,v] of [[1,'4'],[2,'5']] as const){const input=page.getByLabel('선수 '+i+' 타수',{exact:true});await input.fill(v);await input.press('Enter');await expect(input).toHaveValue(v)}
     if(h<9)await page.getByRole('button',{name:'다음 홀',exact:true}).click()

@@ -20,7 +20,6 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {webkit} from 'playwright'
-          import {createHash} from 'node:crypto'
           import {readFileSync,readdirSync} from 'node:fs'
           const file=readdirSync('docs/releases').filter(n=>n.endsWith('.json')).sort().at(-1)
           const release=JSON.parse(readFileSync('docs/releases/'+file))
@@ -32,6 +31,7 @@ jobs:
             const home=await page.goto(origin)
             if(home.status()!==200)throw Error('Home HTTP '+home.status())
             await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
+            await page.screenshot({path:'production-home.png'})
             for(const [path,expected] of Object.entries(release.assets)){
               const data=await page.evaluate(async path=>{
                 const r=await fetch('/'+path,{cache:'no-store'})
@@ -46,3 +46,8 @@ jobs:
             }
           } finally {await browser.close()}
           JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-home
+          path: production-home.png
+          retention-days: 3

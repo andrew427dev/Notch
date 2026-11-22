@@ -38,7 +38,11 @@ function digits(){if(templates)return templates
 function readCell(mask:Uint8Array,w:number,h:number,area:Box,maxDigits=2,notation?:Notation){
   const b=boxOf(mask,w,area);if(!b||b[3]<5)return {value:null,confidence:0}
   const [x,y,bw,bh]=b,ink=Array.from({length:bw},(_,i)=>{for(let j=y;j<y+bh;j++)if(mask[j*w+x+i])return true;return false})
-  const parts=groups(ink);if(parts.length>maxDigits)return {value:null,confidence:0}
+  const parts=groups(ink).filter(([l,r])=>{
+    if(r-l>1)return true
+    const piece=boxOf(mask,w,[x+l,y,1,bh])
+    return piece!==null&&piece[3]>2
+  });if(!parts.length||parts.length>maxDigits)return {value:null,confidence:0}
   let raw='',confidence=1
   for(const [l,r] of parts){
     const part=boxOf(mask,w,[x+l,y,r-l,bh])!,sig=signature(mask,w,h,part),ratio=part[2]/part[3]

@@ -12,9 +12,7 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 ## 현재 공개 버전 · 화이트·인디고
 
-[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)에 1차 확정 디자인을 반영했다. 스플래시는 정상 시작 시 약 1.8초 표시한다. 홈은 기기 테마에 맞춰 자동 전환하고 화면 높이에 따라 배치된다. [소스 7b43795](https://github.com/andrew427dev/Notch/commit/7b4379528365421561baaaa3e247fe5fced61a4c) · [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45027156678) · [공개 파일 10개의 SHA-256](releases/v008-responsive.json) · [운영 검증 워크플로](https://github.com/andrew427dev/Notch/actions/workflows/verify-production.yml)
-
-이전 버전의 [홈 재접속 수정 배포 기록](releases/v007-navigation.json)도 보관한다.
+[Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)과 기존 주소에 같은 빌드를 배포한다. 스플래시 문구는 ‘한 타 한 타, 우리만의 룰로.’이다. 홈은 모바일 하단 탐색과 데스크톱 사이드바를 사용한다. [소스 fd05a9c](https://github.com/andrew427dev/Notch/commit/fd05a9c1e4cf8ebdce3baf5c561e18e9926a16ab) · [빌드 및 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45028910965) · [공개 자산 SHA-256](releases/v009-round-home.json) · [이전 v008](releases/v008-responsive.json)
 
 이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 기존 주소(https://golf-ledger-498.pages.dev/)를 사용하던 기기는 해당 주소에 기록을 보관한다. 새 고정 주소(https://notch.golf-ledger-498.pages.dev/)는 별도 보관함을 사용한다. 기록을 옮길 때는 기존 주소에서 백업한 JSON을 새 주소에서 복원한다. 기존 사이트 데이터를 삭제하면 로컬 기록을 잃을 수 있다.
 

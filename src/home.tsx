@@ -41,6 +41,7 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
         </section><section className="home-quick" aria-label="빠른 시작"><h2>빠른 시작</h2>
           {current&&<button onClick={start} aria-label="새 라운드">새 라운드<small>환경 · 선수 · 프리셋</small></button>}
           <button onClick={photo} aria-label="사진 가져오기">사진 가져오기<small>{photoHint}</small></button>
+          <button onClick={result} aria-label="결과 장부" className="home-ledger">결과 장부<small>선수별 포인트와 계산 근거</small></button>
           <button onClick={presets} aria-label="나만의 프리셋" className={current?'home-presets':''}>나만의 프리셋<small>저장한 모임 룰</small></button>
         </section></div>
         <section className="home-recent"><h2>최근 기록</h2>

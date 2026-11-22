@@ -28,7 +28,7 @@ function App(){
   const [rules,setRules]=useState(defaults),[presetId,setPresetId]=useState(''),[name,setName]=useState(''),[fromSetup,from]=useState(false)
   const [restore,setRestore]=useState<Library>(),[historyMode,setHistoryMode]=useState<'merge'|'replace'>('merge')
   const [notation,setNotation]=useState<Notation>('gross')
-  const photoAfterSetup=useRef(false)
+  const setupReturn=useRef('')
   const introStarted=useRef(performance.now())
   const [hole,setHole]=useState(0),[route,setRoute]=useState(location.hash),[toDelete,del]=useState(''),[undo,setUndo]=useState<Saved['events'][number]>()
   const backupInput=useRef<HTMLInputElement>(null),presetInput=useRef<HTMLInputElement>(null)
@@ -66,11 +66,11 @@ function App(){
     catch(e){error((e as Error).message);try{syncDb(await read())}catch{}return false}
     finally{busy.current=false}});queue.current=op;return op
   }
-  function start(rules=defaults(),p?:Preset,photo=false){photoAfterSetup.current=photo;setNotation('gross');const d=draft(rules);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version};if(rules.games.some(g=>g.type==='nassau')||rules.after.mode==='front')d.holes=course(18);const size=Math.max(2,...rules.games.flatMap(g=>(g.pair??[]).map(i=>i+1)));while(d.players.length<size)d.players.push({id:uid(),name:'선수 '+(d.players.length+1),handicap:0});setDraft(d);go('setup')}
-  function edit(p?:Preset,setup=false){setPresetId(p?.id??'');setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);go('builder')}
+  function start(rules=defaults(),p?:Preset,next:'live'|'photo'|'result'='live'){setNotation('gross');const d=draft(rules);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version};if(rules.games.some(g=>g.type==='nassau')||rules.after.mode==='front')d.holes=course(18);const size=Math.max(2,...rules.games.flatMap(g=>(g.pair??[]).map(i=>i+1)));while(d.players.length<size)d.players.push({id:uid(),name:'선수 '+(d.players.length+1),handicap:0});setDraft(d);go('setup',next==='live'?'':next)}
+  function edit(p?:Preset,setup=false){if(setup)setupReturn.current=roundId??'';setPresetId(p?.id??'');setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);go('builder')}
   function updateDraft(f:(d:Saved)=>void){setDraft(prev=>{const copy=structuredClone(prev);f(copy);return copy})}
   async function create(){const d=structuredClone(newRound);d.title=d.title.trim();d.scores=d.holes.map(()=>d.players.map(()=>null))
-    if(await commit(lib=>{if(!d.title||!d.date)throw Error('코스 이름과 날짜를 입력하세요.');calculate(d);lib.rounds.push(d)})){setHole(0);setUndo(undefined);go(photoAfterSetup.current?'photo':'live',d.id);photoAfterSetup.current=false}}
+    if(await commit(lib=>{if(!d.title||!d.date)throw Error('코스 이름과 날짜를 입력하세요.');calculate(d);lib.rounds.push(d)})){setHole(0);setUndo(undefined);go(roundId==='photo'||roundId==='result'?roundId:'live',d.id)}}
   async function changeScore(seat:number,v:number|null,source='manual'){
     if(!round)return;const e={hole:h,seat,before:round.scores[h][seat],after:v,source}
     if(await commit(lib=>setScore(lib.rounds.find(r=>r.id===round.id)!,h,seat,v,source)))setUndo(e)
@@ -87,8 +87,8 @@ function App(){
     <h3>적용할 룰</h3><Field label="저장된 프리셋 적용"><select value={newRound.preset?.id??''} onChange={e=>{const p=db.presets.find(p=>p.id===e.target.value);updateDraft(d=>{d.rules=structuredClone(p?.revisions.at(-1)?.rules??defaults());d.preset=p?{id:p.id,version:p.revisions.at(-1)!.version}:undefined})}}><option value="">이번 라운드 룰</option>{db.presets.filter(p=>!p.deleted).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
     <Row label="적용 게임" value={nameRules(newRound.rules)}/><Btn onClick={()=>edit(undefined,true)}>룰 편집</Btn></section></div><div className="page-cta"><Btn primary onClick={create}>라운드 시작</Btn></div></>}
   if(screen==='builder'){hero=<Hero label="기준과 조합" title={name||'모임 룰 만들기'} detail={nameRules(rules)}/>;body=<><div className="builder-grid"><section className="form-panel"><Builder rules={rules} set={setRules}/></section><section className="form-panel rule-preview"><h2>계산 예시</h2><RuleGuide rules={rules} expanded/><Field label="프리셋 이름"><input value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></Field>
-    <Btn primary onClick={async()=>{let saved:Preset|undefined;if(await commit(d=>{saved=savePreset(d,name,rules,presetId||undefined)})){if(fromSetup&&saved){const p=saved;updateDraft(d=>{d.rules=structuredClone(rules);d.preset={id:p.id,version:p.revisions.length}});go('setup')}else go('presets')}}}>프리셋 저장</Btn>
-    {fromSetup&&<Btn onClick={()=>{try{validateRules(rules,newRound.players.length,newRound.holes.length);updateDraft(d=>{d.rules=structuredClone(rules);delete d.preset});go('setup')}catch(e){error((e as Error).message)}}}>이번 라운드에만 적용</Btn>}</section></div></>}
+    <Btn primary onClick={async()=>{let saved:Preset|undefined;if(await commit(d=>{saved=savePreset(d,name,rules,presetId||undefined)})){if(fromSetup&&saved){const p=saved;updateDraft(d=>{d.rules=structuredClone(rules);d.preset={id:p.id,version:p.revisions.length}});go('setup',setupReturn.current)}else go('presets')}}}>프리셋 저장</Btn>
+    {fromSetup&&<Btn onClick={()=>{try{validateRules(rules,newRound.players.length,newRound.holes.length);updateDraft(d=>{d.rules=structuredClone(rules);delete d.preset});go('setup',setupReturn.current)}catch(e){error((e as Error).message)}}}>이번 라운드에만 적용</Btn>}</section></div></>}
   if(screen==='presets'){const list=db.presets.filter(p=>!p.deleted).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));hero=<Hero label="저장한 룰" title={list[0]?.name??'나의 게임 룰'} detail={'개인 프리셋 '+list.length+'개'}/>;body=<><div className="library-grid"><section className="preset-list"><h2>나의 프리셋</h2><Btn primary onClick={()=>edit()}>프리셋 만들기</Btn>{!list.length&&<p>저장한 프리셋이 없습니다.</p>}{list.map(p=><section className="card" key={p.id}><h3>{p.name}</h3><p>필드 · 스크린 · v{p.revisions.length} · {nameRules(p.revisions.at(-1)!.rules)} · 배판 {p.revisions.at(-1)!.rules.factors.length}개 · {p.revisions.at(-1)!.rules.basis==='net'?'Net':'Gross'}</p><RuleGuide rules={p.revisions.at(-1)!.rules}/><Btn primary onClick={()=>start(p.revisions.at(-1)!.rules,p)}>이 룰로 시작</Btn><div className="actions"><Btn onClick={()=>edit(p)}>수정</Btn><Btn onClick={()=>commit(d=>{savePreset(d,p.name+' 복사',p.revisions.at(-1)!.rules)})}>복제</Btn><Btn onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.favorite=!p.favorite})}>{p.favorite?'즐겨찾기 해제':'즐겨찾기'}</Btn><Btn onClick={()=>download('golf-ledger-preset.json',JSON.stringify(presetFile(p),null,2))}>공유 파일</Btn><Btn onClick={()=>del(p.id)}>삭제</Btn></div>{toDelete===p.id&&<div role="group"><p>‘{p.name}’을 목록에서 삭제할까요? 이전 라운드는 계속 열 수 있습니다.</p><Btn onClick={()=>del('')}>취소</Btn><Btn onClick={async()=>{if(await commit(d=>{d.presets.find(x=>x.id===p.id)!.deleted=true}))del('')}}>삭제 확인</Btn></div>}</section>)}
     </section><section className="preset-list"><h2>기본 게임으로 시작</h2>{(Object.keys(games) as GameType[]).map(k=>{const r=defaults();r.games=[template(k)];return <article className="card" key={k}><Btn onClick={()=>start(r)}>{games[k]}</Btn><p>{explanations[k][0]}</p><RuleGuide rules={r}/></article>})}<input hidden ref={presetInput} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])importPreset(e.target.files[0]);e.target.value=''}}/><Btn onClick={()=>presetInput.current?.click()}>프리셋 가져오기</Btn></section></div></>}
   if(screen==='live'&&round&&!round.final){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={setHole}/>;hero=<Hero label={round.title+' · '+(h<9?'전반':'후반')} title={String(h+1).padStart(2,'0')+'번 홀'} detail={'PAR '+cell.par+' · 난도 '+cell.si+' · '+round.players.length+'인'}/>;body=<><h3>선수별 타수</h3><NotationSelect value={notation} set={setNotation}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>setHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
@@ -105,28 +105,41 @@ function App(){
   if(screen==='history'){hero=<Hero label="보관된 라운드" title={db.rounds.length+'개 라운드'} detail="확정 장부와 정정 이력을 확인하세요."/>;body=<><div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>{db.rounds.slice().reverse().map(r=><Btn key={r.id} onClick={()=>openRound(r)}>{r.title} · {r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.previous?'정정판 · ':''}{r.final?'확정':'진행 중'}</Btn>)}{!db.rounds.length&&<Btn primary onClick={()=>start()}>첫 라운드 만들기</Btn>}</section><section className="form-panel"><h2>기록 관리</h2><Btn onClick={()=>go('backup')}>백업 및 복원</Btn><Btn onClick={()=>go('stats')}>통계 보기</Btn></section></div></>}
   if(screen==='stats'){const final=db.rounds.filter(r=>r.final&&!db.rounds.some(n=>n.final&&n.previous===r.id));const cells=final.flatMap(r=>r.scores.flatMap((row,i)=>row.flatMap(s=>s===null?[]:[{s,par:r.holes[i].par}])));hero=<Hero label="확정 기록" title={final.length+' 라운드'} detail="확정된 최신 정정판 기준"/>;body=<div className="stat-grid"><Row label="기록한 선수·홀" value={cells.length}/><Row label="홀당 평균 총타" value={cells.length?(cells.reduce((n,c)=>n+c.s,0)/cells.length).toFixed(2):'—'}/><Row label="버디율" value={cells.length?(100*cells.filter(c=>c.s===c.par-1).length/cells.length).toFixed(1)+'%':'—'}/></div>}
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="프리셋 버전, 라운드와 확정 장부를 JSON으로 보관합니다."/>;body=<><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다.</p><Btn primary onClick={()=>download('golf-ledger-'+today()+'.json',exportBackup(db))}>백업 내려받기</Btn></section><section className="form-panel"><h2>백업 복원</h2><input hidden ref={backupInput} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])importBackup(e.target.files[0]);e.target.value=''}}/><Btn onClick={()=>backupInput.current?.click()}>백업 파일 열기</Btn>{restore&&<><h3>복원 미리보기</h3><Field label="복원 방식"><select value={historyMode} onChange={e=>setHistoryMode(e.target.value as typeof historyMode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field><Row label="파일 내용" value={restore.rounds.length+' 라운드 · '+restore.presets.length+' 프리셋'}/><Row label="병합 시 충돌 사본" value={mergeBackup(db,restore).conflicts}/><Btn onClick={()=>setRestore(undefined)}>취소</Btn><Btn primary onClick={async()=>{if(await commit(d=>Object.assign(d,historyMode==='merge'?mergeBackup(d,restore).data:restore),'복원을 완료했습니다.'))setRestore(undefined)}}>{historyMode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn></>}</section></div></>}
-  if(screen==='photo'&&round&&!round.final){hero=<Hero label="사진 점수 교정" title={round.title} detail="원본과 점수 후보를 대조한 뒤 적용하세요."/>;body=<Photo round={round} onApply={async(cells)=>{const ok=await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.revision!==round.revision)throw Error('라운드가 변경되었습니다. 다시 확인하세요.');cells.forEach(c=>{if(c.par!==undefined&&r.holes[c.hole].par!==c.par){r.holes[c.hole].par=c.par;r.revision++}setScore(r,c.hole,c.seat,c.value,c.source)})});if(ok)go('live',round.id)}}/>}
+  if(screen==='photo'&&round&&!round.final){hero=<Hero label="사진 점수 교정" title={round.title} detail="원본과 점수 후보를 대조한 뒤 적용하세요."/>;body=<Photo key={round.id} round={round} onApply={async(cells)=>{const ok=await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.revision!==round.revision)throw Error('라운드가 변경되었습니다. 다시 확인하세요.');cells.forEach(c=>{if(c.par!==undefined&&r.holes[c.hole].par!==c.par){r.holes[c.hole].par=c.par;r.revision++}setScore(r,c.hole,c.seat,c.value,c.source)})});if(ok)go('live',round.id)}}/>}
+  const target=round??current??db.rounds.at(-1)
+  function openTask(task:'photo'|'result'){go(task,target?.id)}
+  if((screen==='photo'||screen==='result')&&!body){
+    const photo=screen==='photo'
+    const options=db.rounds.slice().reverse().filter(r=>!photo||!r.final)
+    const locked=photo&&round?.final
+    body=<section className="form-panel">
+      <h2>{locked?'확정된 라운드':roundId&&!round?'라운드를 찾을 수 없습니다':options.length?'라운드를 선택하세요':photo?'교정할 라운드가 필요합니다':'아직 결과 장부가 없습니다'}</h2>
+      <p>{locked?round.title+'의 점수를 고치려면 정정 사본을 만드세요.':photo?'사진의 점수를 연결할 코스와 선수를 먼저 정하세요.':'라운드를 만들고 점수를 입력하면 이곳에서 선수별 포인트와 계산 근거를 볼 수 있습니다.'}</p>
+      {locked&&<Btn primary onClick={async()=>{const copy=correction(round);if(await commit(d=>d.rounds.push(copy)))go('photo',copy.id)}}>정정 사본에서 사진 교정</Btn>}
+      {options.map(r=><Btn key={r.id} onClick={()=>go(screen,r.id)}>{r.title} · {r.date} · {r.final?'확정':'진행 중'}</Btn>)}
+      <Btn primary={!locked} onClick={()=>start(defaults(),undefined,screen)}>{photo?'새 라운드로 사진 교정':'새 라운드로 장부 시작'}</Btn>
+      {!photo&&!db.rounds.length&&<Btn onClick={()=>go('backup')}>백업에서 라운드 복원</Btn>}
+    </section>
+  }
   if(!body&&ready)body=<><p>이 주소에서 열 수 있는 라운드가 없습니다.</p><Btn onClick={()=>go('history')}>기록 보기</Btn></>
   if(screen==='home')return <RoundHome brand={<Brand/>} rounds={db.rounds} ready={ready} error={err} notice={note}
     start={()=>start()} openRound={openRound} presets={()=>go('presets')} history={()=>go('history')}
-    photo={()=>current?go('photo',current.id):start(defaults(),undefined,true)}
-    result={()=>{const latest=current??db.rounds.at(-1);if(latest)go('result',latest.id);else go('history')}}/>
-  const target=round??current??db.rounds.at(-1)
+    photo={()=>openTask('photo')} result={()=>openTask('result')}/>
   const active=screen==='setup'?'live':screen==='builder'?'presets':['backup','stats'].includes(screen)?'history':screen
   const showTabs=['history','stats','presets','backup'].includes(screen)
-  const back=()=>{if(screen==='photo'&&round)openRound(round);else if(screen==='builder')go(fromSetup?'setup':'presets');else if(screen==='backup'||screen==='stats')go('history');else go('home')}
+  const back=()=>{if(screen==='photo'&&round)openRound(round);else if(screen==='builder')fromSetup?go('setup',setupReturn.current):go('presets');else if(screen==='backup'||screen==='stats')go('history');else go('home')}
   const actions=[
     {key:'home',label:'라운드 홈',run:()=>go('home')},
     {key:'live',label:'스코어카드',run:()=>target?openRound(target):start()},
     {key:'presets',label:'프리셋',run:()=>go('presets')},
-    {key:'photo',label:'사진 교정',run:()=>target&&!target.final?go('photo',target.id):start(defaults(),undefined,true)},
-    {key:'result',label:'결과 장부',run:()=>target?go('result',target.id):go('history')},
+    {key:'photo',label:'사진 교정',run:()=>openTask('photo')},
+    {key:'result',label:'결과 장부',run:()=>openTask('result')},
     {key:'history',label:'라운드 기록',run:()=>go('history')}
   ]
   return <div className={'screen-layout view-'+screen}>
     <aside className="home-rail" aria-label="화면 탐색"><a className="home-brand" href="#/home" aria-label="Notch 홈"><Brand/></a>
       {actions.map(item=><button key={item.key} aria-current={item.key===active?'page':undefined} onClick={item.run}>{item.label}</button>)}</aside>
-    <main className="screen-main"><header className="screen-heading"><button className="back" aria-label="이전 화면" onClick={back}>‹</button><h1>{titles[screen]}</h1>
+    <main className="screen-main"><header className="screen-heading"><button className="back" aria-label="이전 화면" onClick={back}>‹</button><h1>{screen==='result'&&!round?'결과 장부':titles[screen]}</h1>
       <a className="mobile-home-link" href="#/home" aria-label="Notch 홈">홈</a>
       <details className="route-menu" key={route}><summary>메뉴</summary><div>{actions.map(item=><button key={item.key} onClick={item.run}>{item.label}</button>)}</div></details></header>
       {err&&<p className="error" role="alert">{err}</p>}

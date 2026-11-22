@@ -51,6 +51,7 @@
   .home-heading h1 { order:-1 }.home-heading p { margin:10px 0 0 }
   .home-columns { grid-template-columns:minmax(0,1.66fr) minmax(0,1fr); gap:clamp(20px,3vw,40px); margin-top:clamp(26px,5vh,44px) }
   .home-quick { display:flex; flex-direction:column; gap:8px }
+  .home-quick .home-ledger { display:none }
   .home-quick h2,.home-quick small,.home-quick .home-presets { display:block }
   .home-quick button { position:relative; width:100%; background:transparent; text-align:start; border-radius:0; border-bottom:1px solid var(--line); padding:10px 24px 12px 0 }
   .home-quick button::after { content:'›'; position:absolute; right:4px; top:32%; color:var(--action) }

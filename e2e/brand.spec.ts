@@ -105,6 +105,8 @@ for (const [width,height] of [[320,568],[390,844],[844,390],[1360,830],[1720,123
 test('photo setup and active round home use actual saved progress',async({page})=>{
   await page.goto('/')
   await page.getByRole('button',{name:'사진 가져오기',exact:true}).click()
+  await expect(page).toHaveURL(/#\/photo$/)
+  await page.getByRole('button',{name:'새 라운드로 사진 교정'}).click()
   await page.getByLabel('코스 이름').fill('토요일 라운드')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'사진 점수 교정',exact:true,level:1})).toBeVisible()

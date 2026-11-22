@@ -42,7 +42,6 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   await page.getByRole('button',{name:'프리셋 저장'}).click();await page.getByRole('button',{name:'이 룰로 시작'}).click()
   await page.getByLabel('코스 이름').fill('한빛');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible();await expect(page).toHaveURL(/#\/live\//)
-  await expect(page.getByText('오프라인 준비됨')).toBeVisible()
   await page.evaluate(()=>navigator.serviceWorker.controller?Promise.resolve():new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true})))
   await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   origin.available=false;await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
@@ -122,12 +121,13 @@ test('two tabs report a stale write and keep the first committed value',async({p
 })
 
 test('screen relative input, assist metadata, theme and local persistence',async({page})=>{
+  await page.emulateMedia({colorScheme:'light'})
   await page.goto('/')
   await page.getByRole('button',{name:'새 라운드',exact:true}).click()
   await page.getByLabel('라운드 환경').selectOption('screen')
   await page.getByLabel('코스 이름').fill('스크린 검산')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await expect(page.locator('html')).toHaveCSS('background-color','rgb(246, 246, 253)')
   await page.getByLabel('점수 표기').selectOption('relative')
   for(const [seat,token] of [[1,'E'],[2,'+1']] as const){
     const input=page.getByLabel('선수 '+seat+' 타수',{exact:true})

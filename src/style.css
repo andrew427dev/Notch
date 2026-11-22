@@ -6,19 +6,21 @@
   --chalk:#f8f9ff; --flag:#bcc3ff; --warn:#83420b; --warn-bg:#fff0da;
   --strong:var(--ink); color:var(--ink); background:var(--canvas);
 }
-:root[data-theme=dark] {
+@media (prefers-color-scheme:dark) {
+:root {
   color-scheme:dark; --canvas:#141625; --surface:#202335; --ink:#f4f5ff; --muted:#b9bfd6;
   --line:#464d69; --action:#aeb6ff; --on-action:#181d40; --tint:#303657;
   --pitch:#252a47; --warn:#ffbe82; --warn-bg:#422e24;
   --brand-ring:var(--action); --brand-ink:var(--ink);
 }
+}
 *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit;color:inherit}button,summary,a,input,select{touch-action:manipulation}button{border:1px solid var(--line);background:#fff;border-radius:12px;min-height:48px;padding:9px 15px;font-weight:600;cursor:pointer;color:var(--strong);overflow-wrap:anywhere}button:hover{background:var(--tint)}button:disabled{opacity:.54;cursor:default}button.primary{background:var(--strong);color:white;border-color:var(--strong);min-height:50px;font-weight:700}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--action);outline-offset:2px}main{padding:18px 24px 36px;min-width:0}header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}header a,aside b{font-size:21px;color:var(--strong);font-weight:750;text-decoration:none}header span{font-size:13px;color:var(--muted)}h1{font-size:29px;letter-spacing:-.045em;line-height:1.25;margin:12px 0 14px}h2,h3,p{overflow-wrap:anywhere}h3{font-size:18px;margin:8px 0 3px;padding:6px 12px}.hero{background:var(--pitch);color:var(--chalk);padding:16px 20px 17px;border-radius:16px;min-height:116px}.hero small{color:var(--flag);font-size:14px;font-weight:bold}.hero h2{font-size:27px;letter-spacing:-.035em;margin:7px 0}.hero p{font-size:14px;margin:0}.work,.card,fieldset,details[open]{display:grid;gap:7px;align-content:start}.work{min-width:0;margin-top:14px}.row,.stepper{border-radius:12px;min-height:52px;background:white;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}.row strong{color:var(--strong);text-align:right}.row span{min-width:0}.stepper{padding:6px 8px 6px 16px}.stepper strong{margin-right:auto;min-width:0}.stepper button,.holebar button{min-width:44px;min-height:44px;padding:4px;border:0;font-size:21px}.stepper input{font-weight:700;text-align:center;width:46px;min-height:44px;border:1px solid var(--line);border-radius:8px;appearance:textfield}.stepper input::-webkit-inner-spin-button{appearance:none}.holebar{display:flex;gap:6px;overflow-x:auto;padding:3px 0}.holebar button{font-size:15px}.holebar [aria-current]{background:var(--action)}.field{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:600;padding:5px 0}.field input,.field select,.work select{width:100%;background:white;border:1px solid var(--line);border-radius:9px;min-height:45px;padding:8px;font-size:16px}.pair,.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card,fieldset,details{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.card h3{padding:0}.card p,.work p{margin:6px 0;line-height:1.5}legend{font-weight:700;padding:0 6px}summary{cursor:pointer;min-height:44px;padding:10px 3px;font-weight:650}.error{background:var(--warn-bg);border-radius:9px;padding:12px;color:var(--warn)}output{font-size:14px;color:var(--muted)}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid var(--line);margin-top:24px;padding-top:12px}nav button{font-size:13px;padding:4px}.shell aside{display:none}img{max-width:100%;height:auto}.thumb{max-height:75px;width:auto;object-fit:contain}canvas{max-width:100%}.file{padding:9px 0;max-width:100%}progress{width:100%}
 @media(min-width:850px){.shell{max-width:1440px;margin:auto;display:grid;grid-template-columns:240px 1fr;padding:12px}.shell aside{display:grid;align-content:start;gap:9px;padding:22px 16px}.shell aside b{padding-bottom:10px}main{padding:2px 20px 45px}.layout{display:grid;grid-template-columns:minmax(220px,0.85fr) minmax(350px,1.35fr);gap:28px;margin-top:12px}.layout>div{align-self:start;position:sticky;top:16px}.work{margin-top:8px}.work>h3:first-child{margin-top:0}nav{display:none}}
 
 .hero{background:var(--pitch);padding:22px;min-height:150px}.hero h2{font-size:clamp(28px,3vw,44px)}
-button,.row,.stepper,.card,fieldset,details,.field input,.field select,.work select,.stepper input,.theme{background:var(--surface);color:var(--ink)}
+button,.row,.stepper,.card,fieldset,details,.field input,.field select,.work select,.stepper input{background:var(--surface);color:var(--ink)}
 button:hover{background:var(--tint)}button.primary,.holebar [aria-current]{background:var(--action);color:var(--on-action);border-color:var(--action)}
-header span,output{color:var(--muted)}.theme{border:1px solid var(--line);border-radius:8px;min-height:44px;max-width:95px}
+header span,output{color:var(--muted)}
 .score-table>div{overflow-x:auto}.score-table table{border-collapse:collapse;font-variant-numeric:tabular-nums}.score-table td,.score-table th{padding:8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 .score-table th:first-child{position:sticky;left:0;background:var(--surface)}.card p{color:var(--muted)}
 @media(max-width:849px){nav{position:sticky;bottom:0;background:var(--canvas);padding-bottom:env(safe-area-inset-bottom);z-index:1}header{padding:0;gap:4px}header a{font-size:18px}main{padding-inline:16px}}
@@ -27,3 +29,23 @@ header span,output{color:var(--muted)}.theme{border:1px solid var(--line);border
 header .brand,.brand{color:var(--brand-ink)}
 .stepper:focus-within{background:var(--tint)}
 .stepper:focus-within input{color:var(--action)}
+
+/* Keep short home content centered between its header and navigation.
+   Long lists and short landscape viewports grow naturally and scroll. */
+.home {
+  min-height:100vh; min-height:100dvh;
+  display:flex; flex-direction:column;
+  padding-top:max(12px,env(safe-area-inset-top));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+}
+.home>.layout { width:100%; max-width:1100px; margin:auto; padding-block:clamp(16px,4vh,48px) }
+.home>header,.home>nav { flex:none }
+.home>nav { margin-top:0 }
+.home output:empty { display:none }
+@media (min-width:850px) {
+  .shell:has(.home) { padding-block:0 }
+  .shell:has(.home)>aside { align-content:center }
+  .home>.layout { align-items:center }
+  .home>.layout>div { position:static; align-self:center }
+  .home>.layout>.work { margin-top:0 }
+}

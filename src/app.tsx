@@ -20,43 +20,36 @@ function Brand(){
 }
 function App(){
   const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
-  const [ready,setReady]=useState(false),[online,setOnline]=useState(navigator.onLine),[cached,setCached]=useState(false)
+  const [ready,setReady]=useState(false)
   const [err,error]=useState(''),[note,notice]=useState(''),[newRound,setDraft]=useState(()=>draft())
   const [rules,setRules]=useState(defaults),[presetId,setPresetId]=useState(''),[name,setName]=useState(''),[fromSetup,from]=useState(false)
   const [restore,setRestore]=useState<Library>(),[historyMode,setHistoryMode]=useState<'merge'|'replace'>('merge')
   const [notation,setNotation]=useState<Notation>('gross')
-  const [theme,setTheme]=useState(()=>localStorage.getItem('golf-theme')??'auto')
+  const introStarted=useRef(performance.now())
   const [hole,setHole]=useState(0),[route,setRoute]=useState(location.hash),[toDelete,del]=useState(''),[undo,setUndo]=useState<Saved['events'][number]>()
   const backupInput=useRef<HTMLInputElement>(null),presetInput=useRef<HTMLInputElement>(null)
   const syncDb=(d:Library)=>{dbRef.current=d;setDb(d)}
   useEffect(()=>{read().then(d=>{syncDb(d);setReady(true)}).catch(e=>error(String(e)))
-    const hash=()=>{setRoute(location.hash);error('');notice('');window.scrollTo(0,0)},network=()=>setOnline(navigator.onLine)
+    const hash=()=>{setRoute(location.hash);error('');notice('');window.scrollTo(0,0)}
     const refresh=()=>{if(!document.hidden&&!busy.current)read().then(syncDb).catch(e=>error(String(e)))}
-    window.addEventListener('hashchange',hash);window.addEventListener('online',network);window.addEventListener('offline',network);document.addEventListener('visibilitychange',refresh)
-    if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setCached(true)).catch(()=>setCached(false))
-    return ()=>{window.removeEventListener('hashchange',hash);window.removeEventListener('online',network);window.removeEventListener('offline',network);document.removeEventListener('visibilitychange',refresh)}
+    window.addEventListener('hashchange',hash);document.addEventListener('visibilitychange',refresh)
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('오프라인 사용을 준비하지 못했습니다. 연결 상태를 확인해 주세요.'))
+    return ()=>{window.removeEventListener('hashchange',hash);document.removeEventListener('visibilitychange',refresh)}
   },[])
   const [page,roundId]=route.replace(/^#\/?/,'').split('/')
   const screen:Screen=Object.hasOwn(titles,page)?page as Screen:'home'
   const go=(s:Screen,id='')=>{location.hash='/'+s+(id?'/'+id:'')}
   const round=db.rounds.find(r=>r.id===roundId),recent=db.rounds.at(-1),current=[...db.rounds].reverse().find(r=>!r.final)
   const report=round&&(round.final??calculate(round))
-  const environment=screen==='setup'?newRound.environment:round?.environment??recent?.environment
-  const dark=theme==='dark'||(theme==='auto'&&environment==='screen')
-  useEffect(()=>{
-    if(!ready)return
-    const mode=dark?'dark':'light'
-    document.documentElement.dataset.theme=mode
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#141625':'#F6F6FD')
-    try{localStorage.setItem('notch-last-theme',mode)}catch{}
-  },[ready,dark])
   useEffect(()=>{
     const splash=document.getElementById('launch')
     if(!splash)return
-    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Show the ordinary loading/error UI if storage takes longer than the intro.
-    const wait=err?0:ready?(reduced?0:Math.max(0,450-performance.now())):1500
-    const timer=window.setTimeout(()=>splash.remove(),wait)
+    const duration=ready ? 1800 : 3000
+    const remaining=err ? 0 : Math.max(0,duration-(performance.now()-introStarted.current))
+    const timer=window.setTimeout(()=>{
+      splash.remove()
+      document.getElementById('root')?.removeAttribute('inert')
+    },remaining)
     return ()=>window.clearTimeout(timer)
   },[ready,err])
   const ranking=report?report.totals.map((points,seat)=>({seat,points})).sort((a,b)=>b.points-a.points):[]
@@ -112,7 +105,7 @@ function App(){
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="프리셋 버전, 라운드와 확정 장부를 JSON으로 보관합니다."/>;body=<><Btn primary onClick={()=>download('golf-ledger-'+today()+'.json',exportBackup(db))}>백업 내려받기</Btn><input hidden ref={backupInput} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])importBackup(e.target.files[0]);e.target.value=''}}/><Btn onClick={()=>backupInput.current?.click()}>백업 파일 열기</Btn>{restore&&<><Field label="복원 방식"><select value={historyMode} onChange={e=>setHistoryMode(e.target.value as typeof historyMode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field><Row label="파일 내용" value={restore.rounds.length+' 라운드 · '+restore.presets.length+' 프리셋'}/><Row label="병합 시 충돌 사본" value={mergeBackup(db,restore).conflicts}/><Btn onClick={()=>setRestore(undefined)}>취소</Btn><Btn primary onClick={async()=>{if(await commit(d=>Object.assign(d,historyMode==='merge'?mergeBackup(d,restore).data:restore),'복원을 완료했습니다.'))setRestore(undefined)}}>{historyMode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn></>}</>}
   if(screen==='photo'&&round&&!round.final){hero=<Hero label={round.title} title="사진 점수 교정" detail="사진과 기존 기록을 비교한 뒤 적용하세요."/>;body=<Photo round={round} onApply={async(cells)=>{const ok=await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.revision!==round.revision)throw Error('라운드가 변경되었습니다. 다시 확인하세요.');cells.forEach(c=>{if(c.par!==undefined&&r.holes[c.hole].par!==c.par){r.holes[c.hole].par=c.par;r.revision++}setScore(r,c.hole,c.seat,c.value,c.source)})});if(ok)go('live',round.id)}}/>}
   if(!body&&ready)body=<><p>이 주소에서 열 수 있는 라운드가 없습니다.</p><Btn onClick={()=>go('history')}>기록 보기</Btn></>
-  return <div className="shell"><aside><b><Brand/></b>{nav()}</aside><main><header><a href="#/home" aria-label="Notch 홈"><Brand/></a><select className="theme" aria-label="화면 테마" value={theme} onChange={e=>{setTheme(e.target.value);localStorage.setItem('golf-theme',e.target.value)}}><option value="auto">환경 테마</option><option value="light">라이트</option><option value="dark">다크</option></select><span>{!online?'오프라인':cached?'오프라인 준비됨':'이 기기에 저장'}</span></header><div className="layout"><div><h1>{titles[screen]}</h1>{hero}</div><section className="work">{err&&<p className="error" role="alert">{err}</p>}{ready?body:<p role="status">기록을 여는 중…</p>}<output aria-live="polite">{note}</output></section></div><nav aria-label="주요 메뉴">{nav()}</nav></main></div>
+  return <div className="shell"><aside><b><Brand/></b>{nav()}</aside><main className={screen==='home'?'home':undefined}><header><a href="#/home" aria-label="Notch 홈"><Brand/></a></header><div className="layout"><div><h1>{titles[screen]}</h1>{hero}</div><section className="work">{err&&<p className="error" role="alert">{err}</p>}{ready?body:<p role="status">기록을 여는 중…</p>}<output aria-live="polite">{note}</output></section></div><nav aria-label="주요 메뉴">{nav()}</nav></main></div>
 }
 import {Photo} from './photo'
 createRoot(document.getElementById('root')!).render(<App/>)

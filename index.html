@@ -3,35 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F6FD">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141625">
   <meta name="apple-mobile-web-app-title" content="Notch">
   <meta name="description" content="노치 · 골프 스코어와 모임 룰을 기기에 기록하는 포인트 장부">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <title>Notch · 노치 골프 스코어</title>
-  <script>
-    try {
-      const choice = localStorage.getItem('golf-theme');
-      const dark = choice === 'dark' || (choice !== 'light' && localStorage.getItem('notch-last-theme') === 'dark');
-      document.documentElement.dataset.launch = dark ? 'dark' : 'light';
-      if (dark) document.querySelector('meta[name="theme-color"]').content = '#141625';
-    } catch {}
-  </script>
   <style>
     :root { --brand-ring:#4b55ce; --brand-ink:#202334 }
     #launch { --surface:#ffffff; --rule:#c9cddf; --sub:#535972; position:fixed; inset:0; z-index:10;
-      display:grid; place-content:center; justify-items:center; background:var(--surface); color:var(--brand-ink);
+      box-sizing:border-box; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--surface); color:var(--brand-ink);
       font-family:system-ui,sans-serif; pointer-events:auto }
-    [data-launch=dark] #launch { --surface:#141625; --brand-ring:#aeb6ff; --brand-ink:#f4f5ff; --rule:#464d69; --sub:#b9bfd6 }
+    @media (prefers-color-scheme:dark) { #launch { --surface:#141625; --brand-ring:#aeb6ff; --brand-ink:#f4f5ff; --rule:#464d69; --sub:#b9bfd6 } }
     .notch-mark { width:1.45em; height:1.45em; display:block; flex:none; color:var(--brand-ink) }
     .notch-mark .ring { color:var(--brand-ring) }
     #launch .scoreline { display:flex; align-items:center; gap:16px }
     #launch .card-cells { display:flex; border-block:1px solid var(--rule); padding:7px 0 8px; width:143px }
     #launch .card-cells span { flex:1; display:grid; gap:1px; font:700 39px/1.2 system-ui,sans-serif }
     #launch .card-cells small { font:700 12px/1.5 system-ui,sans-serif; color:var(--sub); letter-spacing:.04em }
-    #launch .notch-mark { width:104px; height:104px }
-    #launch strong { font-size:58px; line-height:1.32; letter-spacing:-.06em; margin-top:12px }
+    #launch .notch-mark { width:clamp(76px,15vmin,122px); height:auto; aspect-ratio:1 }
+    #launch strong { font-size:clamp(44px,8vmin,72px); line-height:1.32; letter-spacing:-.06em; margin-top:12px }
     #launch .purpose { margin:12px 12px 0; color:var(--sub); font:500 15px/1.5 system-ui,sans-serif; text-align:center }
     @media (prefers-reduced-motion:no-preference) {
       #launch .ring { stroke-dasharray:1; animation:record-birdie 420ms cubic-bezier(.25,.65,.3,1) both }
@@ -51,7 +45,7 @@
     <p class="purpose">골프 스코어 기록 · 모임 포인트 계산</p>
   </div>
   <noscript>노치를 사용하려면 자바스크립트를 켜 주세요.</noscript>
-  <div id="root"></div>
+  <div id="root" inert></div>
   <script type="module" src="/src/app.tsx"></script>
 </body>
 </html>

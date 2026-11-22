@@ -35,18 +35,36 @@ final class GolfInstall: XCTestCase {
             return
         }
         share.tap()
-        let add = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'Add to Home Screen'")).firstMatch
-        let showMore = safari.buttons.matching(NSPredicate(format: "label == 'View More' OR label == 'Show More'")).firstMatch
-        if showMore.exists && showMore.isHittable && !add.isHittable { showMore.tap() }
-        for _ in 0..<4 {
-            if add.exists && add.isHittable { break }
-            safari.swipeUp()
+        func sheetAction(_ labels: [String]) -> XCUIElement? {
+            for app in [safari, springboard] {
+                let query = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels))
+                if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.frame.isEmpty }) {
+                    return item
+                }
+            }
+            return nil
         }
-        XCTAssertTrue(add.exists && add.isHittable, safari.debugDescription)
+        let sheet = safari.descendants(matching: .any)["ShareSheet.RemoteContainerView"].firstMatch
+        _ = sheet.waitForExistence(timeout: 8)
+        for _ in 0..<6 {
+            if sheetAction(["Add to Home Screen"]) != nil { break }
+            if let more = sheetAction(["View More", "Show More"]) {
+                more.tap()
+            } else if sheet.exists {
+                let from = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+                let to = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.20))
+                from.press(forDuration: 0.1, thenDragTo: to)
+            } else {
+                safari.swipeUp()
+            }
+        }
+        guard let add = sheetAction(["Add to Home Screen"]) else {
+            XCTFail("Installation action unavailable. " + safari.debugDescription + springboard.debugDescription)
+            return
+        }
         add.tap()
         let confirm = safari.buttons["Add"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 8), safari.debugDescription)
-        print("Add to Home Screen confirmation: " + safari.debugDescription)
         confirm.tap()
         let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if !spring.wait(for: .runningForeground, timeout: 5) { XCUIDevice.shared.press(.home) }

@@ -3,9 +3,9 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import type {AddressInfo} from 'node:net'
 // A disconnected origin tests a real browser cache path in both engines.
-const test=base.extend<{origin:{url:string,available:boolean}}>({
+const test=base.extend<{origin:{url:string,available:boolean,legacy:boolean}}>({
   origin:async({},use)=>{
-    const state={url:'',available:true}
+    const state={url:'',available:true,legacy:false}
     const server=createServer(async(req,res)=>{
       if(!state.available){req.socket.destroy();return}
       const path=new URL(req.url!,'http://localhost').pathname;
@@ -14,7 +14,14 @@ const test=base.extend<{origin:{url:string,available:boolean}}>({
       if(!/^\/(?:assets\/[a-zA-Z0-9_.-]+|(?:index\.html|sw\.js|manifest\.webmanifest|notch\.svg|icon-[0-9]+\.png)?)$/.test(path)){res.writeHead(404).end();return}
       try{const file=path==='/'?'/index.html':path;
         const mime:Record<string,string>={js:'application/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',html:'text/html',webmanifest:'application/manifest+json'}
-        const bytes=await readFile('dist'+file);res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)!],'Cache-Control':'no-store'}).end(bytes)
+        let bytes=await readFile('dist'+file)
+        if(state.legacy && file==='/index.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><meta name="build-generation" content="legacy">'))
+        if(state.legacy && file==='/sw.js')bytes=Buffer.from(`
+          self.addEventListener('install',e=>e.waitUntil(caches.open('golf-ledger-legacy').then(c=>c.add('/'))))
+          self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+          self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(caches.open('golf-ledger-legacy').then(c=>c.match('/')))})
+        `)
+        res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)!],'Cache-Control':'no-store'}).end(bytes)
       }catch{res.writeHead(404).end()}
     })
     await new Promise<void>(ok=>server.listen(0,'127.0.0.1',ok))
@@ -228,4 +235,28 @@ test('personal simulator card reads both nines, ignores putts and preserves par 
   await page.getByText(/전체 스코어카드 · 18홀/).click()
   await expect(page.getByRole('row').filter({hasText:'선수 1'}).getByRole('cell').last()).toHaveText('80')
   await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('')
+})
+
+test('new offline shell takes over with an older editing tab still open',async({page,context,origin})=>{
+  origin.legacy=true
+  await page.goto(origin.url)
+  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
+  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByLabel('코스 이름').fill('진행 중인 입력')
+  const other=await context.newPage()
+  await other.goto(origin.url)
+  await expect(other.locator('meta[name=build-generation]')).toHaveCount(1)
+  origin.legacy=false
+  await other.evaluate(async()=>{
+    const reg=await navigator.serviceWorker.ready
+    const changed=new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true}))
+    await reg.update()
+    await changed
+  })
+  await expect(page.getByLabel('코스 이름')).toHaveValue('진행 중인 입력')
+  origin.available=false
+  await other.reload()
+  await expect(other.locator('meta[name=build-generation]')).toHaveCount(0)
+  await other.getByRole('button',{name:'사진 가져오기',exact:true}).click()
+  await expect(other.getByRole('heading',{name:'교정할 라운드가 필요합니다'})).toBeVisible()
 })

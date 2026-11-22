@@ -1,5 +1,7 @@
 # Notch · 노치
 
+![노치의 필드·스크린 스플래시](notch-brand.png)
+
 한 타를 새기는 눈금을 N의 오른쪽 기둥에 넣었다. 필드는 아이보리(#F7F7F2)에 네이비(#182E41), 스크린은 네이비에 라임(#D3F47C)을 사용한다. 앱 아이콘은 같은 네이비·라임 조합이다.
 
 - [편집 가능한 심볼과 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=38-890)

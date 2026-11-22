@@ -1,0 +1,28 @@
+name: Verify published Pages assets
+on:
+  workflow_dispatch:
+  push:
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the latest release with the production origin
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          root = pathlib.Path('docs/releases')
+          release = json.loads(sorted(root.glob('*.json'))[-1].read_text())
+          print('Source', release['source'])
+          for path, expected in release['assets'].items():
+              url = 'https://golf-ledger-498.pages.dev/' + path
+              with urllib.request.urlopen(url, timeout=15) as response:
+                  actual = hashlib.sha256(response.read()).hexdigest()
+                  print(response.status, response.headers.get_content_type(), path, actual)
+                  if response.status != 200 or actual != expected:
+                      raise SystemExit('Production differs: ' + path)
+          PY

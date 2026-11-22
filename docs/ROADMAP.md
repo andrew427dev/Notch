@@ -16,3 +16,4 @@
 - 0단계 문서 8종과 시나리오 T01–T29 작성. 1단계에서 룰·OCR·결과·예외 화면에 매핑했다.
 - Figma 편집 파일 https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22 · 모바일 시작점 3:2, 데스크톱 시작점 3:781. 각 32개 화면, 탐색 연결 264개. Noto Sans KR 확인, 320px 모바일 텍스트 경계 점검. OCR 원본 비교와 홀 이동 컴포넌트 추가.
 - 비공개 GitHub https://github.com/andrew427dev/golf-ledger · Cloudflare 대시보드에서 Workers Free ($0) 확인.
+- 2단계 중간 검증: 독립 TypeScript 엔진 및 프리셋/백업 모듈. Node 테스트 18개 통과(혼합 규칙 200 라운드 포함), 엄격 TypeScript 검사 통과. 매치 컨시드와 미입력 홀의 병행 처리 및 제품 통합은 별도 검증 대상.

@@ -1,0 +1,18 @@
+{
+  "source": "e90963e195b65013d3937dec4c70e0b990be40e0",
+  "deployment": "https://golf-ledger-498.pages.dev/",
+  "appUrl": "https://notch.golf-ledger-498.pages.dev/",
+  "assets": {
+    "assets/index-CI3htSXo.js": "648d760cd7015d3d0b9a436a89ce6b0cc2a4e1ced124d154e008e0d01ba67e11",
+    "assets/index-DExjgM7x.css": "43f45a5206f6c6ba0c3853f96fc238b30fa1252899d9f5a0bf2b4df115532913",
+    "assets/ocr.worker-D8cutAmZ.js": "9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+    "index.html": "937f3a41580e7be4c19d68fed7fa67c711abe54776980ddb291661c9383e2d64",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "sw.js": "4c461edc9ec82e0c8fe4b12160fb9d70b262dda500c7fb813fccadf453c2ca0d"
+  },
+  "cacheVersion": "golf-ledger-65f17a482d3371c6"
+}

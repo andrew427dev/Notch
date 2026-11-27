@@ -41,6 +41,21 @@ async function create(page:Page){
   await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
 }
+test('stepper uses pending typed score and undo restores the immediate prior value',async({page})=>{
+  await create(page)
+  const input=page.getByLabel('선수 1 타수',{exact:true})
+  const plus=page.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true})
+  const minus=page.getByRole('button',{name:'선수 1 한 타 줄이기',exact:true})
+  // Do not blur explicitly: the pointer click must first commit the typed value.
+  await input.fill('6');await plus.click();await expect(input).toHaveValue('7')
+  await page.getByRole('button',{name:'직전 입력 복구',exact:true}).click();await expect(input).toHaveValue('6')
+  await input.fill('9');await minus.click();await expect(input).toHaveValue('8')
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('relative')
+  await input.fill('+2');await plus.click();await expect(input).toHaveValue('+3')
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('net')
+  await input.fill('5');await minus.click();await expect(input).toHaveValue('4')
+  await page.reload();await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('4')
+})
 async function printCard(page:Page,first:number){
   const png=await page.evaluate(n=>{const c=document.createElement('canvas');c.width=901;c.height=161;const x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='40px Arial'
     for(let j=0;j<=9;j++)x.fillRect(j*100,0,1,161)

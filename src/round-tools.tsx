@@ -32,13 +32,15 @@ export function ScoreTable({round}:{round:Saved}){
 export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>Promise<boolean>,error:(v:string)=>void}){
  const p=round.players[seat],h=round.holes[hole],v=round.scores[hole][seat],hc=allowance(p.handicap,h.si,round.holes.length)
  const initial=displayScore(v??h.par,notation,h.par,hc),[input,setInput]=useState(initial),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false)
- const generation=useRef(0)
+ const generation=useRef(0),saveFailed=useRef(false)
  return <input data-score-input aria-label={p.name+' 타수'} aria-describedby={v===null?'score-default-help':undefined} disabled={saving} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>{
-   generation.current++;setInput(e.target.value);setDirty(true)
+   generation.current++;saveFailed.current=false;setInput(e.target.value);setDirty(true)
    try{grossFromText(e.target.value,notation,h.par,hc);e.target.setCustomValidity('')}
    catch(err){e.target.setCustomValidity((err as Error).message)}
  }} onBlur={async e=>{
-   if(!dirty||saving)return
+   // Validation can focus the field; blurring it again must not retry a failed
+   // save until the user explicitly changes the draft.
+   if(!dirty||saving||saveFailed.current)return
    const element=e.currentTarget,attempt=++generation.current
    try{
      const value=grossFromText(input,notation,h.par,hc)
@@ -50,12 +52,14 @@ export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,ho
      if(attempt!==generation.current||!element.isConnected)return
      if(saved){setInput(displayScore(value??h.par,notation,h.par,hc));setDirty(false)}
      else{
+       saveFailed.current=true
        element.setCustomValidity('타수 저장에 실패했습니다. 타수를 다시 입력해 저장한 뒤 이동하세요.')
        setDirty(true)
      }
    }catch(err){
      if(attempt!==generation.current||!element.isConnected)return
      const message=(err as Error).message
+     saveFailed.current=true
      element.setCustomValidity(message);error(message)
    }finally{if(element.isConnected)setSaving(false)}
  }} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>

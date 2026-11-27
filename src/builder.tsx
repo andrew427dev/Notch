@@ -17,7 +17,8 @@ export function Builder({rules,set}:{rules:Rules,set:(r:Rules)=>void}){
   const [mode,setMode]=useState('simple')
   const after=rules.after
   return <><div className="mode-tabs" aria-label="설정 범위"><button aria-pressed={mode==='simple'} onClick={()=>setMode('simple')}>간편 설정</button><button aria-pressed={mode==='advanced'} onClick={()=>setMode('advanced')}>고급 설정</button></div>{mode==='simple'?<><h3>게임과 기준</h3>{rules.games.map((g,i)=><fieldset key={g.id}><legend>{games[g.type]}</legend><p>{explanations[g.type][0]}</p>
-    <Num label={g.type==='stroke'?'타당 기준 P':'기준 포인트 P'} value={g.unit} onChange={n=>edit(r=>{r.games[i].unit=n})}/>
+    {g.type!=='stableford'&&g.type!=='nassau'&&<Num label={g.type==='stroke'?'타당 기준 P':'기준 포인트 P'} value={g.unit} onChange={n=>edit(r=>{r.games[i].unit=n})}/>}
+    {g.type==='stableford'&&<p>경기점수는 알바트로스 이하 5점·이글 4점·버디 3점·파 2점·보기 1점·더블보기 이상 0점입니다. 고급 설정에서 대상 배수를 추가할 수 있습니다.</p>}
     {g.pair?.map((p,k)=><Num key={k} label={'대결 선수 자리 '+(k+1)} min={1} max={8} value={p+1} onChange={n=>edit(r=>{r.games[i].pair![k]=n-1})}/>)}
     {g.type==='nassau'&&<><Select label="구간 승부" value={g.mode!} options={{stroke:'타수 합',match:'홀 승차'}} onChange={v=>edit(r=>{r.games[i].mode=v})}/>{g.segments!.map((n,k)=><Num key={k} label={['전반 P','후반 P','전체 P'][k]} value={n} onChange={v=>edit(r=>{r.games[i].segments![k]=v})}/>)}</>}
     <Btn disabled={rules.games.length===1} onClick={()=>edit(r=>{r.games.splice(i,1);for(const m of [...r.factors,r.bonus])if(m.targets)m.targets=m.targets.filter(id=>id!==g.id)})}>게임 제외</Btn></fieldset>)}

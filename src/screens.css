@@ -55,6 +55,7 @@
 .stat-grid .row {align-items:start;flex-direction:column;padding:20px}.stat-grid strong {font-size:26px}
 .source-preview {margin:0;display:grid;gap:6px}.source-preview img {display:block;width:100%;max-height:48vh;object-fit:contain;background:var(--surface);border-radius:12px}
 .source-preview figcaption {overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.source-preview:focus-visible {outline:3px solid var(--action);outline-offset:3px}
 .photo-review p,.form-panel p,.ledger-box p {margin:0;line-height:1.55}
 .ocr-option {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 .ocr-option button {flex:none;display:grid;place-items:center;padding:1px 4px}.ocr-option span {min-width:0}
@@ -92,3 +93,5 @@
 .ledger-box details.ledger-line {display:block;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:0}
 .ledger-line summary {display:flex;justify-content:space-between;gap:8px}
 .ledger-line p {padding:5px 2px;font-size:14px}
+
+.score-entry-fields {border:0;margin:0;padding:0;min-width:0}

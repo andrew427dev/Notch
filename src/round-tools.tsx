@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {allowance,calculate,type Rules} from './engine'
 import {displayScore,grossFromText,type Notation} from './score'
 import type {Saved} from './records'
@@ -29,10 +29,40 @@ export function RuleGuide({rules,expanded=false}:{rules:Rules;expanded?:boolean}
 export function ScoreTable({round}:{round:Saved}){
  return <details className="score-table"><summary>전체 스코어카드 · {round.holes.length}홀</summary><div tabIndex={0} role="region" aria-label="홀별 총타 표"><table><thead><tr><th>선수</th>{round.holes.map((_,h)=><th key={h}>{h+1}</th>)}<th>합계</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th>{round.scores.map((row,h)=><td key={h}>{row[s]??'—'}</td>)}<td>{round.scores.some(row=>row[s]===null)?'—':round.scores.reduce((n,row)=>n+row[s]!,0)}</td></tr>)}</tbody></table></div></details>
 }
-export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>void,error:(v:string)=>void}){
+export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>Promise<boolean>,error:(v:string)=>void}){
  const p=round.players[seat],h=round.holes[hole],v=round.scores[hole][seat],hc=allowance(p.handicap,h.si,round.holes.length)
- const initial=displayScore(v,notation,h.par,hc),[input,setInput]=useState(initial)
- return <input aria-label={p.name+' 타수'} value={input} placeholder="–" type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>setInput(e.target.value)} onBlur={()=>{try{const value=grossFromText(input,notation,h.par,hc);if(value!==v)save(value);else setInput(initial)}catch(e){error((e as Error).message);setInput(initial)}}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
+ const initial=displayScore(v??h.par,notation,h.par,hc),[input,setInput]=useState(initial),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false)
+ const generation=useRef(0),saveFailed=useRef(false)
+ return <input data-score-input aria-label={p.name+' 타수'} aria-describedby={v===null?'score-default-help':undefined} disabled={saving} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>{
+   generation.current++;saveFailed.current=false;setInput(e.target.value);setDirty(true)
+   try{grossFromText(e.target.value,notation,h.par,hc);e.target.setCustomValidity('')}
+   catch(err){e.target.setCustomValidity((err as Error).message)}
+ }} onBlur={async e=>{
+   // Validation can focus the field; blurring it again must not retry a failed
+   // save until the user explicitly changes the draft.
+   if(!dirty||saving||saveFailed.current)return
+   const element=e.currentTarget,attempt=++generation.current
+   try{
+     const value=grossFromText(input,notation,h.par,hc)
+     element.setCustomValidity('');error('')
+     if(value===v){setInput(initial);setDirty(false);return}
+     setSaving(true)
+     const saved=await save(value)
+     // A later edit or a remounted cell owns its own draft and validity.
+     if(attempt!==generation.current||!element.isConnected)return
+     if(saved){setInput(displayScore(value??h.par,notation,h.par,hc));setDirty(false)}
+     else{
+       saveFailed.current=true
+       element.setCustomValidity('타수 저장에 실패했습니다. 타수를 다시 입력해 저장한 뒤 이동하세요.')
+       setDirty(true)
+     }
+   }catch(err){
+     if(attempt!==generation.current||!element.isConnected)return
+     const message=(err as Error).message
+     saveFailed.current=true
+     element.setCustomValidity(message);error(message)
+   }finally{if(element.isConnected)setSaving(false)}
+ }} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
 }
 export function NotationSelect({value,set}:{value:Notation,set:(v:Notation)=>void}){
  return <Select label="점수 표기" value={value} options={{gross:'총타 · Gross',net:'네트 · Net',relative:'파 대비 · E, +1, −1'}} onChange={set}/>

@@ -40,7 +40,23 @@ async function create(page:Page){
   await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
   await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
 }
+test('stepper uses pending typed score and undo restores the immediate prior value',async({page})=>{
+  await create(page)
+  const input=page.getByLabel('선수 1 타수',{exact:true})
+  const plus=page.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true})
+  const minus=page.getByRole('button',{name:'선수 1 한 타 줄이기',exact:true})
+  // Do not blur explicitly: the pointer click must first commit the typed value.
+  await input.fill('6');await plus.click();await expect(input).toHaveValue('7')
+  await page.getByRole('button',{name:'직전 입력 복구',exact:true}).click();await expect(input).toHaveValue('6')
+  await input.fill('9');await minus.click();await expect(input).toHaveValue('8')
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('relative')
+  await input.fill('+2');await plus.click();await expect(input).toHaveValue('+3')
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('net')
+  await input.fill('5');await minus.click();await expect(input).toHaveValue('4')
+  await page.reload();await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('E')
+})
 async function printCard(page:Page,first:number){
   const png=await page.evaluate(n=>{const c=document.createElement('canvas');c.width=901;c.height=161;const x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='40px Arial'
     for(let j=0;j<=9;j++)x.fillRect(j*100,0,1,161)
@@ -59,6 +75,7 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   await page.evaluate(()=>navigator.serviceWorker.controller?Promise.resolve():new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true})))
   await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   origin.available=false;await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   for(let h=1;h<=9;h++){
     for(const [i,v] of [[1,'4'],[2,'5']] as const){const input=page.getByLabel('선수 '+i+' 타수',{exact:true});await input.fill(v);await input.press('Enter');await expect(input).toHaveValue(v)}
     if(h<9)await page.getByRole('button',{name:'다음 홀',exact:true}).click()
@@ -83,12 +100,12 @@ test('multiple local OCR images require review before atomic score import',async
   const target=page.locator('section.card').filter({has:page.getByRole('heading',{name:/^1번 홀 · 선수 1 · 충돌/})})
   await expect(target).toBeVisible();await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용'})).toBeDisabled()
   await target.getByRole('button',{name:'5타 선택'}).click();await page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용'}).click()
-  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5');await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('')
+  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5');await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('4')
 })
 test('320 pixel viewport and unloaded score are distinct',async({page})=>{
   await page.setViewportSize({width:320,height:650});await create(page)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('')
+  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('4')
   await page.getByRole('button',{name:'실시간 결과',exact:true}).click();await expect(page.getByRole('button',{name:'결과 확정'})).toBeDisabled()
 })
 test('auto-map second-nine headers and warn when the photographed total differs',async({page})=>{
@@ -120,6 +137,7 @@ test('changing or deleting a preset preserves the active round and exported rule
   await page.locator('input[type=file]').setInputFiles(exported!);await expect(page.getByLabel('타당 기준 P')).toHaveValue('3')
   await page.getByLabel('프리셋 이름').fill('복원한 룰');await click('프리셋 저장')
   await navigate(page,'스코어카드')
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   for(const [i,v] of [[1,'4'],[2,'5']] as const){const field=page.getByLabel('선수 '+i+' 타수',{exact:true});await field.fill(v);await field.press('Enter');await expect(field).toHaveValue(v)}
   await click('실시간 결과');await expect(page.getByRole('heading',{name:'선수 1 +3 P'})).toBeVisible()
 })
@@ -127,14 +145,20 @@ test('a damaged backup is rejected without losing existing scores',async({page})
   await create(page);await page.getByRole('button',{name:'선수 1 한 타 늘리기'}).click()
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
   await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const validPath=await (await download).path()
   await page.locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"format":"golf-ledger","schemaVersion":9}')})
   await expect(page.getByRole('alert')).toContainText('지원하지 않는')
   await expect(page.getByRole('button',{name:'병합 확인'})).toHaveCount(0)
+  await page.locator('input[type=file]').setInputFiles(validPath!)
+  await expect(page.getByRole('heading',{name:'복원 미리보기'})).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.getByRole('button',{name:'병합 확인'}).click();await expect(page.getByText('복원을 완료했습니다.')).toBeVisible()
   await navigate(page,'스코어카드');await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
 })
 test('two tabs report a stale write and keep the first committed value',async({page,context})=>{
   await create(page);const second=await context.newPage();await second.goto(page.url())
-  await expect(second.getByLabel('선수 1 타수',{exact:true})).toHaveValue('')
+  await expect(second.getByLabel('선수 1 타수',{exact:true})).toHaveValue('E')
+  await second.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   await second.getByRole('button',{name:'선수 1 한 타 늘리기'}).click()
   await expect(second.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
   await page.getByRole('button',{name:'선수 1 한 타 줄이기'}).click()
@@ -158,7 +182,7 @@ test('screen relative input, assist metadata, theme and local persistence',async
   await page.getByLabel('기브미',{exact:true}).first().check()
   await expect(page.getByText('스크린 보조 기록을 저장했습니다.')).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('4')
+  await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('E')
   await page.getByText('스크린 보조 기록',{exact:true}).click()
   await expect(page.getByLabel('기브미',{exact:true}).first()).toBeChecked()
   await page.getByRole('button',{name:'실시간 결과',exact:true}).click()
@@ -232,9 +256,10 @@ test('personal simulator card reads both nines, ignores putts and preserves par 
   await expect(apply).toBeDisabled()
   await page.getByLabel(/홀의 파를 원본으로 변경/).check()
   await apply.click()
+  await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   await page.getByText(/전체 스코어카드 · 18홀/).click()
   await expect(page.getByRole('row').filter({hasText:'선수 1'}).getByRole('cell').last()).toHaveText('80')
-  await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('')
+  await expect(page.getByLabel('선수 2 타수',{exact:true})).toHaveValue('5')
 })
 
 test('new offline shell takes over with an older editing tab still open',async({page,context,origin})=>{

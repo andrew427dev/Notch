@@ -6,7 +6,8 @@ const hash=createHash('sha256').update('navigation-shell:upgrade-v2')
 for(const file of files){const bytes=await readFile('dist'+file);if(bytes.length>25*1024*1024)throw Error(file+' exceeds Pages asset limit');hash.update(file).update(bytes)}
 const version='golf-ledger-'+hash.digest('hex').slice(0,16)
 // Pages redirects /index.html to /. Cache the directly served response for navigations.
-const precache=files.map(path=>path==='/index.html' ? '/' : path)
+// Pages consumes config files; fetching /_headers would break SW installation.
+const precache=files.filter(path=>!['/_headers','/_redirects'].includes(path)).map(path=>path==='/index.html' ? '/' : path)
 await writeFile('dist/sw.js',`const cacheName=${JSON.stringify(version)}, files=${JSON.stringify(precache)};
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -41,4 +42,4 @@ self.addEventListener('fetch', event => {
     return fetch(request);
   })());
 });`)
-console.log(version,files.length,'offline assets')
+console.log(version,precache.length,'offline assets')

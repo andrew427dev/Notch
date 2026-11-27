@@ -1,5 +1,9 @@
 name: Verify Golf Ledger
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -15,6 +19,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Dependency advisory scan
+        continue-on-error: true
+        run: npm audit --json
       - run: npm test
       - run: npm run build
       - run: npx --no-install playwright install chromium webkit

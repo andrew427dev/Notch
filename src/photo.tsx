@@ -8,9 +8,25 @@ type Applied={hole:number,seat:number,value:number,source:string,par?:number}
 export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Promise<void>}){
   const [pages,setPages]=useState<Page[]>([]),[values,choose]=useState<Record<string,string>>({}),[message,say]=useState(''),[working,busy]=useState(false)
   const [source,setSource]=useState(0)
+  const sourcePreview=useRef<HTMLElement>(null)
   const urls=useRef<string[]>([]),worker=useRef<Worker|null>(null),mounted=useRef(true)
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;urls.current.forEach(u=>URL.revokeObjectURL(u));worker.current?.terminate()}},[])
   const url=(b:Blob)=>{const u=URL.createObjectURL(b);urls.current.push(u);return u}
+  const release=(u:string)=>{URL.revokeObjectURL(u);urls.current=urls.current.filter(value=>value!==u)}
+  function showSource(index:number){
+    setSource(index)
+    requestAnimationFrame(()=>{sourcePreview.current?.focus({preventScroll:true});sourcePreview.current?.scrollIntoView({block:'start'})})
+  }
+  function removeSource(index:number){
+    if(working)return
+    const removed=pages[index];if(!removed)return
+    const next=pages.filter((_,i)=>i!==index)
+    new Set([removed.originalUrl,removed.url]).forEach(release)
+    setPages(next);setSource(current=>Math.max(0,current>index?current-1:Math.min(current,next.length-1)))
+    // Removing a source changes conflict and par evidence. Preserve the other
+    // candidates, but require explicit selection and approval again.
+    choose({});setUsePars(false);say(next.length?'사진을 제거했습니다. 남은 점수 후보를 다시 확인하세요.':'사진을 제거했습니다. 다시 선택할 수 있습니다.')
+  }
   async function files(list:File[]){busy(true);try{const next=pages.slice();let duplicates=0
     for(const file of list){
       if(file.size>16*1024*1024||next.length>=12)throw Error('사진당 16MB 이하, 최대 12장까지 선택하세요.')
@@ -27,6 +43,7 @@ export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Pr
       try{const result=await new Promise<{cells:Cell[],preview:Blob,notes:string[],width:number,height:number}>((res,rej)=>{w.onmessage=e=>e.data.error?rej(Error(e.data.error)):res(e.data);w.onerror=e=>rej(Error(e.message||'이 브라우저에서 사진 판독을 실행할 수 없습니다.'));w.postMessage({file:p.file,grid:p.grid,holes:round.holes.length})})
       if(!mounted.current)return;next.push({...p,cells:result.cells,notes:result.notes,url:url(result.preview),width:result.width,height:result.height})
       }finally{w.terminate();worker.current=null}}
+      pages.forEach(p=>{if(p.url!==p.originalUrl)release(p.url)})
       setPages(next);say('후보를 원본과 대조하세요. 체크한 셀만 적용합니다.')
     }catch(e){say((e as Error).message)}finally{busy(false)}}
   const groups=new Map<string,{p:Page,c:Cell}[]>()
@@ -40,7 +57,7 @@ export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Pr
   const accepted=Object.entries(values).filter(([,v])=>/^[1-9]\d?$/.test(v))
   const preview=pages[source]
   return <div className="photo-grid"><section className="photo-source" aria-label="원본 카드"><h2>원본 카드</h2><Field label="스코어카드 사진 여러 장"><input className="file" type="file" accept="image/*" multiple disabled={working} onChange={e=>{files(Array.from(e.target.files??[]));e.target.value=''}}/></Field>
-  {preview&&<figure className="source-preview">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<img src={preview.originalUrl} alt={preview.file.name+' 카드 전체'}/><figcaption>{preview.file.name}</figcaption></figure>}
+  {preview&&<figure className="source-preview" ref={sourcePreview} tabIndex={-1} aria-label="대조할 사진 원본">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<img src={preview.originalUrl} alt={preview.file.name+' 카드 전체'}/><figcaption>{preview.file.name}</figcaption><Btn disabled={working} onClick={()=>removeSource(source)}>선택한 사진 제거</Btn></figure>}
   {pages.map((p,i)=><details key={p.hash}><summary>{i+1} · {p.file.name}</summary><fieldset disabled={working}><legend>표 매핑</legend><Select label="카드 양식" value={p.grid.layout??'grid'} options={{auto:'자동 감지',grid:'일반 표',personal:'개인 스크린 카드 · 전후반 2단'}} onChange={v=>edit(i,g=>{g.layout=v})}/>{p.grid.layout!=='grid'&&<Field label="개인 카드 선수"><select value={p.grid.seat??0} onChange={e=>edit(i,g=>{g.seat=+e.target.value})}>{round.players.map((p,j)=><option key={p.id} value={j}>{p.name}</option>)}</select></Field>}<Select label="원본 점수 표기" value={p.grid.notation??'gross'} options={{gross:'총타',net:'네트',relative:'파 대비 E / +1 / −1'}} onChange={v=>edit(i,g=>{g.notation=v})}/><Select label="사진 배경" value={p.grid.polarity??'light'} options={{light:'밝은 배경',dark:'어두운 배경'}} onChange={v=>edit(i,g=>{g.polarity=v})}/>
     <p>선수 점수 영역을 지정하세요. 이름·합계 열과 파·핸디 행은 범위에서 제외하세요.</p>
     <Num label="첫 홀 번호" min={1} max={round.holes.length} value={p.grid.firstHole+1} onChange={n=>edit(i,g=>{g.firstHole=n-1})}/>
@@ -54,7 +71,7 @@ export function Photo({round,onApply}:{round:Saved,onApply:(cells:Applied[])=>Pr
     {allReady&&pages.flatMap(p=>(p.notes??[]).map((n,i)=><p key={p.hash+i}>{p.file.name} · {n}</p>))}
     {allReady&&[...groups.entries()].map(([key,items])=>{const {c}=items[0],manual=round.scores[c.hole][c.seat],opts=[...new Set(items.map(it=>it.c.value).filter(n=>n!==null))],conflict=new Set([...opts,...(manual===null?[]:[manual])]).size>1
       return <section className="card" key={key}><h3>{c.hole+1}번 홀 · {round.players[c.seat].name}{conflict?' · 충돌':''}</h3><p>기존 기록 {manual??'미입력'}</p>
-      {items.map(({p,c})=>{const [x,y,w,h]=c.bbox;return <div className="ocr-option" key={p.hash}><button aria-label={p.file.name+' 카드 전체 보기'} onClick={()=>setSource(pages.indexOf(p))}><svg width="70" height="42" viewBox={[x,y,w,h].join(' ')} role="img" aria-label={p.file.name+' 원본 셀'}><image href={p.url} width={p.width} height={p.height}/></svg></button><span>{p.file.name} · 원문 {c.raw??'—'}{c.par?' · PAR '+c.par:''} · 총타 {c.value??'판독 보류'}{c.confidence<.82?' · 확인 필요':''}</span></div>})}
+      {items.map(({p,c})=>{const [x,y,w,h]=c.bbox;return <div className="ocr-option" key={p.hash}><button aria-label={p.file.name+' 카드 전체 보기'} onClick={()=>showSource(pages.indexOf(p))}><svg width="70" height="42" viewBox={[x,y,w,h].join(' ')} role="img" aria-label={p.file.name+' 원본 셀'}><image href={p.url} width={p.width} height={p.height}/></svg></button><span>{p.file.name} · 원문 {c.raw??'—'}{c.par?' · PAR '+c.par:''} · 총타 {c.value??'판독 보류'}{c.confidence<.82?' · 확인 필요':''}</span></div>})}
       <div className="actions">{opts.map(n=><Btn key={n} onClick={()=>choose({...values,[key]:String(n)})}>{n}타 선택</Btn>)}</div><Field label="적용할 타수 (빈칸은 건너뜀)"><input type="number" min={1} max={99} value={values[key]??''} onChange={e=>choose({...values,[key]:e.target.value})}/></Field></section>})}
     {allReady&&differs>0&&<label><input type="checkbox" disabled={ambiguous} checked={usePars} onChange={e=>setUsePars(e.target.checked)}/>{ambiguous?'원본 간 파 충돌 · 해당 셀 선택을 해제하고 원본을 확인하세요.':differs+'개 홀의 파를 원본으로 변경하고 재계산'}</label>}
     {allReady&&<Btn primary disabled={!!differs&&(!usePars||ambiguous)||!accepted.length||working||accepted.length!==Object.values(values).filter(Boolean).length} onClick={()=>onApply(accepted.map(([k,v])=>{const [hole,seat]=k.split('-').map(Number);return {hole,seat,value:+v,par:usePars?parChoices.get(hole)?.values().next().value:undefined,source:'ocr:'+groups.get(k)!.map(it=>it.p.hash).join(',')}}))}>{accepted.length}셀 확인 · 스코어카드에 적용</Btn>}

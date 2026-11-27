@@ -8,17 +8,17 @@ function subtotal(scores:(number|null)[]){
   return played.length?played.reduce((a,b)=>a+b,0):'—'
 }
 
-export function CourseTable({round,hole,select}:{round:Saved;hole:number;select:(h:number)=>void}){
+export function CourseTable({round,hole,select,disabled=false}:{round:Saved;hole:number;select:(h:number)=>void;disabled?:boolean}){
   return <section className="course-board" aria-label="홀 선택용 전체 스코어카드"><h2>Gross 타수</h2>
     {[0,9].filter(start=>start<round.holes.length).map(start=>{
       const holes=round.holes.slice(start,start+9)
       return <div className="table-scroll" key={start} role="region" aria-label={start?'후반 타수':'전반 타수'} tabIndex={0}><table>
-        <caption>{start?'후반':'전반'}</caption><thead><tr><th scope="col">선수</th>{holes.map((v,i)=><th scope="col" key={i} data-selected={hole===start+i}><button aria-label={(start+i+1)+'번 홀 편집'} aria-pressed={hole===start+i} onClick={()=>select(start+i)}>{start+i+1}<small>P{v.par}</small></button></th>)}<th>소계</th></tr></thead>
+        <caption>{start?'후반':'전반'}</caption><thead><tr><th scope="col">선수</th>{holes.map((v,i)=><th scope="col" key={i} data-selected={hole===start+i}><button disabled={disabled} aria-label={(start+i+1)+'번 홀 편집'} aria-pressed={hole===start+i} onClick={()=>select(start+i)}>{start+i+1}<small>P{v.par}</small></button></th>)}<th>소계</th></tr></thead>
         <tbody>{round.players.map((p,seat)=><tr key={p.id}><th scope="row">{p.name}</th>{holes.map((_,i)=><td data-selected={hole===start+i} key={i}>{round.scores[start+i][seat]??'—'}</td>)}<td>{subtotal(round.scores.slice(start,start+9).map(row=>row[seat]))}</td></tr>)}</tbody>
       </table></div>
     })}<small>— 미입력 · 소계는 입력된 타수의 합계</small></section>
 }
-export function Standings({round,totals,entries}:{round:Saved;totals:number[];entries:Entry[]}){
+export function Standings({round,totals,entries,stable={}}:{round:Saved;totals:number[];entries:Entry[];stable?:Record<string,number[]>}){
   const order=round.players.map((player,seat)=>({player,seat,points:totals[seat]})).sort((a,b)=>b.points-a.points)
   const [picked,pick]=useState<string>()
   const selected=order.find(row=>row.player.id===picked)??order[0]
@@ -28,7 +28,18 @@ export function Standings({round,totals,entries}:{round:Saved;totals:number[];en
     const credit=e.to===selected.seat,other=credit?e.from:e.to
     pairs.set(other,(pairs.get(other)??0)+(credit?e.points:-e.points))
   }
-  return <div className="result-grid"><section className="rank-panel"><h2>선수별 순포인트</h2>
+  const stableGames=round.rules.games.filter(game=>game.type==='stableford')
+  return <>{stableGames.map((game,index)=>{
+    const points=stable[game.id]
+    const rows=points?round.players.map((player,seat)=>({player,points:points[seat]})).sort((a,b)=>b.points-a.points):[]
+    const title='스테이블포드 경기점수'+(stableGames.length>1?' · 게임 '+(index+1):'')
+    return <section className="rank-panel" key={game.id} aria-label={title}><h2>{title}</h2>
+      <p>높은 경기점수가 앞섭니다. 선수 간 정산포인트(P)와 별도로 집계합니다.</p>
+      {rows.length?<table className="ranking"><thead><tr><th scope="col">순위</th><th scope="col">선수</th><th scope="col">경기점수</th></tr></thead><tbody>
+        {rows.map(({player,points})=><tr key={player.id}><td>{rows.findIndex(row=>row.points===points)+1}</td><th scope="row">{player.name}</th><td>{points.toLocaleString('ko-KR')}점</td></tr>)}
+      </tbody></table>:<p>완료한 홀의 경기점수가 여기에 표시됩니다.</p>}
+    </section>
+  })}<div className="result-grid"><section className="rank-panel"><h2>선수별 정산포인트 (P)</h2>
     <table className="ranking"><thead><tr><th>순위</th><th>선수</th><th>총타수</th><th>포인트</th></tr></thead><tbody>
       {order.map(({player,seat,points})=><tr key={player.id} data-selected={selected.seat===seat}><td>{order.findIndex(x=>x.points===points)+1}</td>
         <th scope="row"><button onClick={()=>pick(player.id)} aria-label={player.name+' 상대별 장부'} aria-pressed={selected.seat===seat}>{player.name}</button></th>
@@ -38,5 +49,5 @@ export function Standings({round,totals,entries}:{round:Saved;totals:number[];en
     {pairs.size?Array.from(pairs,([other,value])=><details className="ledger-line" key={other}><summary><span>{round.players[other].name} 상대</span><b>{signed(value)} P</b></summary>
       {entries.filter(e=>(e.from===other&&e.to===selected.seat)||(e.to===other&&e.from===selected.seat)).map((e,i)=>
         <p key={i}>{e.hole}번 홀 · {e.reason} · {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
-    </section></div>
+    </section></div></>
 }

@@ -23,10 +23,10 @@ Notch 전체를 완성하는 프로젝트다. 기존 기획·디자인·코드·
 | 원본 보고서 | 28,582 bytes; SHA-256 `28eb1e17d458928e92f299d924d477d6ece8e27a9a8652a4eff763c7ead8acc7`; LMS에서 내려받은 파일과 제공 원본이 일치 |
 | 출발 소스 | `5fc74ab4c24ef45449a7a4a69d8b0738c2281e96`, 기존 문서와 실제 저장소 일치 |
 | Figma | https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=28-890 — 확정 페이지와 데스크톱 홈 확인 |
-| 현 사용자 주소 | https://notch.golf-ledger-498.pages.dev/ — 11/28 새 브라우저에서 로그인 없이 접근 |
-| production 주소 | https://golf-ledger-498.pages.dev/ — 별도 origin, 사용자 데이터 자동 공유 안 됨 |
+| 현 사용자·production 주소 | https://notch-ave.pages.dev/ — 11/28 새 프로젝트 notch에 v014 동일 산출물 배포, 로그인 없이 홈 표시 |
+| 기록 이전용 주소 | https://notch.golf-ledger-498.pages.dev/ 및 https://golf-ledger-498.pages.dev/ — notch-legacy로 보존, 주소별 데이터 자동 공유 안 됨 |
 
-Cloudflare는 안내의 호스트 예시에서 직접 언급되지 않았다. 예시만으로 허용·금지를 단정하지 않는다. 기존 기술 검증을 계속하되 실제 추가 공지가 있으면 반영한다. 현재 notch 주소는 preview 별칭이며 영구 보존 주소라고 단정하지 않는다. 2026-11-28 PR #2 병합과 오류 초점 보완 소스 `c001274`를 두 주소에 실제 배포했다. [배포 기록](../releases/v014-ux-recovery.json)과 [UX 공개 검증 상세](../qa/ux-published-20261128.md)를 연결해 판정한다.
+Cloudflare는 안내의 호스트 예시에서 직접 언급되지 않았다. 예시만으로 허용·금지를 단정하지 않는다. 기존 기술 검증을 계속하되 실제 추가 공지가 있으면 반영한다. 현재 notch-ave 주소는 새 프로젝트의 production 주소다. 이전 notch.golf-ledger 주소는 preview 별칭이었다. 호스팅 보존 기간을 무기한이라고 단정하지 않는다. 2026-11-28 PR #2 병합과 오류 초점 보완 소스 `c001274`를 기존 두 주소에 실제 배포했고, 같은 산출물을 새 Notch production으로 옮겼다. [주소 변경·이전 안내](../qa/notch-address-20261128.md). [v014 배포 기록](../releases/v014-ux-recovery.json)과 [UX 공개 검증 상세](../qa/ux-published-20261128.md)를 연결해 판정한다.
 
 ## 범위와 현재 판정
 

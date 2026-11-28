@@ -1,0 +1,41 @@
+{
+  "release": "v015-notch-address",
+  "date": "2026-11-28",
+  "source": "c0012746e6f48d5091a0684c133cee064181b913",
+  "implementation": "c0012746e6f48d5091a0684c133cee064181b913",
+  "deployment": "https://notch-ave.pages.dev/",
+  "appUrl": "https://notch-ave.pages.dev/",
+  "productionDeploymentId": "8a510a76-8f82-4085-a489-6706f0686855",
+  "cacheVersion": "golf-ledger-ca617a15df9f4222",
+  "buildWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/46109440096",
+  "artifactId": 15249655893,
+  "artifactSha256": "61862e998d73d5a1fd0b94fe2d7edb6aacf831d7d7350d0bc18725bea3713194",
+  "uploadZipSha256": "f61d5b46a5a37087502da952016251efcd584cf3c6f52ad25428bb3b9799f717",
+  "securityHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY"
+  },
+  "assets": {
+    "index.html": "ab85663e1f402cb127d0736b83e82b5a982d77d4b2d9413d2886258a68dfc8cd",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "assets/index-BqffzUtH.js": "5973275bf9b7667811744f28a5e02ae356535017774ea2cb9e70077dd9f4326f",
+    "assets/index-B1WcVurp.css": "bce6474b442732b2a6f47ce50455dfaa0c834e3097ed0f790eeba1eda5a4b1c3",
+    "assets/ocr.worker-D8cutAmZ.js": "9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a",
+    "sw.js": "eadab1fa5510e6b0f240a0876cd881feefd024866bda78794c665d926fba91f4",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79"
+  },
+  "version": "0.2.0",
+  "testedSourceTree": "529259fc282be6d5629f764aac3ead1d803ed580",
+  "project": "notch",
+  "legacyProject": "notch-legacy",
+  "legacyUrls": [
+    "https://notch.golf-ledger-498.pages.dev/",
+    "https://golf-ledger-498.pages.dev/"
+  ],
+  "change": "Hostname migration only; identical tested v014 application artifact; legacy origins remain available without redirects."
+}

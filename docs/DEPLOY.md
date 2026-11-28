@@ -10,7 +10,15 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 공식 문서: https://developers.cloudflare.com/pages/platform/limits/ · https://docs.github.com/en/billing/concepts/product-billing/github-actions · https://firebase.google.com/docs/firestore/quotas · https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md
 
-## 현재 공개 버전 · 2026-11-28 · UX·복구 보강
+## 현재 주소 · 2026-11-28 · Notch 이름 정리
+
+운영 프로젝트는 **`notch`**, production·사용자 주소는 **https://notch-ave.pages.dev/** 이다. `notch.pages.dev` 대신 Cloudflare가 중복 방지 접미사 `ave`를 배정했다. 기존 `golf-ledger` 프로젝트는 `notch-legacy`로 이름만 바꿨으며 기존 두 주소·배포·저장 영역은 그대로 유지했다. 프로젝트 이름 변경은 hostname을 바꾸지 않는다.
+
+v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스 `c001274`, 배포 ID `8a510a76-8f82-4085-a489-6706f0686855`, 앱0.2.0. [v015 주소 릴리스](releases/v015-notch-address.json) · [이전 안내와 검증](qa/notch-address-20261128.md). 신규 origin 검증 결과는 해당 문서에서 별도로 기록한다. 기존 v014 결과를 새 origin의 실행 결과로 간주하지 않는다.
+
+기존 origin의 기록은 자동 이동하지 않는다. 사용하던 기존 주소에서 미저장 입력·사진 교정을 저장/적용하고 JSON을 내보낸 뒤, 새 주소의 복원 미리보기에서 병합 결과를 확인한다. 사진 원본·작성 중 초안은 JSON에 포함되지 않는다. 두 주소 사이 자동 리다이렉트나 사이트 데이터 삭제를 하지 않는다. 설치 PWA도 새 주소에서 다시 설치하고 데이터 확인 뒤 이전 아이콘을 정리한다.
+
+## 직전 공개 버전 · 2026-11-28 · UX·복구 보강
 
 최종 앱 소스 `c001274`의 [통과한 CI 빌드](https://github.com/andrew427dev/Notch/actions/runs/46109440096)를 Production과 Preview notch에 동일 Direct Upload했다. 앱0.2.0, 계산 엔진2.1.0, 캐시 `golf-ledger-ca617a15df9f4222`. [릴리스·자산 해시](releases/v014-ux-recovery.json) · [공개 배포 검증 상세](qa/ux-published-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46110324746).
 
@@ -37,9 +45,9 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 ### 새 버전 발행
 
-1. 같은 CI 빌드 ZIP을 Cloudflare Pages의 Production과 Preview 이름 `notch`에 각각 업로드한다. 고정 접속 주소는 이 Preview 별칭을 사용한다.
+1. CI에서 검증한 빌드 ZIP을 Cloudflare Pages 프로젝트 `notch`의 Production에 업로드한다. 사용자 주소는 `https://notch-ave.pages.dev/`이며 Preview 별칭이 아니다. `notch-legacy`는 이전 주소에서 기록을 내보내기 위한 보존용으로 유지한다.
 2. 새 릴리스 JSON에 Production 주소 `deployment`, 사용자용 고정 주소 `appUrl`, 파일별 해시 `assets`를 기록한다.
-3. 운영 검증 워크플로가 두 주소에서 홈과 모든 파일 해시·MIME을 검사한다. 두 주소 모두 서비스 워커 활성화 후 Chromium/WebKit 오프라인 재접속도 확인한다.
+3. 운영 검증 워크플로가 릴리스의 고유 origin마다 홈과 모든 파일 해시·MIME·보안 헤더를 검사한다. 서비스 워커 활성화 후 Chromium/WebKit 오프라인 재접속과 공개 기능 회귀를 확인한다. 현재 두 URL 필드는 같은 production 주소이므로 한 origin을 검사한다.
 
 ## 배포 기록 · 2026-11-22
 프로덕션은 https://golf-ledger-498.pages.dev/ 이다. Workers Free 계정의 Pages Direct Upload 프로젝트 `golf-ledger`에 dist 루트의 파일 8개를 올렸다. 프로젝트는 Git 자동 배포 방식과 별개다. 재배포 시 CI 성공 커밋에서 `npm ci && npm run build`를 실행하고 dist 내부를 압축해 해당 프로젝트의 새 production deployment로 올린다. 사이트 루트에서 manifest와 sw.js가 열려야 한다.

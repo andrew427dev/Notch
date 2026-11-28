@@ -1,0 +1,71 @@
+2026-11-28T02:41:55.0526590Z https://notch.golf-ledger-498.pages.dev index.html text/html; charset=utf-8 496a0e08f29a631bb39e1cff2ca5a707608edc58c70b39f202dc69d57e75d3a5
+2026-11-28T02:41:55.0810450Z https://notch.golf-ledger-498.pages.dev icon-192.png image/png 9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221
+2026-11-28T02:41:55.1070150Z https://notch.golf-ledger-498.pages.dev icon-180.png image/png 4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1
+2026-11-28T02:41:55.1595780Z https://notch.golf-ledger-498.pages.dev notch.svg image/svg+xml c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e
+2026-11-28T02:41:55.1807520Z https://notch.golf-ledger-498.pages.dev manifest.webmanifest application/manifest+json 5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46
+2026-11-28T02:41:55.2198430Z https://notch.golf-ledger-498.pages.dev assets/index-xOeWScNE.css text/css; charset=utf-8 3e24f19254b817cbbbc25a67e895de4248d730ce545184b7bda3b4d63ea82bc0
+2026-11-28T02:41:55.3236770Z https://notch.golf-ledger-498.pages.dev assets/ocr.worker-D8cutAmZ.js application/javascript 9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a
+2026-11-28T02:41:55.3669670Z https://notch.golf-ledger-498.pages.dev assets/index-C0XgiXkq.js application/javascript 9e2b2a845708b0f701f94d164c67eb1b1b2733ffb9cab6efc8f74cb7a85e7b38
+2026-11-28T02:41:55.4442910Z https://notch.golf-ledger-498.pages.dev sw.js application/javascript a8ccbdc9c554caf5225dbfe6ef164181a2c173b743f23f276bd6f13c7a99909b
+2026-11-28T02:41:55.4715620Z https://notch.golf-ledger-498.pages.dev icon-512.png image/png 3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79
+2026-11-28T02:41:59.0263120Z https://golf-ledger-498.pages.dev index.html text/html; charset=utf-8 496a0e08f29a631bb39e1cff2ca5a707608edc58c70b39f202dc69d57e75d3a5
+2026-11-28T02:41:59.0569270Z https://golf-ledger-498.pages.dev icon-192.png image/png 9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221
+2026-11-28T02:41:59.0822610Z https://golf-ledger-498.pages.dev icon-180.png image/png 4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1
+2026-11-28T02:41:59.1124320Z https://golf-ledger-498.pages.dev notch.svg image/svg+xml c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e
+2026-11-28T02:41:59.1432500Z https://golf-ledger-498.pages.dev manifest.webmanifest application/manifest+json 5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46
+2026-11-28T02:41:59.1644520Z https://golf-ledger-498.pages.dev assets/index-xOeWScNE.css text/css; charset=utf-8 3e24f19254b817cbbbc25a67e895de4248d730ce545184b7bda3b4d63ea82bc0
+2026-11-28T02:41:59.1958370Z https://golf-ledger-498.pages.dev assets/ocr.worker-D8cutAmZ.js application/javascript 9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a
+2026-11-28T02:41:59.2571350Z https://golf-ledger-498.pages.dev assets/index-C0XgiXkq.js application/javascript 9e2b2a845708b0f701f94d164c67eb1b1b2733ffb9cab6efc8f74cb7a85e7b38
+2026-11-28T02:41:59.2771720Z https://golf-ledger-498.pages.dev sw.js application/javascript a8ccbdc9c554caf5225dbfe6ef164181a2c173b743f23f276bd6f13c7a99909b
+2026-11-28T02:41:59.2974770Z https://golf-ledger-498.pages.dev icon-512.png image/png 3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79
+2026-11-28T02:42:06.1608610Z Returning and offline visits passed chromium https://notch.golf-ledger-498.pages.dev/
+2026-11-28T02:42:11.5325290Z Returning and offline visits passed chromium https://golf-ledger-498.pages.dev/
+2026-11-28T02:42:18.3104420Z Returning and offline visits passed webkit https://notch.golf-ledger-498.pages.dev/
+2026-11-28T02:42:24.4022510Z Returning and offline visits passed webkit https://golf-ledger-498.pages.dev/
+2026-11-28T02:42:27.2318680Z Running 44 tests using 1 worker
+2026-11-28T02:42:32.5509960Z   ✓   1 [origin-1-chromium] › e2e/deep-input.spec.ts:17:1 › untouched E confirms only the current hole, preserves edited scores and leaves skipped holes empty (3.9s)
+2026-11-28T02:42:35.7297180Z   ✓   2 [origin-1-chromium] › e2e/deep-input.spec.ts:40:1 › invalid input blocks confirmation and cannot silently become default par (3.2s)
+2026-11-28T02:42:41.0277090Z   ✓   3 [origin-1-chromium] › e2e/deep-input.spec.ts:54:1 › Net default represents gross par even with a handicap and last-hole confirmation saves before results (5.3s)
+2026-11-28T02:42:45.6821530Z   ✓   4 [origin-1-chromium] › e2e/deep-input.spec.ts:70:1 › failed score save preserves the draft and blocks default confirmation until retry succeeds (4.6s)
+2026-11-28T02:42:50.2934310Z   ✓   5 [origin-1-chromium] › e2e/deep-input.spec.ts:93:1 › confirmation locks score editing and both hole selectors while storage completion is pending (4.6s)
+2026-11-28T02:42:53.3447140Z   ✓   6 [origin-1-chromium] › e2e/photo-audit.spec.ts:22:1 › an unwanted photo can be removed and selected again without leaving the round (3.0s)
+2026-11-28T02:42:57.7013560Z   ✓   7 [origin-1-chromium] › e2e/photo-audit.spec.ts:35:1 › removing a conflicting source clears approvals and mobile original view receives focus (4.3s)
+2026-11-28T02:43:01.2786300Z   ✓   8 [origin-1-chromium] › e2e/ui-audit.spec.ts:3:1 › Stableford shows named game scores separately from settlement points (3.5s)
+2026-11-28T02:43:04.0754060Z   ✓   9 [origin-1-chromium] › e2e/ui-audit.spec.ts:26:1 › the builder exposes only the scoring settings each game uses (2.8s)
+2026-11-28T02:43:14.4345480Z   ✓  10 [origin-1-chromium] › published-e2e/records.spec.ts:16:1 › published preset, frozen result, correction and backup restore (10.3s)
+2026-11-28T02:43:17.9057300Z   ✓  11 [origin-1-chromium] › published-e2e/records.spec.ts:43:1 › a damaged backup is rejected without losing existing scores (3.4s)
+2026-11-28T02:43:26.2759220Z   ✓  12 [origin-1-webkit] › e2e/deep-input.spec.ts:17:1 › untouched E confirms only the current hole, preserves edited scores and leaves skipped holes empty (6.7s)
+2026-11-28T02:43:31.2857370Z   ✓  13 [origin-1-webkit] › e2e/deep-input.spec.ts:40:1 › invalid input blocks confirmation and cannot silently become default par (5.0s)
+2026-11-28T02:43:37.5026870Z   ✓  14 [origin-1-webkit] › e2e/deep-input.spec.ts:54:1 › Net default represents gross par even with a handicap and last-hole confirmation saves before results (6.2s)
+2026-11-28T02:43:41.5737780Z   ✓  15 [origin-1-webkit] › e2e/deep-input.spec.ts:70:1 › failed score save preserves the draft and blocks default confirmation until retry succeeds (4.1s)
+2026-11-28T02:43:47.2375240Z   ✓  16 [origin-1-webkit] › e2e/deep-input.spec.ts:93:1 › confirmation locks score editing and both hole selectors while storage completion is pending (5.6s)
+2026-11-28T02:43:52.5179970Z   ✓  17 [origin-1-webkit] › e2e/photo-audit.spec.ts:22:1 › an unwanted photo can be removed and selected again without leaving the round (5.2s)
+2026-11-28T02:43:58.5463270Z   ✓  18 [origin-1-webkit] › e2e/photo-audit.spec.ts:35:1 › removing a conflicting source clears approvals and mobile original view receives focus (6.0s)
+2026-11-28T02:44:03.5576550Z   ✓  19 [origin-1-webkit] › e2e/ui-audit.spec.ts:3:1 › Stableford shows named game scores separately from settlement points (5.0s)
+2026-11-28T02:44:07.8490420Z   ✓  20 [origin-1-webkit] › e2e/ui-audit.spec.ts:26:1 › the builder exposes only the scoring settings each game uses (4.3s)
+2026-11-28T02:44:20.7254730Z   ✓  21 [origin-1-webkit] › published-e2e/records.spec.ts:16:1 › published preset, frozen result, correction and backup restore (12.8s)
+2026-11-28T02:44:26.1542580Z   ✓  22 [origin-1-webkit] › published-e2e/records.spec.ts:43:1 › a damaged backup is rejected without losing existing scores (5.4s)
+2026-11-28T02:44:33.9193250Z   ✓  23 [origin-2-chromium] › e2e/deep-input.spec.ts:17:1 › untouched E confirms only the current hole, preserves edited scores and leaves skipped holes empty (4.6s)
+2026-11-28T02:44:37.3184610Z   ✓  24 [origin-2-chromium] › e2e/deep-input.spec.ts:40:1 › invalid input blocks confirmation and cannot silently become default par (3.4s)
+2026-11-28T02:44:42.6533800Z   ✓  25 [origin-2-chromium] › e2e/deep-input.spec.ts:54:1 › Net default represents gross par even with a handicap and last-hole confirmation saves before results (5.3s)
+2026-11-28T02:44:45.8455810Z   ✓  26 [origin-2-chromium] › e2e/deep-input.spec.ts:70:1 › failed score save preserves the draft and blocks default confirmation until retry succeeds (3.2s)
+2026-11-28T02:44:50.0843670Z   ✓  27 [origin-2-chromium] › e2e/deep-input.spec.ts:93:1 › confirmation locks score editing and both hole selectors while storage completion is pending (4.2s)
+2026-11-28T02:44:52.7534900Z   ✓  28 [origin-2-chromium] › e2e/photo-audit.spec.ts:22:1 › an unwanted photo can be removed and selected again without leaving the round (2.7s)
+2026-11-28T02:44:55.9939820Z   ✓  29 [origin-2-chromium] › e2e/photo-audit.spec.ts:35:1 › removing a conflicting source clears approvals and mobile original view receives focus (3.2s)
+2026-11-28T02:44:59.3285820Z   ✓  30 [origin-2-chromium] › e2e/ui-audit.spec.ts:3:1 › Stableford shows named game scores separately from settlement points (3.3s)
+2026-11-28T02:45:02.9739790Z   ✓  31 [origin-2-chromium] › e2e/ui-audit.spec.ts:26:1 › the builder exposes only the scoring settings each game uses (3.6s)
+2026-11-28T02:45:13.5519650Z   ✓  32 [origin-2-chromium] › published-e2e/records.spec.ts:16:1 › published preset, frozen result, correction and backup restore (10.5s)
+2026-11-28T02:45:17.1672090Z   ✓  33 [origin-2-chromium] › published-e2e/records.spec.ts:43:1 › a damaged backup is rejected without losing existing scores (3.6s)
+2026-11-28T02:45:22.9481820Z   ✓  34 [origin-2-webkit] › e2e/deep-input.spec.ts:17:1 › untouched E confirms only the current hole, preserves edited scores and leaves skipped holes empty (4.8s)
+2026-11-28T02:45:27.2921260Z   ✓  35 [origin-2-webkit] › e2e/deep-input.spec.ts:40:1 › invalid input blocks confirmation and cannot silently become default par (4.3s)
+2026-11-28T02:45:33.3240300Z   ✓  36 [origin-2-webkit] › e2e/deep-input.spec.ts:54:1 › Net default represents gross par even with a handicap and last-hole confirmation saves before results (6.0s)
+2026-11-28T02:45:36.9321070Z   ✓  37 [origin-2-webkit] › e2e/deep-input.spec.ts:70:1 › failed score save preserves the draft and blocks default confirmation until retry succeeds (3.6s)
+2026-11-28T02:45:42.3287120Z   ✓  38 [origin-2-webkit] › e2e/deep-input.spec.ts:93:1 › confirmation locks score editing and both hole selectors while storage completion is pending (5.4s)
+2026-11-28T02:45:47.1369230Z   ✓  39 [origin-2-webkit] › e2e/photo-audit.spec.ts:22:1 › an unwanted photo can be removed and selected again without leaving the round (4.8s)
+2026-11-28T02:45:53.2443240Z   ✓  40 [origin-2-webkit] › e2e/photo-audit.spec.ts:35:1 › removing a conflicting source clears approvals and mobile original view receives focus (6.1s)
+2026-11-28T02:45:57.1006140Z   ✓  41 [origin-2-webkit] › e2e/ui-audit.spec.ts:3:1 › Stableford shows named game scores separately from settlement points (3.8s)
+2026-11-28T02:45:59.9805020Z   ✓  42 [origin-2-webkit] › e2e/ui-audit.spec.ts:26:1 › the builder exposes only the scoring settings each game uses (2.9s)
+2026-11-28T02:46:12.7767520Z   ✓  43 [origin-2-webkit] › published-e2e/records.spec.ts:16:1 › published preset, frozen result, correction and backup restore (12.8s)
+2026-11-28T02:46:16.7649090Z   ✓  44 [origin-2-webkit] › published-e2e/records.spec.ts:43:1 › a damaged backup is rejected without losing existing scores (4.0s)
+2026-11-28T02:46:17.0065720Z   44 passed (3.8m)
+2026-11-28T02:46:19.5418500Z Artifact download URL: https://github.com/andrew427dev/Notch/actions/runs/46099283421/artifacts/15245385528

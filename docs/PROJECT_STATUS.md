@@ -1,4 +1,16 @@
-# Notch 프로젝트 현황 · 2026-11-22
+# Notch 프로젝트 현황 · 2026-11-28
+
+## 최신 배포와 완료 범위
+
+PR #1 병합 완료. 앱 소스 `6880119`, 수정 구현 `e0c63ec`, 캐시 `golf-ledger-2f5ea950a2c9b4c5`. [Notch](https://notch.golf-ledger-498.pages.dev/)와 [기존 운영 주소](https://golf-ledger-498.pages.dev/)에 같은 검증 빌드를 발행했다. [상세 배포 검증](qa/published-release-20261128.md) · [릴리스 파일](releases/v013-default-par-security.json).
+
+main의 단위·통합43건, 타입·빌드, Chromium/WebKit70건을 통과했다. 공개 환경 기능44/44, 두 origin의 자산·헤더·오프라인 검사도 통과했다. 결과는 [46099283421](https://github.com/andrew427dev/Notch/actions/runs/46099283421)에 연결한다. 기본 E 입력, 현재 홀 확정·미진행 홀 보존, 입력/저장 오류 방지, 보너스·컨시드 매치 계산, 위험 ID·백업 검증, 사진 제거/초점, Stableford 표시, 정정 가족 통계를 수정했다. 기존 엔진의 기록과 사용자의 사이트 데이터는 보존한다.
+
+남은 과제는 친구 동일 과제 비교, 실물 휴대전화 설치·오프라인·키보드, 실제 카드 정확도/메모리, 그 결과를 반영한 최종 DOCX와 실제 시연 영상이다. R01~R03은 사람·실물 근거까지 포함한 제출 판정에서는 여전히 부분이다. 계정·동기화·팀전·여러 방·결제는 이번 기말 프로젝트의 Won’t다. 아래 과거 로드맵의 확장을 이번 필수 작업으로 해석하지 않는다.
+
+## 이전 상태 기록 · 2026-11-22
+
+아래의 완료 수치·브랜치·확장 계획은 당시 기록이다. 현재 과제 범위와 남은 작업은 위의 최신 판정을 따른다.
 
 기준은 [앱·서비스 워커 소스](https://github.com/andrew427dev/Notch/commit/9dfd74b4f1d03ae11b71eeda0e4b35e61e1b52d0), [전체 CI](https://github.com/andrew427dev/Notch/actions/runs/45032736258), [릴리스 파일](releases/v012-navigation-update.json), [확정 Figma](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=28-890)이다. 이전 감사와 로드맵의 수치에는 당시 릴리스가 포함된다.
 

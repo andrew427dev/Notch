@@ -10,7 +10,17 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 공식 문서: https://developers.cloudflare.com/pages/platform/limits/ · https://docs.github.com/en/billing/concepts/product-billing/github-actions · https://firebase.google.com/docs/firestore/quotas · https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md
 
-## 현재 공개 버전 · 화이트·인디고
+## 현재 공개 버전 · 2026-11-28 · 기본 E·보안 보강
+
+[main 병합 빌드 6880119](https://github.com/andrew427dev/Notch/actions/runs/46044944210)를 기존 Production과 Preview notch에 동일하게 Direct Upload했다. 두 origin과 기존 IndexedDB 저장 영역을 유지했다. [릴리스·자산 해시](releases/v013-default-par-security.json) · [공개 배포 검증 상세](qa/published-release-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46099283421).
+
+현재 캐시 버전은 `golf-ledger-2f5ea950a2c9b4c5`이다. 기본 상대타 E, 현재 홀 파 확정, 계산 엔진2.1, 백업 검증·사진 교정·통계 수정과 CSP 등 응답 헤더가 포함된다. `_headers`는 업로드에 포함하되 서비스 워커 캐시/HTTP 자산 해시 목록에서 제외한다. 두 주소의 자산·헤더·캐시·오프라인과 공개 기능 시험을 별도로 확인한다.
+
+- Production 배포: `84f67a46-27a1-4bc3-bb0f-1b52679e18da`.
+- Preview notch 배포: `f599fd85-af5d-4110-ac6f-d21abc6a382a`.
+- 과거 엔진 기록은 원래 계산기를 유지한다. 새 버전에서 과거 오류 조합을 자동 재계산하지 않는다.
+
+## 이전 공개 버전 · 2026-11-22 · 화이트·인디고
 
 [Notch 웹앱](https://notch.golf-ledger-498.pages.dev/)과 [기존 주소](https://golf-ledger-498.pages.dev/)에서 사진 교정·결과 장부의 메뉴 목적지를 바로 연다. [소스 4b6070a](https://github.com/andrew427dev/Notch/commit/4b6070a96a14d77e9b3bccfb0501c255d99f730e) · [전체 브라우저 시험](https://github.com/andrew427dev/Notch/actions/runs/45032054173) · [공개 자산 해시](releases/v011-task-navigation.json) · [v012 열린 탭 캐시 갱신](releases/v012-navigation-update.json) · [업데이트 회귀 시험](https://github.com/andrew427dev/Notch/actions/runs/45032736258) · [v010 내부 9개 화면](releases/v010-screen-qa.json) · [프로젝트 현황](PROJECT_STATUS.md)
 
@@ -20,7 +30,7 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 1. 같은 CI 빌드 ZIP을 Cloudflare Pages의 Production과 Preview 이름 `notch`에 각각 업로드한다. 고정 접속 주소는 이 Preview 별칭을 사용한다.
 2. 새 릴리스 JSON에 Production 주소 `deployment`, 사용자용 고정 주소 `appUrl`, 파일별 해시 `assets`를 기록한다.
-3. 운영 검증 워크플로가 두 주소에서 홈과 모든 파일 해시·MIME을 검사한다. 고정 주소에서는 서비스 워커 활성화 후 오프라인 재접속도 확인한다.
+3. 운영 검증 워크플로가 두 주소에서 홈과 모든 파일 해시·MIME을 검사한다. 두 주소 모두 서비스 워커 활성화 후 Chromium/WebKit 오프라인 재접속도 확인한다.
 
 ## 배포 기록 · 2026-11-22
 프로덕션은 https://golf-ledger-498.pages.dev/ 이다. Workers Free 계정의 Pages Direct Upload 프로젝트 `golf-ledger`에 dist 루트의 파일 8개를 올렸다. 프로젝트는 Git 자동 배포 방식과 별개다. 재배포 시 CI 성공 커밋에서 `npm ci && npm run build`를 실행하고 dist 내부를 압축해 해당 프로젝트의 새 production deployment로 올린다. 사이트 루트에서 manifest와 sw.js가 열려야 한다.

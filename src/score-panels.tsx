@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import type {Entry} from './engine'
 import type {Saved} from './records'
+import {readableReason} from './ux'
 
 const signed=(v:number)=>(v>0?'+':'')+v.toLocaleString('ko-KR')
 function subtotal(scores:(number|null)[]){
@@ -43,11 +44,11 @@ export function Standings({round,totals,entries,stable={}}:{round:Saved;totals:n
     <table className="ranking"><thead><tr><th>순위</th><th>선수</th><th>총타수</th><th>포인트</th></tr></thead><tbody>
       {order.map(({player,seat,points})=><tr key={player.id} data-selected={selected.seat===seat}><td>{order.findIndex(x=>x.points===points)+1}</td>
         <th scope="row"><button onClick={()=>pick(player.id)} aria-label={player.name+' 상대별 장부'} aria-pressed={selected.seat===seat}>{player.name}</button></th>
-        <td>{round.scores.some(row=>row[seat]===null)?'—':subtotal(round.scores.map(row=>row[seat]))}</td><td><b>{signed(points)}</b>{round.rules.rate!==1&&<small>환산 {signed(points*round.rules.rate)}</small>}</td></tr>)}
+        <td>{subtotal(round.scores.map(row=>row[seat]))}{!round.final&&<small>입력분 {round.scores.filter(row=>row[seat]!==null).length}/{round.holes.length}홀</small>}</td><td><b>{signed(points)}</b>{round.rules.rate!==1&&<small>환산 {signed(points*round.rules.rate)}</small>}</td></tr>)}
     </tbody></table></section><section className="ledger-box" aria-label="선택한 선수의 상대별 장부"><small>선수쌍별 장부</small><h2>{selected.player.name}</h2>
     <strong>{signed(selected.points)} P</strong>
     {pairs.size?Array.from(pairs,([other,value])=><details className="ledger-line" key={other}><summary><span>{round.players[other].name} 상대</span><b>{signed(value)} P</b></summary>
       {entries.filter(e=>(e.from===other&&e.to===selected.seat)||(e.to===other&&e.from===selected.seat)).map((e,i)=>
-        <p key={i}>{e.hole}번 홀 · {e.reason} · {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
+        <p key={i}>{e.hole}번 홀 · {readableReason(e.reason,round.rules)} · {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
     </section></div></>
 }

@@ -1,20 +1,29 @@
 import {empty, type Library} from './records'
-const dbPromise=new Promise<IDBDatabase>((resolve,reject)=>{
-  const req=indexedDB.open('golf-ledger',1)
-  req.onupgradeneeded=()=>req.result.createObjectStore('library')
-  req.onsuccess=()=>resolve(req.result)
-  req.onerror=()=>reject(req.error)
-})
+let dbPromise:Promise<IDBDatabase>|undefined
+function open(){
+  if(!dbPromise)dbPromise=new Promise<IDBDatabase>((resolve,reject)=>{
+    const req=indexedDB.open('golf-ledger',1)
+    req.onupgradeneeded=()=>req.result.createObjectStore('library')
+    req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();dbPromise=undefined};resolve(req.result)}
+    req.onerror=()=>reject(req.error)
+  }).catch(error=>{dbPromise=undefined;throw error})
+  return dbPromise
+}
 export async function read():Promise<Library>{
-  const db=await dbPromise
+  const db=await open()
   return new Promise((resolve,reject)=>{
     const req=db.transaction('library').objectStore('library').get('current')
     req.onsuccess=()=>resolve(req.result??empty())
     req.onerror=()=>reject(req.error)
   })
 }
-export async function write(expected:number,mutate:(draft:Library)=>void):Promise<Library>{
-  const db=await dbPromise
+export type RestorePoint={data:Library,createdAt:string}
+export async function readRestorePoint():Promise<RestorePoint|undefined>{
+  const db=await open()
+  return new Promise((resolve,reject)=>{const req=db.transaction('library').objectStore('library').get('before-restore');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+}
+export async function write(expected:number,mutate:(draft:Library)=>void,checkpoint=false):Promise<Library>{
+  const db=await open()
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('library','readwrite'),store=tx.objectStore('library'),req=store.get('current')
     let draft:Library, cause:unknown
@@ -22,6 +31,8 @@ export async function write(expected:number,mutate:(draft:Library)=>void):Promis
       try{
         draft=req.result??empty()
         if(draft.revision!==expected)throw Error('다른 탭에서 기록이 바뀌었습니다. 최신 기록을 확인하고 다시 적용하세요.')
+        // A replacement and its recovery copy either both commit or both abort.
+        if(checkpoint)store.put({data:structuredClone(draft),createdAt:new Date().toISOString()},'before-restore')
         mutate(draft);draft.revision=expected+1;store.put(draft,'current')
       }catch(e){cause=e;tx.abort()}
     }

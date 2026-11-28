@@ -33,6 +33,13 @@ jobs:
           path: qa-screens/
           if-no-files-found: ignore
           retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failure-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Package tested Pages build
         run: cd dist && zip -q -r "$RUNNER_TEMP/notch-pages.zip" .
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,7 @@
 # Notch 프로젝트 현황 · 2026-11-28
 
+> 개발 유지보수 브랜치(2026-11-28): 운영 앱0.2.0·엔진2.1.0·배포c001274 유지. 독립 HTTP 검사와 Linux CI 구성을 검토용으로 준비했으며, 새 origin44건·오프라인·Linux 실제 실행은 미검증이다. [현재 변경과 판정](qa/maintenance-quality-20261128.md), [실제 기기·사진 체크리스트](qa/device-photo-checklist.md). 아래 과거 배포 이력과 구분한다.
+
 ## 현재 주소 · Notch 이름 정리
 
 운영 주소는 **https://notch-ave.pages.dev/**, Cloudflare 프로젝트는 **`notch`**다. v014 검증 산출물을 새 production에 그대로 배포했다. 이전 프로젝트는 `notch-legacy`로 이름만 바꾸고 기존 두 주소는 기록 이전용으로 보존했다. [v015 배포 기록](releases/v015-notch-address.json) · [주소 변경·기록 이전·검증](qa/notch-address-20261128.md). 주소별 데이터는 자동 공유되지 않으며 실제 기록의 이전 완료 여부는 사용자가 백업·복원 후 확인해야 한다. 신규 주소의 실제 Chrome 홈·사진·결과·도움말·백업 화면은 확인했다. 신규 origin 자동 QA는 GitHub 결제/사용 한도 제한으로 job 시작 전에 차단됐으며 미실행이다. 앱 파일은 기존 통과 빌드와 동일하지만 과거 시험을 새 origin 통과로 대체하지 않는다.

@@ -2,9 +2,13 @@ name: Install published PWA on iOS Simulator
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['e2e/install/**','.github/workflows/ios-install.yml']
 permissions:
   contents: read
+concurrency:
+  group: ios-install-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   install:
     runs-on: macos-15

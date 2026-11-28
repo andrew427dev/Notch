@@ -1,13 +1,23 @@
 name: Verify published Pages assets
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner for public regression checks'
+        type: choice
+        default: ubuntu-24.04
+        options: [ubuntu-24.04, macos-15]
   push:
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**']
+    branches: [main]
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs']
 permissions:
   contents: read
+concurrency:
+  group: published-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +25,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: npx --no-install playwright install webkit chromium
-      - name: Verify published assets, returning visits and offline launch
+      - name: Verify HTTP assets before installing browsers
+        run: node scripts/verify-published-assets.mjs published-http.json
+      - run: npx --no-install playwright install --with-deps webkit chromium
+      - name: Verify menus, returning visits and offline launch
         run: |
           node --input-type=module <<'JS'
           import {chromium,webkit} from 'playwright'
@@ -33,14 +45,6 @@ jobs:
               const page=await ctx.newPage()
               const home=await page.goto(origin)
               if(home?.status()!==200)throw Error('Home HTTP '+home?.status())
-              if(release.cacheVersion){
-                const headers=home.headers()
-                for(const [key,value] of Object.entries(release.securityHeaders)){
-                  if(headers[key]!==value)throw Error('Security header differs: '+key)
-                }
-                const sw=await ctx.request.get(origin+'/sw.js',{headers:{'Cache-Control':'no-cache'}})
-                if(!sw.ok() || !(await sw.text()).includes('cacheName='+JSON.stringify(release.cacheVersion)))throw Error('Unexpected service worker version')
-              }
               await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
               await page.setViewportSize({width:1360,height:830})
               await page.getByRole('complementary').getByRole('button',{name:'사진 교정',exact:true}).click()
@@ -50,18 +54,6 @@ jobs:
               await page.getByRole('heading',{name:'아직 결과 장부가 없습니다'}).waitFor()
               if(new URL(page.url()).hash!=='#/result')throw Error('Ledger menu destination')
               await page.goto(origin)
-              for(const [path,expected] of Object.entries(release.assets)){
-                const data=await page.evaluate(async path=>{
-                  const r=await fetch('/'+path,{cache:'no-store'})
-                  if(!r.ok)throw Error(path+' HTTP '+r.status)
-                  const h=await crypto.subtle.digest('SHA-256',await r.arrayBuffer())
-                  return {hash:Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join(''),type:r.headers.get('content-type')}
-                },path)
-                console.log(origin,path,data.type,data.hash)
-                if(data.hash!==expected)throw Error('Production differs: '+path)
-                const mime=path.endsWith('.js')?/javascript/:path.endsWith('.css')?/text\/css/:path.endsWith('.svg')?/image\/svg\+xml/:path.endsWith('.png')?/image\/png/:path.endsWith('.html')?/text\/html/:/json/
-                if(!mime.test(data.type))throw Error('Unexpected MIME: '+path)
-              }
               if(address===release.appUrl)await page.screenshot({path:'production-home.png'})
               await ctx.close()
             }
@@ -107,6 +99,7 @@ jobs:
         with:
           name: published-qa-evidence
           path: |
+            published-http.json
             production-home.png
             published-playwright-report/
             test-results/

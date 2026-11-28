@@ -66,3 +66,9 @@ iOS Simulator 설치 시험은 Safari 공유 시트 → 홈 화면 추가 → Sp
 - 앱 코드 커밋 이후 main 변경은 테스트·검증 워크플로·설명 문서·배포 해시 목록이다. 재배포는 새 자산 지문과 운영본을 다시 대조한다.
 
 iOS Simulator 설치 재검증 성공. Safari의 공유 동작을 앱과 시스템 양쪽에서 찾고, 홈 화면 전환 후 실제로 누를 수 있는 아이콘을 선택하도록 UI 시험을 수정했다. 운영 사이트에서 ‘홈 화면에 추가’와 확인 → SpringBoard 아이콘 → 독립 웹앱 실행 → 새 라운드 화면까지 통과했다. 실행 https://github.com/andrew427dev/Notch/actions/runs/45011526444 . 실물 iPhone·Android 설치와 실기기 오프라인 복원은 별도 미검증이다.
+
+## 공개 HTTP 검사와 CI 유지보수 브랜치
+
+브라우저 설치 없이 `node scripts/verify-published-assets.mjs published-http.json`으로 최신 릴리스의 자산·MIME·보안 헤더·캐시 버전을 검사할 수 있다. 실패하면 exit 1과 미검증 JSON을 남긴다. 이 검사는 UI·오프라인·설치를 대체하지 않는다.
+
+이번 브랜치의 일반·공개 CI는 Ubuntu24.04 기본값과 macOS 수동 비교 옵션을 준비했으며 iOS는 macOS에 유지했다. 실제 runner 검증 전이므로 아직 운영 CI 전환 완료로 보지 않는다. [변경·검증·복구 후 순서](qa/maintenance-quality-20261128.md)를 따른다. 새 Actions 자동 예약은 없고 운영 앱 재배포도 하지 않았다.

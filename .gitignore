@@ -2,6 +2,9 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+published-playwright-report/
+published-http.json
+qa-screens/
 .wrangler/
 .env*
 .DS_Store

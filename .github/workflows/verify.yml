@@ -2,8 +2,16 @@ name: Verify Notch
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'e2e/install/**', '.github/workflows/ios-install.yml', '.github/workflows/verify-production.yml', 'published-e2e/**', 'playwright.published.config.ts']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**', 'e2e/install/**', '.github/workflows/ios-install.yml', '.github/workflows/verify-production.yml', 'published-e2e/**', 'playwright.published.config.ts']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner for platform comparison; iOS has a separate workflow'
+        type: choice
+        default: ubuntu-24.04
+        options: [ubuntu-24.04, macos-15]
 permissions:
   contents: read
 concurrency:
@@ -11,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +32,7 @@ jobs:
         run: npm audit --json
       - run: npm test
       - run: npm run build
-      - run: npx --no-install playwright install chromium webkit
+      - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()

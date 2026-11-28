@@ -25,9 +25,9 @@ test('published preset, frozen result, correction and backup restore',async({pag
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   for(let h=1;h<=9;h++){
     for(const [i,v] of [[1,'4'],[2,'5']] as const){const input=page.getByLabel('선수 '+i+' 타수',{exact:true});await input.fill(v);await input.press('Enter');await expect(input).toHaveValue(v)}
-    if(h<9)await page.getByRole('button',{name:'다음 홀',exact:true}).click()
+    if(h<9)await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
   }
-  await page.getByRole('button',{name:'실시간 결과',exact:true}).click();await expect(page.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()
+  await page.getByRole('button',{name:'현재 홀 저장·결과 보기',exact:true}).click();await expect(page.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()
   await page.getByRole('button',{name:'결과 확정'}).click();await expect(page.getByRole('button',{name:'정정 사본 만들기'})).toBeVisible()
   const finalUrl=page.url()
   await navigate(page,'사진 교정')
@@ -38,7 +38,7 @@ test('published preset, frozen result, correction and backup restore',async({pag
   expect(page.url()).not.toBe(finalUrl.replace('/result/','/photo/'))
   await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const path=await (await download).path()
-  const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto(baseURL+'/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다.')).toBeVisible();await p.goto(baseURL+'/#/history');await p.getByRole('button',{name:/한빛.*확정/}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
+  const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto(baseURL+'/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto(baseURL+'/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
 })
 test('a damaged backup is rejected without losing existing scores',async({page})=>{
   await create(page);await page.getByRole('button',{name:'선수 1 한 타 늘리기'}).click()
@@ -49,8 +49,8 @@ test('a damaged backup is rejected without losing existing scores',async({page})
   await expect(page.getByRole('alert')).toContainText('지원하지 않는')
   await expect(page.getByRole('button',{name:'병합 확인'})).toHaveCount(0)
   await page.locator('input[type=file]').setInputFiles(validPath!)
-  await expect(page.getByRole('heading',{name:'복원 미리보기'})).toBeVisible()
+  await expect(page.getByRole('group',{name:'복원 미리보기'})).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByRole('button',{name:'병합 확인'}).click();await expect(page.getByText('복원을 완료했습니다.')).toBeVisible()
+  await page.getByRole('button',{name:'병합 확인'}).click();await expect(page.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible()
   await navigate(page,'스코어카드');await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
 })

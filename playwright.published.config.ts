@@ -5,7 +5,7 @@ const release=JSON.parse(readFileSync('docs/releases/'+file,'utf8'))
 const origins=[...new Set<string>([release.appUrl,release.deployment])]
 export default defineConfig({
   testDir:'.',
-  testMatch:['e2e/deep-input.spec.ts','e2e/photo-audit.spec.ts','e2e/ui-audit.spec.ts','published-e2e/records.spec.ts'],
+  testMatch:['e2e/deep-input.spec.ts','e2e/photo-audit.spec.ts','e2e/ui-audit.spec.ts','e2e/ux-release.spec.ts','published-e2e/records.spec.ts'],
   workers:1,timeout:60000,retries:0,
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},

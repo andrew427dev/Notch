@@ -27,7 +27,7 @@ test('setup and rule drafts survive home and reload, preserving both halves and 
   await page.getByLabel('홀 수',{exact:true}).selectOption('18');await expect(page.getByLabel('10번 파',{exact:true})).toHaveValue('5')
   await page.getByLabel('2번 난도',{exact:true}).fill('1');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByLabel('1번 난도',{exact:true})).toHaveAttribute('aria-invalid','true');await expect(page).toHaveURL(/#\/setup/)
-  await page.getByLabel('2번 난도',{exact:true}).fill('2');await expect(page.getByLabel('1번 난도',{exact:true})).not.toHaveAttribute('aria-invalid','true');await page.getByRole('button',{name:'룰 편집',exact:true}).click()
+  await page.getByLabel('2번 난도',{exact:true}).fill('2');await expect(page.getByLabel('1번 난도',{exact:true})).toHaveValue('1');await expect(page.getByLabel('2번 난도',{exact:true})).toHaveValue('2');await expect(page.getByLabel('1번 난도',{exact:true})).not.toHaveAttribute('aria-invalid','true');await page.getByRole('button',{name:'룰 편집',exact:true}).click()
   await expect(page.locator('.rule-preview')).toContainText('이번 라운드의 코스·선수 기준 · 2인 18홀')
   await page.getByLabel('타당 기준 P').fill('7');await home(page);await page.reload()
   await page.getByRole('button',{name:'라운드 설정 이어서 작성',exact:true}).click();await page.getByRole('button',{name:'룰 편집',exact:true}).click()

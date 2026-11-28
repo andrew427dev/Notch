@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from './engine'
 import {empty,finalize,correction,savePreset,setScore,setConcession,type Library,type Saved,type Preset} from './records'
@@ -80,7 +80,7 @@ function App(){
   },[newRound,reserve,setupActive,draftNext])
   useEffect(()=>{const ok=saveDraft('rule-draft',ruleActive?{rules,name,presetId,fromSetup,returnTo:ruleReturn}:undefined);draftStorageFailed.current.rule=!ok;if(!ok){notice('룰 초안을 보관하지 못했습니다. 적용 또는 저장한 뒤 탭을 닫으세요.')}},[rules,name,presetId,fromSetup,ruleReturn,ruleActive])
   useEffect(()=>{saveDraft('positions',positions)},[positions])
-  useEffect(()=>{if(err)requestAnimationFrame(()=>{const input=document.querySelector<HTMLElement>('main [aria-invalid="true"]');if(input){let parent=input.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}input.focus();input.scrollIntoView({block:'center'})}else{errorBox.current?.focus();errorBox.current?.scrollIntoView({block:'center'})}})},[err])
+  useLayoutEffect(()=>{if(!err)return;const input=document.querySelector<HTMLElement>('main [aria-invalid="true"]');if(input){let parent=input.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}input.focus();input.scrollIntoView({block:'center'})}else{errorBox.current?.focus();errorBox.current?.scrollIntoView({block:'center'})}},[err])
   useEffect(()=>{document.title=pageTitle+' · Notch';if(!ready)return
     const handle=requestAnimationFrame(()=>{const destination=returnPosition.current;returnPosition.current=undefined
       const focus=(destination?.focus?document.getElementById(destination.focus):null)??document.querySelector<HTMLElement>('main h1')

@@ -11,7 +11,7 @@ test('Stableford shows named game scores separately from settlement points',asyn
   // First player: birdie3 + eight pars(8*2) = 19 game points.
   // Second player: nine pars(9*2) = 18. Stableford alone transfers no P.
   for(let hole=1;hole<=9;hole++){
-    await page.getByRole('button',{name:hole<9?'다음 홀':'결과 보기',exact:true}).click()
+    await page.getByRole('button',{name:hole<9?'저장하고 다음 홀':'현재 홀 저장·결과 보기',exact:true}).click()
     if(hole<9)await expect(page.getByRole('heading',{name:String(hole+1).padStart(2,'0')+'번 홀',exact:true})).toBeVisible()
   }
   const game=page.getByRole('region',{name:'스테이블포드 경기점수',exact:true})

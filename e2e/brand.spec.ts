@@ -104,7 +104,7 @@ for (const [width,height] of [[320,568],[390,844],[844,390],[1360,830],[1720,123
 
 test('photo setup and active round home use actual saved progress',async({page})=>{
   await page.goto('/')
-  await page.getByRole('button',{name:'사진 가져오기',exact:true}).click()
+  await page.getByRole('button',{name:'사진 교정 시작',exact:true}).click()
   await expect(page).toHaveURL(/#\/photo$/)
   await page.getByRole('button',{name:'새 라운드로 사진 교정'}).click()
   await page.getByLabel('코스 이름').fill('토요일 라운드')
@@ -112,7 +112,7 @@ test('photo setup and active round home use actual saved progress',async({page})
   await expect(page.getByRole('heading',{name:'사진 점수 교정',exact:true,level:1})).toBeVisible()
   await page.getByRole('link',{name:'Notch 홈'}).click()
   await expect(page.getByRole('heading',{name:'토요일 라운드'})).toBeVisible()
-  await expect(page.getByText('0개 홀 완료')).toBeVisible()
+  await expect(page.getByText('0개 홀 입력 완료')).toBeVisible()
   await page.getByRole('button',{name:'1번 홀 이어서 입력'}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
 })

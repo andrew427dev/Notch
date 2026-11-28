@@ -10,7 +10,16 @@ CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브�
 
 공식 문서: https://developers.cloudflare.com/pages/platform/limits/ · https://docs.github.com/en/billing/concepts/product-billing/github-actions · https://firebase.google.com/docs/firestore/quotas · https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md
 
-## 현재 공개 버전 · 2026-11-28 · 기본 E·보안 보강
+## 현재 공개 버전 · 2026-11-28 · UX·복구 보강
+
+최종 앱 소스 `c001274`의 [통과한 CI 빌드](https://github.com/andrew427dev/Notch/actions/runs/46109440096)를 Production과 Preview notch에 동일 Direct Upload했다. 앱0.2.0, 계산 엔진2.1.0, 캐시 `golf-ledger-ca617a15df9f4222`. [릴리스·자산 해시](releases/v014-ux-recovery.json) · [공개 배포 검증 상세](qa/ux-published-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46110324746).
+
+- Production: `e15295b2-f2c5-4c9c-a96c-f772d019d44a`.
+- Preview notch: `3c87f0c5-02a1-4054-ac7e-9930914e58a0`.
+- 동일 원본 ZIP과 각 파일 해시를 대조한다. 두 기존 origin·IndexedDB 스키마1을 유지한다.
+- 열린 타수·사진 교정은 먼저 저장/적용한 뒤 재실행 또는 새로고침한다. 앱이 열린 편집을 강제 재로드하지 않는다.
+
+## 직전 공개 버전 · 2026-11-28 · 기본 E·보안 보강
 
 [main 병합 빌드 6880119](https://github.com/andrew427dev/Notch/actions/runs/46044944210)를 기존 Production과 Preview notch에 동일하게 Direct Upload했다. 두 origin과 기존 IndexedDB 저장 영역을 유지했다. [릴리스·자산 해시](releases/v013-default-par-security.json) · [공개 배포 검증 상세](qa/published-release-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46099283421).
 

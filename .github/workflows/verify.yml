@@ -1,4 +1,4 @@
-name: Verify Golf Ledger
+name: Verify Notch
 on:
   push:
     branches: [main]

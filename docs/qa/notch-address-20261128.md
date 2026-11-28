@@ -6,7 +6,7 @@
 - 새 Cloudflare Pages 프로젝트: `notch`. 생산 주소: **https://notch-ave.pages.dev/**. Preview 별칭을 운영 주소로 사용하던 구조를 해소했다.
 - `notch`로 프로젝트를 만들자 Cloudflare가 `notch-ave.pages.dev`를 배정했다. `notch.pages.dev`의 소유자는 조사하지 않았다. 공식 Direct Upload 문서는 이름이 이미 사용 중이면 임의 접미사를 붙인다고 설명한다.
 - 기존 프로젝트 이름은 `golf-ledger` → `notch-legacy`로 변경했다. Rename 대화상자의 “This will not impact any hostnames or deployments.” 안내와 변경 후 Name 값을 확인했다. 기존 배포·주소를 삭제하거나 새 주소로 강제 리다이렉트하지 않았다.
-- GitHub README, 현황, 배포 절차, 과제 자료의 현재 주소를 갱신했다. 과거 릴리스의 URL과 검증 이력은 당시 증거로 보존한다.
+- GitHub 저장소 About의 Website, README, 현황, 배포 절차, 과제 자료의 현재 주소를 갱신했다. 과거 릴리스의 URL과 검증 이력은 당시 증거로 보존한다.
 
 | 구분 | 주소 | 역할 |
 |---|---|---|
@@ -21,7 +21,10 @@
 - 고정 배포: https://8a510a76.notch-ave.pages.dev/.
 - ZIP: v014 CI에서 검증한 원본 `notch-pages.zip`을 재사용했다. SHA-256 `f61d5b46a5a37087502da952016251efcd584cf3c6f52ad25428bb3b9799f717`, `_headers` 포함 11개 파일 업로드 성공.
 - Cloudflare 배포 성공과 새 주소의 한국어 ‘나의 라운드’ 홈을 실제 Chrome 화면에서 확인했다.
-- 신규 origin 자동 검증: 실행 대기. 완료 후 실행 링크·결과를 이 문서에 추가한다.
+- 신규 origin의 실제 Chrome UI에서 홈, 빈 사진 교정, 빈 결과 장부, 설치·도움말, 백업·복원 화면을 확인했다. 도움말의 버전0.2.0과 현재 저장 hostname `notch-ave.pages.dev`도 일치했다. 가상 라운드나 사용자 실제 기록을 이 브라우저에 추가하지 않았다.
+- 신규 origin 자동 검증은 **미실행/환경 차단**이다. [공개 검증 46120161943](https://github.com/andrew427dev/Notch/actions/runs/46120161943)은 3초 안에 종료됐으며 job `140902702423`의 steps가 비어 있다. GitHub 화면은 최근 결제 실패 또는 spending limit 상향 필요로 job을 시작하지 못했다고 안내했다. 정확히 어느 계정 결제 원인인지는 확인하지 않았다.
+- 같은 커밋의 [전체 CI 46120161904](https://github.com/andrew427dev/Notch/actions/runs/46120161904)도 steps 없이 종료됐다. 새 hostname의 HTTP 자산 해시·응답 헤더·Chromium/WebKit 오프라인·공개44건 회귀를 통과했다고 주장하지 않는다. 비용 한도·결제·저장소 공개 범위를 바꾸지 않았다. 기존 v014의 48/92/88 통과는 동일 산출물에 대한 과거 근거다.
+- 재개할 검증: GitHub 실행 제한 해소 후 최신 main의 `Verify published Pages assets`를 실행한다. 새 주소 한 origin × 두 엔진 ×22 시나리오로 공개44건과 자산·헤더·오프라인을 확인한다. iOS 설치 workflow도 새 주소로 갱신했지만 이번에는 실행하지 않았다.
 - 내부 IndexedDB 이름 `golf-ledger`, 스키마1, 캐시 `golf-ledger-ca617a15df9f4222`는 기존 데이터·산출물 호환을 위해 그대로 둔다. 이는 공개 URL이나 프로젝트 표시 이름이 아니다.
 
 ## 기존 기록을 옮기는 순서

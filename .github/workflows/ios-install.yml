@@ -26,7 +26,7 @@ jobs:
       - name: Install and launch the published site from SpringBoard
         working-directory: e2e/install
         run: |
-          xcrun simctl openurl "$SIMULATOR_ID" https://golf-ledger-498.pages.dev/
+          xcrun simctl openurl "$SIMULATOR_ID" https://notch-ave.pages.dev/
           xcodebuild test -project GolfInstallCheck.xcodeproj -scheme Install -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Install.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Inspect simulator web clips
         if: always()
@@ -37,7 +37,7 @@ jobs:
           clips = []
           for path in root.glob("*/Info.plist"):
               info = plistlib.loads(path.read_bytes())
-              if "golf-ledger-498.pages.dev" in str(info.get("URL", "")):
+              if "notch-ave.pages.dev" in str(info.get("URL", "")):
                   clips.append((info.get("Title"), info.get("URL"), info.get("FullScreen")))
-          print("Installed Golf Ledger web clips:", clips)
+          print("Installed Notch web clips:", clips)
           PYCODE

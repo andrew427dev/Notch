@@ -2,7 +2,7 @@
 
 ## 현재 주소 · Notch 이름 정리
 
-운영 주소는 **https://notch-ave.pages.dev/**, Cloudflare 프로젝트는 **`notch`**다. v014 검증 산출물을 새 production에 그대로 배포했다. 이전 프로젝트는 `notch-legacy`로 이름만 바꾸고 기존 두 주소는 기록 이전용으로 보존했다. [v015 배포 기록](releases/v015-notch-address.json) · [주소 변경·기록 이전·검증](qa/notch-address-20261128.md). 주소별 데이터는 자동 공유되지 않으며 실제 기록의 이전 완료 여부는 사용자가 백업·복원 후 확인해야 한다.
+운영 주소는 **https://notch-ave.pages.dev/**, Cloudflare 프로젝트는 **`notch`**다. v014 검증 산출물을 새 production에 그대로 배포했다. 이전 프로젝트는 `notch-legacy`로 이름만 바꾸고 기존 두 주소는 기록 이전용으로 보존했다. [v015 배포 기록](releases/v015-notch-address.json) · [주소 변경·기록 이전·검증](qa/notch-address-20261128.md). 주소별 데이터는 자동 공유되지 않으며 실제 기록의 이전 완료 여부는 사용자가 백업·복원 후 확인해야 한다. 신규 주소의 실제 Chrome 홈·사진·결과·도움말·백업 화면은 확인했다. 신규 origin 자동 QA는 GitHub 결제/사용 한도 제한으로 job 시작 전에 차단됐으며 미실행이다. 앱 파일은 기존 통과 빌드와 동일하지만 과거 시험을 새 origin 통과로 대체하지 않는다.
 
 ## 앱 구현과 v014 검증 범위
 

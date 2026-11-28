@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaults} from '../src/engine.ts'
-import {resizeCourse,setupErrors,replacementImpact,roundFamilies} from '../src/ux.ts'
+import {resizeCourse,setupErrors,replacementImpact,roundFamilies,roundStatus} from '../src/ux.ts'
 import {loadDraft,saveDraft,validSetup} from '../src/drafts.ts'
 const round=()=>({id:'r',title:'코스',date:'2026-11-28',players:[{id:'a',name:'가',handicap:0},{id:'b',name:'나',handicap:0}],holes:Array.from({length:18},(_,i)=>({par:i===9?5:4,si:i+1})),rules:defaults()})
 test('course reduction retains both halves and reports out-of-range SI instead of rewriting it',()=>{
@@ -27,4 +27,9 @@ test('session draft reload preserves invalid numeric edits, rejects malformed pa
   items.set('notch-setup-draft','{"round":{}}');assert.equal(loadDraft('setup-draft',validSetup),undefined)
   globalThis.sessionStorage.setItem=()=>{throw new DOMException('no','QuotaExceededError')};assert.equal(saveDraft('setup-draft',draft),false)
   delete globalThis.sessionStorage
+})
+
+test('a conceded match is ready for result review without inventing stroke scores',()=>{
+  const r=round();r.holes=r.holes.slice(0,9);r.scores=r.holes.map(()=>[null,null]);r.rules.games=[{id:'m',type:'match',unit:10,pair:[0,1]}];r.concessions={m:{1:0,2:0,3:0,4:0,5:0}}
+  assert.equal(roundStatus(r),'입력 완료 · 확정 전');assert.ok(r.scores.flat().every(v=>v===null))
 })

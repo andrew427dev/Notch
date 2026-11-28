@@ -1,11 +1,12 @@
 import type {Saved,Library,Preset} from './records.ts'
-import type {Rules} from './engine.ts'
+import {calculate,type Rules} from './engine.ts'
 
 export const APP_VERSION='0.2.0 · UX 개선'
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
 export const firstMissing=(r:Saved)=>r.scores.findIndex(row=>row.includes(null))
-export const roundStatus=(r:Saved)=>r.final?'확정':r.previous?'정정 중':firstMissing(r)<0?'입력 완료 · 확정 전':'입력 중'
+export const roundComplete=(r:Saved)=>!!r.final||calculate(r).complete
+export const roundStatus=(r:Saved)=>r.final?'확정':roundComplete(r)?(r.previous?'정정 완료 · 확정 전':'입력 완료 · 확정 전'):r.previous?'정정 중':'입력 중'
 export const completedHoles=(r:Saved)=>r.scores.filter(row=>row.every(v=>v!==null)).length
 
 // Reserve the removed half in the setup draft, never silently reset a retained hole.

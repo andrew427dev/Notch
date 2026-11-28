@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 import type {Saved} from './records'
 import {Btn} from './fields'
-import {roundStatus} from './ux'
+import {roundStatus,roundComplete} from './ux'
 import './home.css'
 
 type Props = {
@@ -16,6 +16,7 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
   const latest=newest.find(round=>round.id!==current?.id)
   const unfinished=current?.scores.findIndex(row=>row.includes(null))??-1
   const complete=current?.scores.filter(row=>row.every(value=>value!==null)).length??0
+  const reviewReady=current?roundComplete(current):false
   const resumeHole=current?(positions[current.id]??Math.max(0,unfinished))+1:1
   const date=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long'}).format(new Date())
   const brandLink=<a className="home-brand" href="#/home" aria-label="Notch 홈">{brand}</a>
@@ -41,7 +42,7 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
               <div className="hole-strip" aria-hidden="true">{current.scores.map((row,i)=><i key={i} className={row.every(n=>n!==null)?'done':i===unfinished?'next':''}/>)}</div>
               <span>{complete}개 홀 입력 완료</span></div>}
           </article>
-          <Btn primary onClick={current?resume:start}>{current?(unfinished<0?'결과 검토·확정':resumeHole+'번 홀 이어서 입력'):'새 라운드'}</Btn>
+          <Btn primary onClick={current?resume:start}>{current?(reviewReady?'결과 검토·확정':resumeHole+'번 홀 이어서 입력'):'새 라운드'}</Btn>
         </section><section className="home-quick" aria-label="빠른 시작"><h2>빠른 시작</h2>
           {current&&<button onClick={start} aria-label="새 라운드">새 라운드<small>환경 · 선수 · 프리셋</small></button>}
           <button onClick={photo} aria-label="사진 교정 시작">사진 교정<small>{photoHint}</small></button>

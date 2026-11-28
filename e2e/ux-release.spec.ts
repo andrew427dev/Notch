@@ -33,6 +33,7 @@ test('setup and rule drafts survive home and reload, preserving both halves and 
   await page.getByRole('button',{name:'라운드 설정 이어서 작성',exact:true}).click();await page.getByRole('button',{name:'룰 편집',exact:true}).click()
   await page.getByRole('button',{name:'이어서 작성',exact:true}).click();await expect(page.getByLabel('타당 기준 P')).toHaveValue('7')
   await page.getByRole('button',{name:'이번 라운드에만 적용',exact:true}).click();await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await expect(page).toHaveURL(/#\/live\//)
   const r=(await library(page)).rounds[0];expect(r.holes[0].par).toBe(3);expect(r.holes[9].par).toBe(5);expect(r.rules.games[0].unit).toBe(7)
 })
 
@@ -98,9 +99,9 @@ test('initial storage refusal offers a safe retry without clearing existing data
 
 test('history keeps search, return focus and correction families, and all-participant statistics explain scope',async({page})=>{
   await create(page,'찾을 라운드');for(let i=0;i<9;i++){await page.getByRole('button',{name:i<8?'저장하고 다음 홀':'현재 홀 저장·결과 보기',exact:true}).click();if(i<8)await expect(page.getByRole('heading',{name:String(i+2).padStart(2,'0')+'번 홀',exact:true})).toBeVisible()}
-  await page.getByRole('button',{name:'결과 확정',exact:true}).click();await page.getByRole('button',{name:'정정 사본 만들기',exact:true}).click()
+  await page.getByRole('button',{name:'결과 확정',exact:true}).click();await page.getByRole('button',{name:'정정 사본 만들기',exact:true}).click();await expect(page).toHaveURL(/#\/live\//)
   await page.goto('/#/history');await page.getByLabel('라운드 검색').fill('찾을');await expect(page.getByText('1개 라운드 묶음',{exact:true})).toBeVisible()
-  const button=page.locator('.record-family>.record-button');await expect(button).toContainText('정정 중');await button.click()
+  const button=page.locator('.record-family>.record-button');await expect(button).toContainText('정정 완료 · 확정 전');await button.click()
   await page.getByRole('button',{name:'이전 화면',exact:true}).click();await expect(page.getByLabel('라운드 검색')).toHaveValue('찾을');await expect(button).toBeFocused()
   await page.getByRole('button',{name:'통계 보기',exact:true}).click();await expect(page.getByText(/전체 참가자 합산 통계/)).toBeVisible();await expect(page.getByText('집계한 라운드 1개',{exact:true})).toBeVisible()
 })
@@ -123,4 +124,10 @@ test('144 OCR cells use bounded hole groups, retain selections and return from o
   page.once('dialog',d=>d.dismiss());await page.getByRole('link',{name:'Notch 홈',exact:true}).click();await expect(page).toHaveURL(/#\/photo\//)
   await page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true}).click();await expect(page).toHaveURL(/#\/live\//)
   const r=(await library(page)).rounds[0];expect(r.scores[0][0]).toBe(4);expect(r.scores.flat().filter((v:any)=>v!==null)).toHaveLength(1)
+})
+
+test('home offers result review for a conceded match without filling unplayed scores',async({page})=>{
+  await page.goto('/#/presets');await page.getByRole('button',{name:'매치플레이',exact:true}).click();await page.getByLabel('코스 이름').fill('조기 종료 매치');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  for(let h=1;h<=5;h++){await page.getByLabel('매치플레이 홀 컨시드',{exact:true}).selectOption('0');await expect.poll(async()=>Object.values((await library(page)).rounds[0].concessions)[0]).toHaveProperty(String(h),0);if(h<5)await page.getByRole('button',{name:(h+1)+'번 홀',exact:true}).click()}
+  await home(page);await page.getByRole('button',{name:'결과 검토·확정',exact:true}).click();await expect(page).toHaveURL(/#\/result\//);await expect(page.getByRole('button',{name:'결과 확정',exact:true})).toBeEnabled();expect((await library(page)).rounds[0].scores.flat().every((v:any)=>v===null)).toBe(true)
 })

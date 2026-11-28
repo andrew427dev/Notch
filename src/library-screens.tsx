@@ -18,14 +18,14 @@ export function History({rounds,openRound,start,backup,stats}:{rounds:Saved[],op
   useEffect(()=>{saveDraft('history-filter',{query,status,date})},[query,status,date])
   const matches=(r:Saved)=>(!query||r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))&&(!date||r.date===date)&&(status==='all'||(status==='final'?!!r.final:!r.final))
   const families=roundFamilies(rounds).filter(group=>group.some(matches))
-  const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={()=>openRound(r)}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
+  const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
   return <div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>
     <Field label="라운드 검색"><input type="search" value={query} placeholder="코스 이름" onChange={e=>setQuery(e.target.value)}/></Field>
     <div className="pair"><Field label="기록 상태"><select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">전체</option><option value="active">입력·정정 중</option><option value="final">확정</option></select></Field><Field label="라운드 날짜 필터"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field></div>
     {(query||date||status!=='all')&&<Btn onClick={()=>{setQuery('');setDate('');setStatus('all')}}>필터 초기화</Btn>}
     <p role="status">{families.length}개 라운드 묶음</p>
     {families.map(group=>{const visible=group.filter(matches),head=visible[0],lastFinal=group.find(r=>r.final);return <article className="record-family" key={group.at(-1)!.id}>
-      {button(head)}{lastFinal&&lastFinal.id!==head.id&&<button className="text-button" onClick={()=>openRound(lastFinal)}>최신 확정본 보기</button>}
+      {button(head)}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>최신 확정본 보기</button>}
       {group.length>1&&<details><summary>원본·정정 이력 {group.length}개</summary><p>한 라운드의 사본입니다. 통계는 보관 순서상 마지막 확정본 1개만 사용합니다.</p>{group.filter(r=>r.id!==head.id).map(button)}</details>}
     </article>})}
     {!rounds.length?<Btn primary onClick={start}>첫 라운드 만들기</Btn>:!families.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}

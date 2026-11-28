@@ -2,13 +2,13 @@ name: Verify published Pages assets
 on:
   workflow_dispatch:
   push:
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**']
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: macos-15
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +33,14 @@ jobs:
               const page=await ctx.newPage()
               const home=await page.goto(origin)
               if(home?.status()!==200)throw Error('Home HTTP '+home?.status())
+              if(release.cacheVersion){
+                const headers=home.headers()
+                for(const [key,value] of Object.entries(release.securityHeaders)){
+                  if(headers[key]!==value)throw Error('Security header differs: '+key)
+                }
+                const sw=await ctx.request.get(origin+'/sw.js',{headers:{'Cache-Control':'no-cache'}})
+                if(!sw.ok() || !(await sw.text()).includes('cacheName='+JSON.stringify(release.cacheVersion)))throw Error('Unexpected service worker version')
+              }
               await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
               await page.setViewportSize({width:1360,height:830})
               await page.getByRole('complementary').getByRole('button',{name:'사진 교정',exact:true}).click()
@@ -70,6 +78,10 @@ jobs:
                 await app.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
                 await app.reload({waitUntil:'domcontentloaded'})
                 await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
+                if(release.cacheVersion){
+                  const cacheNames=await app.evaluate(()=>caches.keys())
+                  if(!cacheNames.includes(release.cacheVersion))throw Error('Expected offline cache not active')
+                }
                 if(gate)gate.disconnect()
                 else await live.setOffline(true)
                 const disconnected=await app.evaluate(async()=>{
@@ -88,8 +100,15 @@ jobs:
             } finally {await offlineBrowser.close();await gate?.close()}
           }
           JS
+      - name: Verify published input, photo review, calculation and record preservation
+        run: npx --no-install playwright test --config=playwright.published.config.ts
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: production-home
-          path: production-home.png
+          name: published-qa-evidence
+          path: |
+            production-home.png
+            published-playwright-report/
+            test-results/
+
           retention-days: 3

@@ -1,0 +1,33 @@
+{
+  "release": "v013-default-par-security",
+  "date": "2026-11-28",
+  "source": "6880119433794c92e96a6b2c2d96532bfb487438",
+  "implementation": "e0c63ec88fe5fd351c758b568ed2eaba20b309db",
+  "deployment": "https://golf-ledger-498.pages.dev/",
+  "appUrl": "https://notch.golf-ledger-498.pages.dev/",
+  "productionDeploymentId": "84f67a46-27a1-4bc3-bb0f-1b52679e18da",
+  "previewDeploymentId": "f599fd85-af5d-4110-ac6f-d21abc6a382a",
+  "cacheVersion": "golf-ledger-2f5ea950a2c9b4c5",
+  "buildWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/46044944210",
+  "artifactId": 15221194679,
+  "artifactSha256": "dc33e726497c85e02a55213910cd7daae729abb83400b1a9ff2fd9939d0add4a",
+  "uploadZipSha256": "4a000df1119327c828fcd1b84b30ceb8c93acd2e9601fc9ad79ecd01dfabe7e0",
+  "securityHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY"
+  },
+  "assets": {
+    "index.html": "496a0e08f29a631bb39e1cff2ca5a707608edc58c70b39f202dc69d57e75d3a5",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "assets/index-xOeWScNE.css": "3e24f19254b817cbbbc25a67e895de4248d730ce545184b7bda3b4d63ea82bc0",
+    "assets/ocr.worker-D8cutAmZ.js": "9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a",
+    "assets/index-C0XgiXkq.js": "9e2b2a845708b0f701f94d164c67eb1b1b2733ffb9cab6efc8f74cb7a85e7b38",
+    "sw.js": "a8ccbdc9c554caf5225dbfe6ef164181a2c173b743f23f276bd6f13c7a99909b",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79"
+  }
+}

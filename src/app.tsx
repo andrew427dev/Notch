@@ -12,7 +12,8 @@ import {CourseTable,Standings} from './score-panels'
 import {Setup,CourseEditor} from './setup'
 import {History,Backup,Presets,Stats,Help} from './library-screens'
 import {Photo} from './photo'
-import {roundStatus,firstMissing,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
+import {RecoveryBoundary} from './recovery'
+import {roundStatus,firstMissing,currentHole,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
 import {loadDraft,saveDraft,validSetup,validRule,type SetupDraft,type RuleDraft} from './drafts'
 import './style.css'
 import './screens.css'
@@ -50,7 +51,7 @@ function App(){
   const guardRef=useRef<()=>Promise<boolean>>(async()=>true),navRef=useRef<(s:Screen,id?:string)=>void>(()=>{})
   const [page,roundId]=route.replace(/^#\/?/,'').split('/'),screen:Screen=Object.hasOwn(titles,page)?page as Screen:'home'
   const round=db.rounds.find(r=>r.id===roundId),current=[...db.rounds].reverse().find(r=>!r.final)
-  const h=round?Math.max(0,Math.min(positions[round.id]??Math.max(0,firstMissing(round)),round.holes.length-1)):0
+  const h=round?currentHole(round,positions):0
   const report=round&&(round.final??calculate(round))
   const ranking=report?report.totals.map((points,seat)=>({seat,points})).sort((a,b)=>b.points-a.points):[]
   const leaders=ranking.filter(p=>p.points===ranking[0]?.points)
@@ -205,7 +206,7 @@ function App(){
   if(screen==='result'&&round&&report){hero=<Hero label={round.title+' · '+roundStatus(round)} title={report.through===0&&!report.entries.length&&!round.final?'점수 입력 대기':round.rules.games.every(g=>g.type==='stableford')&&!report.entries.length?'스테이블포드 경기점수':leaders.map(v=>round.players[v.seat].name).join(' · ')+' '+signed(leaders[0].points)+' P'} detail={`${report.through}/${round.holes.length}홀 타수 반영 · ${nameRules(round.rules)}`}/>;body=<><Standings key={round.id} round={round} totals={report.totals} entries={report.entries} stable={report.stable}/>
     {round.rules.games.filter(g=>g.type==='match').map(g=>{const m=matchProgress(round,g);return <Row key={g.id} label={'매치 · '+round.players[g.pair![0]].name+' 기준'} value={signed(m.lead)+'홀 · '+(m.closed?'종료':'진행')}/>})}
     {!round.final&&<section className="result-actions"><Btn primary onClick={()=>go('live',round.id)}>스코어카드 계속</Btn>{!report.complete&&<><p>아직 확정할 수 없습니다. 남은 타수와 게임 종료 조건을 확인하세요.</p><Btn onClick={()=>{moveHole(Math.max(0,firstMissing(round)));void go('live',round.id)}}>{round.scores.filter(row=>row.includes(null)).length}개 미입력 홀 확인</Btn></>}<Btn disabled={!report.complete} onClick={()=>commit(d=>finalize(d.rounds.find(x=>x.id===round.id)!),'결과를 확정했습니다.')}>결과 확정</Btn>{parUndoButton}</section>}
-    <details><summary>홀별 계산 근거</summary>{!report.entries.length&&!report.audit.length&&<p>점수가 모두 입력된 첫 홀부터 정산합니다.</p>}{round.holes.map((_,i)=>{const a=report.audit[i],rows=report.entries.filter(e=>e.hole===i+1);if(!a&&!rows.length)return null;return <details key={i}><summary>{i+1}번 홀 · {rows.length}건</summary>{a&&<><p>총타 {round.scores[i].join(' / ')} · 보정 {a.net.join(' / ')} · {a.factor}배</p>{a.triggers.map(k=><p key={k}>적용 조건 {triggerNames[round.rules.factors.find(f=>f.id===k)?.trigger??'']??'배판 조건'}</p>)}{a.notes.map(n=><p key={n}>{readableReason(n,round.rules)}</p>)}{!!a.discarded.length&&<p>마지막 홀 다음 배판 종료</p>}</>}{rows.map((e,k)=><Row key={k} label={round.players[e.from].name+' → '+round.players[e.to].name+' · '+readableReason(e.reason,round.rules)} value={e.points+' P'}/>)}</details>})}</details>
+    <details><summary>홀별 계산 근거</summary>{!report.entries.length&&!report.audit.length&&<p>점수가 모두 입력된 첫 홀부터 정산합니다.</p>}{round.holes.map((_,i)=>{const a=report.audit[i],rows=report.entries.filter(e=>e.hole===i+1);if(!a&&!rows.length)return null;return <details key={i}><summary>{i+1}번 홀 · {rows.length}건</summary>{a&&<><p>총타 {round.scores[i].join(' / ')} · 보정 {a.net.join(' / ')} · {a.factor}배</p>{a.triggers.map(k=><p key={k}>적용 조건 {triggerNames[round.rules.factors.find(f=>f.id===k)?.trigger??'']??'배판 조건'}</p>)}{a.notes.map(n=><p key={n}>{readableReason(n,round.rules,'note')}</p>)}{!!a.discarded.length&&<p>마지막 홀 다음 배판 종료</p>}</>}{rows.map((e,k)=><Row key={k} label={round.players[e.from].name+' → '+round.players[e.to].name+' · '+readableReason(e.reason,round.rules)} value={e.points+' P'}/>)}</details>})}</details>
     {round.final&&<Btn onClick={async()=>{const r=correction(round);if(await commit(d=>d.rounds.push(r)))openRound(r,true)}}>정정 사본 만들기</Btn>}<Row label="장부 순합" value={report.totals.reduce((a,b)=>a+b,0)+' P'}/></>}
   if(screen==='history'){hero=<Hero label="보관된 라운드" title={`${db.rounds.length}개 기록`} detail="원본과 정정 이력을 함께 확인하세요."/>;body=<History rounds={db.rounds} openRound={openRound} start={()=>start()} backup={()=>go('backup')} stats={()=>go('stats')}/>}
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="라운드·프리셋·확정 장부를 안전하게 보관하세요."/>;body=<Backup db={db} commit={commit} error={error}/>}
@@ -226,4 +227,4 @@ function App(){
     {loadError&&!ready?<section className="form-panel"><h2>기록을 열지 못했습니다</h2><p>브라우저의 사이트 저장 허용 여부를 확인하세요. 기존 데이터는 삭제하지 마세요.</p><Btn primary onClick={load}>다시 시도</Btn></section>:<div className={side?'screen-split':'screen-content'}>{side}<div className="screen-work">{hero}{ready?body:<p role="status">기록을 여는 중…</p>}</div></div>}
     <output aria-live="polite">{note}</output>{showTabs&&<nav className="screen-nav" aria-label="주요 메뉴"><button onClick={()=>go('home')}><i className="icon-home"/>라운드</button><button aria-current={active==='presets'?'page':undefined} onClick={()=>go('presets')}><i className="icon-presets"/>프리셋</button><button aria-current={active==='history'?'page':undefined} onClick={()=>go('history')}><i className="icon-history"/>라운드 기록</button></nav>}</main>{dialog}</div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<RecoveryBoundary><App/></RecoveryBoundary>)

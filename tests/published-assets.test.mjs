@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {verifyPublishedAssets} from '../scripts/verify-published-assets.mjs'
 
-const body={'index.html':'<!doctype html><title>Notch</title>','sw.js':'const cacheName="golf-ledger-test";','assets/app.js':'console.log("Notch")'}
+const body={'index.html':'<!doctype html><title>Notch</title><script type="module" src="/assets/app.js"></script>','sw.js':'const cacheName="golf-ledger-test", files=["/","/assets/app.js"];','assets/app.js':'console.log("Notch")'}
 const headers={'content-security-policy':"default-src 'self'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'}
-const release={source:'fixture',version:'0.2.0',appUrl:'https://notch.example/',deployment:'https://notch.example/',cacheVersion:'golf-ledger-test',securityHeaders:headers,assets:Object.fromEntries(Object.entries(body).map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]))}
+const release={source:'a'.repeat(40),version:'0.2.0',appUrl:'https://notch.example/',deployment:'https://notch.example/',cacheVersion:'golf-ledger-test',securityHeaders:headers,assets:Object.fromEntries(Object.entries(body).map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]))}
 function fixture(change=()=>({})){
  const calls=[]
  return {calls,fetcher:async(url,options)=>{
@@ -35,4 +35,17 @@ test('empty, redirected-address and nonpublic manifests fail before making a req
  let called=false;const fetcher=async()=>{called=true;throw Error('must not fetch')}
  for(const invalid of [{...release,assets:{}},{...release,appUrl:'http://notch.example/'},{...release,securityHeaders:{}},{...release,assets:{...release.assets,'../secret':'a'.repeat(64)}},{...release,assets:{...release.assets,_headers:'b'.repeat(64)}}])await assert.rejects(verifyPublishedAssets(invalid,{fetcher}))
  assert.equal(called,false)
+})
+test('MIME parameters or lookalike media types cannot masquerade as executable JavaScript',async()=>{
+ for(const mime of ['application/not-javascript','text/plain; note=javascript','application/javascript-extra']){
+  await assert.rejects(verifyPublishedAssets(release,fixture(p=>p.endsWith('.js')?{headers:{'content-type':mime}}:{})),/Unexpected MIME/)
+ }
+ for(const mime of ['text/javascript; charset=utf-8','Application/JavaScript; charset=UTF-8'])await verifyPublishedAssets(release,fixture(p=>p.endsWith('.js')?{headers:{'content-type':mime}}:{}))
+})
+test('a release cannot omit a file referenced by its HTML or service worker',async()=>{
+ const incomplete=structuredClone(release);delete incomplete.assets['assets/app.js']
+ await assert.rejects(verifyPublishedAssets(incomplete,fixture()),/Unlisted asset/)
+ const changed={...body,'index.html':body['index.html']+'<link rel="stylesheet" href="/assets/missing.css">'}
+ const bad={...release,assets:{...release.assets,'index.html':createHash('sha256').update(changed['index.html']).digest('hex')}}
+ await assert.rejects(verifyPublishedAssets(bad,fixture(p=>p==='index.html'?{body:changed[p]}:{})),/Unlisted asset.*missing.css/)
 })

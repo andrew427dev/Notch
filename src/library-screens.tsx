@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {defaults,type Rules,type GameType} from './engine'
-import {type Library,type Saved,type Preset,mergeBackup,parseBackup,exportBackup,presetFile,savePreset} from './records'
+import {type Library,type Saved,type Preset,mergeBackup,exportBackup,presetFile,savePreset} from './records'
 import {download,readRestorePoint,type RestorePoint} from './storage'
 import {Btn,Field,Row,games} from './fields'
 import {RuleGuide,explanations} from './round-tools'
@@ -8,6 +8,7 @@ import {template} from './builder'
 import {APP_VERSION,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
 import {finalRoundsForStats} from './statistics'
 import {loadDraft,saveDraft} from './drafts'
+import {readBackupSelection} from './import-files'
 
 export type Commit=(change:(d:Library)=>void,message?:string,checkpoint?:boolean)=>Promise<boolean>
 export function LocalStorageNote(){return <p className="storage-note">현재 브라우저의 <b>{location.hostname}</b>에 저장합니다. 다른 기기·브라우저·주소와 자동 동기화되지 않습니다. 기록을 옮기거나 보관하려면 백업 파일을 사용하세요.</p>}
@@ -34,24 +35,34 @@ export function History({rounds,openRound,start,backup,stats}:{rounds:Saved[],op
 
 export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:string)=>void}){
   const input=useRef<HTMLInputElement>(null)
+  const generation=useRef(0),mounted=useRef(true)
+  const [reading,setReading]=useState(''),[sourceName,setSourceName]=useState('')
   const [restore,setRestore]=useState<Library>(),[mode,setMode]=useState<'merge'|'replace'>('merge'),[point,setPoint]=useState<RestorePoint>(),[busy,setBusy]=useState(false),[fromPoint,setFromPoint]=useState(false)
-  const refreshPoint=()=>readRestorePoint().then(setPoint).catch(e=>error(friendlyError(e)))
-  useEffect(()=>{void refreshPoint()},[])
-  async function importFile(file:File){error('');setRestore(undefined);setFromPoint(false);try{if(file.size>20000000)throw Error('20MB 이하 백업 파일을 선택하세요.');const v=parseBackup(await file.text());mergeBackup(db,v);setRestore(v);setMode('merge')}catch(e){error(friendlyError(e))}}
-  const merged=restore?mergeBackup(db,restore):undefined,impact=restore?replacementImpact(db,restore):undefined
+  const refreshPoint=()=>readRestorePoint().then(value=>{if(mounted.current)setPoint(value)}).catch(e=>{if(mounted.current)error(friendlyError(e))})
+  useEffect(()=>{mounted.current=true;void refreshPoint();return()=>{mounted.current=false;generation.current++}},[])
+  function cancelRead(){generation.current++;setReading('');setRestore(undefined);setSourceName('')}
+  async function importFile(file:File){
+    const selected=++generation.current,current=()=>mounted.current&&generation.current===selected
+    error('');setRestore(undefined);setFromPoint(false);setSourceName('');setReading(file.name)
+    try{const v=await readBackupSelection(file,db,current);if(current()){setRestore(v);setSourceName(file.name);setMode('merge')}}
+    catch(e){if(current()&&(e as Error).name!=='AbortError')error(friendlyError(e))}
+    finally{if(current())setReading('')}
+  }
+  const merged=useMemo(()=>restore?mergeBackup(db,restore):undefined,[db,restore]),impact=useMemo(()=>restore?replacementImpact(db,restore):undefined,[db,restore])
   const exportCurrent=()=>download('Notch-'+new Date().toISOString().slice(0,10)+'.json',exportBackup(db))
   async function apply(){if(!restore||busy)return;setBusy(true);try{if(await commit(d=>Object.assign(d,mode==='merge'?mergeBackup(d,restore).data:restore),'복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',true)){setRestore(undefined);await refreshPoint()}}finally{setBusy(false)}}
   return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary onClick={exportCurrent}>백업 내려받기</Btn>
-    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn onClick={()=>{setRestore(point.data);setMode('replace');setFromPoint(true)}}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
+    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={()=>{cancelRead();setRestore(point.data);setMode('replace');setFromPoint(true);setSourceName('복원 전 보관본')}}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
   </section><section className="form-panel"><h2>백업 복원</h2><input hidden ref={input} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])void importFile(e.target.files[0]);e.target.value=''}}/><Btn disabled={busy} onClick={()=>input.current?.click()}>백업 파일 열기</Btn>
-    {restore&&<fieldset disabled={busy} className="restore-preview"><legend>{fromPoint?'복원 전 기록 복구':'복원 미리보기'}</legend><Field label="복원 방식"><select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field>
+    {reading&&<div role="status"><p>{reading} 읽는 중…</p><Btn onClick={cancelRead}>파일 선택 취소</Btn></div>}
+    {restore&&<fieldset disabled={busy} className="restore-preview"><legend>{fromPoint?'복원 전 기록 복구':'복원 미리보기'}</legend><p>선택한 자료: {sourceName}</p><Field label="복원 방식"><select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field>
       <Row label="현재 보관함" value={`${db.rounds.length} 라운드 · ${db.presets.length} 프리셋`}/><Row label="파일 내용" value={`${restore.rounds.length} 라운드 · ${restore.presets.length} 프리셋`}/>
       {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다.</p></>:<>
         <p className="error">현재 기록 전체를 파일 내용으로 교체합니다. 복원 전에 현재 기록의 보관본을 자동 저장합니다.</p>
         <Row label="빠지는 라운드" value={impact!.removedRounds.length}/><Row label="내용이 바뀌는 라운드" value={impact!.changedRounds.length}/><Row label="빠지는 프리셋" value={impact!.removedPresets.length}/><Row label="내용이 바뀌는 프리셋" value={impact!.changedPresets.length}/>
         <details><summary>영향받는 항목 보기</summary>{[...impact!.removedRounds,...impact!.changedRounds].map(r=><p key={r.id}>{r.title} · {r.date}</p>)}{[...impact!.removedPresets,...impact!.changedPresets].map(p=><p key={p.id}>프리셋 · {p.name}</p>)}</details><Btn onClick={exportCurrent}>현재 기록 먼저 내려받기</Btn>
       </>}
-      <Btn onClick={()=>setRestore(undefined)}>취소</Btn><Btn primary onClick={apply}>{busy?'복원 중…':mode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn>
+      <Btn onClick={cancelRead}>취소</Btn><Btn primary onClick={apply}>{busy?'복원 중…':mode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn>
     </fieldset>}
   </section></div></>
 }

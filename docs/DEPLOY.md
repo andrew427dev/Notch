@@ -1,14 +1,39 @@
-# 무료 운영과 배포
+# Notch 무료 배포·검증 절차
 
-목표 호스팅은 Cloudflare Pages Free의 pages.dev. React 정적 산출물 dist, 빌드 npm ci && npm run build. main의 CI에서 검증한 빌드를 Pages Direct Upload로 발행한다. 첫 배포 전에 정적 자산별 25 MiB, 총 20,000개, 월 500회 빌드, 동시 빌드 1개, 20분 제한을 확인한다. 언어팩과 WASM은 배포 크기 검사를 통과해야 한다. 기본 경로에 Functions, Workers Paid, R2 또는 결제 서비스가 필요하지 않다.
+## 현재 운영과 비용
 
-CI는 엔진 정답 → 저장소/백업 통합 → 프로덕션 빌드 → 브라우저 E2E → 크기 검사 순. private 저장소는 요금제별 Actions 무료량과 초과 차단을 확인한 뒤 호스팅 러너를 켠다. 비용 차단이 확인되지 않으면 동일 CI를 자체 러너에 지정한다. 프리뷰 브랜치 빌드 범위를 제한한다. 조직 공통 결제 설정을 자동 수정하지 않는다.
+Cloudflare Pages 정적 Direct Upload, 프로젝트 notch, https://notch-ave.pages.dev/ . 운영 앱0.2.0 / 엔진2.1.0이며 이번 앱0.2.1은 미배포 후보다. notch-legacy는 기존 기록 내보내기용으로 보존한다.
 
-배포 후 배포 ID와 URL 기록. 새 세션으로 HTTPS 200·아이콘·manifest·worker와 같은 출처 OCR 자산 확인. 실제 iOS/Android에서 설치/다시 열기, 오프라인 저장/복원, 업데이트 후 과거 스냅샷 확인. 문제가 있으면 직전 배포로 롤백하고 이전 스키마가 열 수 있는지 검증. 로컬 DB는 사이트 origin에 귀속되므로 주소 변경 전 백업이 필요하다.
+새 유료 API, 결제 연결·한도 상향·저장소 공개 전환·한도 우회용 자체 러너는 추가하지 않는다. Actions 제한 중에도 로컬 시험/문서/검토를 수행하되 실행하지 않은 검증은 보류한다. 무료 할당량은 실제 계정과 공식 정책을 배포 직전에 확인한다. 이 문서는 계정의 남은 무료량을 보증하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/) · [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
-선택 동기화는 Firebase Spark를 사용해 결제 계정 연결 없이 활성화한다. Firestore 무료 DB 1개, 일 읽기 50,000·쓰기 20,000·삭제 20,000 범위. 초과 시 로컬 대기열로 전환. 실제 프로젝트의 플랜과 권한을 확인한 뒤 활성화한다.
+현재 앱에는 서버 Functions·유료 AI·OCR 언어팩/WASM 다운로드·Firebase 동기화 의존성이 없다. 자체 숫자 OCR 워커를 정적 자산에 포함한다.
 
-공식 문서: https://developers.cloudflare.com/pages/platform/limits/ · https://docs.github.com/en/billing/concepts/product-billing/github-actions · https://firebase.google.com/docs/firestore/quotas · https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md
+## 빌드·검증·포장
+
+1. 리뷰할 소스를 고정하고 `npm ci --no-audit --no-fund`, `npm test`, `node scripts/check-config.mjs`를 실행한다. `node scripts/audit-dependencies.mjs`는 high/critical이면 실패, 조회 오류·시간 초과면 미검증으로 실패한다. 실패를 무시해 포장 단계로 진행하지 않는다.
+2. `npm run build`로 타입 검사·번들·캐시를 생성한다. 소스 SHA/파일 지문/dirty 상태와 실제 dist 해시를 `.notch-build.json`에 기록한다. 로컬 의존성 디렉터리가 읽기 전용인 경우 `npm run build -- --configLoader native`로 Vite 임시 파일 생성 없이 동일 과정을 실행할 수 있다.
+3. Playwright Chromium/WebKit을 설치한 허용 환경에서 `npm run e2e`를 실행한다. 시나리오 수집 `--list`는 실행 증거가 아니다. 실제 브라우저를 띄우지 못하면 미검증이다.
+4. 통과한 **같은 빌드**에 `node scripts/package-release.mjs <새 출력 디렉터리>`를 실행한다. 빌드 후 소스/HEAD/상태/dist가 달라졌거나 빌드 근거가 없으면 실패한다. `_headers` 포함 파일당 25MiB·총20,000개는 프로젝트 포장 방어선이며 서비스 잔여량 확인을 대신하지 않는다.
+5. 결과는 `notch-pages.zip`과 외부 `build-manifest.json`이다. manifest에는 빌드 소스·입력 지문·Node/npm/OS·lock 해시·ZIP 해시·공개 자산/설정 파일 해시·캐시 버전이 있다. 포장 자체는 시험 통과를 의미하지 않으므로 validation은 pending으로 시작한다. 미커밋 빌드는 working-tree라고 명시하며 production 발행에는 committed 소스의 재빌드·검증을 사용한다.
+
+CI도 이 순서로 실행한다. advisory 단계의 continue-on-error는 다른 시험의 실행을 위한 것이며, 마지막 gate가 미완료/고위험 검사 시 포장을 차단한다. 일반·공개 runner는 Ubuntu24.04, 수동 macOS 비교 옵션, iOS Simulator만 macOS다. Linux 실제 실행은 아직 미검증이다. 경량 check-config는 workflow YAML/shell/JS·선택 릴리스 스키마·테스트 수집을 검사하며 Swift 컴파일/앱 동작을 대신하지 않는다.
+
+## 발행과 검증
+
+1. 통과 소스와 빌드 manifest를 대조한다. GitHub artifact 바깥 ZIP을 먼저 풀어 **안쪽 notch-pages.zip**을 확인한다. Cloudflare notch Production에 업로드하는 것은 앱 파일만 든 이 ZIP이다. 재빌드한 다른 ZIP으로 바꾸지 않는다.
+2. 실제 배포 ID·고정 appUrl·deployment URL·소스·앱/엔진 버전·ZIP 해시·자산·보안 헤더·검증 실행 링크를 새 `docs/releases/vNNN-name.json`에 기록한다. 후보 manifest를 배포 릴리스로 복사해 완료 표시하지 않는다. `_headers`는 업로드에 포함하되 HTTP 자산 목록에서 제외한다.
+3. 릴리스 선택은 모든 단계가 `scripts/release.mjs`를 공유한다. 숫자 최대 v번호를 선택하고 동률은 거부한다. 명시 선택은 `NOTCH_RELEASE_MANIFEST=docs/releases/vNNN-name.json`. 선택된 파일 하나를 HTTP·브라우저·오프라인·기능 검사에 공통 전달한다.
+4. `node scripts/verify-published-assets.mjs published-http.json`으로 HTTPS 상태·정확한 MIME·SHA-256·보안 헤더·캐시 버전·HTML/SW/manifest/CSS 참조 누락을 확인한다. 이 검사는 UI·오프라인·설치 검증을 대신하지 않는다.
+5. `npx --no-install playwright test --config=playwright.published.config.ts`와 공개 workflow의 별도 오프라인 검사를 실행한다. 새 origin 결과는 이전 주소와 분리한다. iOS/Android 설치는 실물 기록도 별도로 남긴다.
+6. 이전 배포로 롤백할 수 있도록 운영 ZIP·manifest·검증 요약·릴리스 JSON을 함께 보존한다. 무료 보관량과 권한 확인 후 검증된 ZIP을 private GitHub Release 자산 등 장기 보관 위치에 올리고 다시 내려받아 해시를 확인한다. **현재 이 장기 보존 작업은 미수행**이며 Actions ZIP의 2일 보존만으로 장기 롤백을 보장하지 않는다.
+
+## 데이터·업데이트
+
+origin 변경은 자동 데이터 이동이 아니다. 실제 사용자 기록은 기존 주소에서 미저장 점수와 사진 교정을 먼저 저장한 뒤 JSON 백업→새 주소 복원을 수행한다. 사진 원본과 초안은 백업에 없다. 기존 사이트 데이터·열린 입력·설치본을 테스트용으로 지우거나 강제 새로고침하지 않는다. 모든 QA는 별도 프로필·합성 데이터로 수행한다. 기존 golf-ledger IndexedDB 이름·schema 1과 과거 엔진을 유지한다.
+
+## 검증된 배포 이력
+
+아래는 각 배포 당시 증거이며 현재 후보의 시험 결과와 구분한다.
 
 ## 현재 주소 · 2026-11-28 · Notch 이름 정리
 
@@ -43,32 +68,5 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 
 이전 버건디 배포는 [v005-birdie](releases/v005-birdie.json)에 기록했다. 기존 주소(https://golf-ledger-498.pages.dev/)를 사용하던 기기는 해당 주소에 기록을 보관한다. 새 고정 주소(https://notch.golf-ledger-498.pages.dev/)는 별도 보관함을 사용한다. 기록을 옮길 때는 기존 주소에서 백업한 JSON을 새 주소에서 복원한다. 기존 사이트 데이터를 삭제하면 로컬 기록을 잃을 수 있다.
 
-### 새 버전 발행
 
-1. CI에서 검증한 빌드 ZIP을 Cloudflare Pages 프로젝트 `notch`의 Production에 업로드한다. 사용자 주소는 `https://notch-ave.pages.dev/`이며 Preview 별칭이 아니다. `notch-legacy`는 이전 주소에서 기록을 내보내기 위한 보존용으로 유지한다.
-2. 새 릴리스 JSON에 Production 주소 `deployment`, 사용자용 고정 주소 `appUrl`, 파일별 해시 `assets`를 기록한다.
-3. 운영 검증 워크플로가 릴리스의 고유 origin마다 홈과 모든 파일 해시·MIME·보안 헤더를 검사한다. 서비스 워커 활성화 후 Chromium/WebKit 오프라인 재접속과 공개 기능 회귀를 확인한다. 현재 두 URL 필드는 같은 production 주소이므로 한 origin을 검사한다.
-
-## 배포 기록 · 2026-11-22
-프로덕션은 https://golf-ledger-498.pages.dev/ 이다. Workers Free 계정의 Pages Direct Upload 프로젝트 `golf-ledger`에 dist 루트의 파일 8개를 올렸다. 프로젝트는 Git 자동 배포 방식과 별개다. 재배포 시 CI 성공 커밋에서 `npm ci && npm run build`를 실행하고 dist 내부를 압축해 해당 프로젝트의 새 production deployment로 올린다. 사이트 루트에서 manifest와 sw.js가 열려야 한다.
-
-GitHub Actions 계정 예산은 $0, 초과 사용 차단 상태를 확인했다. CI 실행 https://github.com/andrew427dev/Notch/actions/runs/45000646443 에서 Node 19개, 모바일 브라우저 8개와 타입 검사·빌드 통과. 대상 커밋 5094f32b13401126af8bb1af87c64c871a68fab4. 직접 배포한 파일과 로컬 빌드의 바이트 일치 확인. 배포 후 Chrome에서 한국어 홈이 열렸다.
-
-iOS Simulator 설치 시험은 Safari 공유 시트 → 홈 화면 추가 → SpringBoard 아이콘 → 독립 앱 실행을 검사한다. 실제 기기에서 오프라인 앱을 검수할 때는 처음 홈 화면 아이콘으로 앱을 온라인에서 열어 홈이 열리고 오프라인 자산 저장이 완료된 뒤 비행기 모드로 전환한다.
-
-## 2차 프로덕션 · 2026-11-22
-기존 Pages 프로젝트와 origin에 Direct Upload했다. 검증된 앱 소스 9c9dc81e64fbf925b7a8ef55d2e14424f230b4fc. 테스트 통과 빌드와 업로드 빌드의 자산 집합 지문은 golf-ledger-2fc1b44ee7c29c71이다. 이 시점에 d603d446에서 32fdbe2a로 전환했다. 전환으로 사용자의 로컬 보관함 origin은 유지된다.
-
-- 운영 https://golf-ledger-498.pages.dev/ · 고정 배포 https://32fdbe2a.golf-ledger-498.pages.dev/
-- 코드 CI https://github.com/andrew427dev/Notch/actions/runs/45006383525 · 타입 검사·빌드·27개 Node 시험, 모바일 Chromium/WebKit 20개 E2E 통과.
-- 운영 검증 https://github.com/andrew427dev/Notch/actions/runs/45006619377 · 새 WebKit 컨텍스트에서 서비스 워커를 차단해 원본 응답을 읽었다. 운영 홈 응답과 index·manifest·서비스 워커·JS·CSS·OCR 워커·아이콘 2개의 MIME·SHA-256 일치. 운영 홈 캡처는 같은 실행의 production-home 아티팩트다.
-- 운영 PWA의 사진 교정 화면에서 사용자 제공 카드의 비식별 점수표를 선택했다. 실제 브라우저 워커가 파 18셀과 총타 18셀을 맞혔다. 전반 +7, 후반 +1, 합계 80타. 저신뢰 17·18번 홀은 ‘확인 필요’, 선택 전 0셀 적용 비활성. 수동 입력·실시간 계산·OCR은 로컬에서 동작한다.
-- 앱 코드 커밋 이후 main 변경은 테스트·검증 워크플로·설명 문서·배포 해시 목록이다. 재배포는 새 자산 지문과 운영본을 다시 대조한다.
-
-iOS Simulator 설치 재검증 성공. Safari의 공유 동작을 앱과 시스템 양쪽에서 찾고, 홈 화면 전환 후 실제로 누를 수 있는 아이콘을 선택하도록 UI 시험을 수정했다. 운영 사이트에서 ‘홈 화면에 추가’와 확인 → SpringBoard 아이콘 → 독립 웹앱 실행 → 새 라운드 화면까지 통과했다. 실행 https://github.com/andrew427dev/Notch/actions/runs/45011526444 . 실물 iPhone·Android 설치와 실기기 오프라인 복원은 별도 미검증이다.
-
-## 공개 HTTP 검사와 CI 유지보수 브랜치
-
-브라우저 설치 없이 `node scripts/verify-published-assets.mjs published-http.json`으로 최신 릴리스의 자산·MIME·보안 헤더·캐시 버전을 검사할 수 있다. 실패하면 exit 1과 미검증 JSON을 남긴다. 이 검사는 UI·오프라인·설치를 대체하지 않는다.
-
-이번 브랜치의 일반·공개 CI는 Ubuntu24.04 기본값과 macOS 수동 비교 옵션을 준비했으며 iOS는 macOS에 유지했다. 실제 runner 검증 전이므로 아직 운영 CI 전환 완료로 보지 않는다. [변경·검증·복구 후 순서](qa/maintenance-quality-20261128.md)를 따른다. 새 Actions 자동 예약은 없고 운영 앱 재배포도 하지 않았다.
+[그 이전 배포와 iOS Simulator 기록](https://github.com/andrew427dev/Notch/blob/f5618dfed809925acbf802b4775af17df6cabcd9/docs/DEPLOY.md)은 원문으로 보존한다.

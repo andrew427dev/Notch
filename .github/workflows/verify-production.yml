@@ -9,7 +9,7 @@ on:
         options: [ubuntu-24.04, macos-15]
   push:
     branches: [main]
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts']
 permissions:
   contents: read
 concurrency:
@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Select one release for every verification step
+        run: echo "NOTCH_RELEASE_MANIFEST=$(node scripts/release.mjs)" >> "$GITHUB_ENV"
       - name: Verify HTTP assets before installing browsers
         run: node scripts/verify-published-assets.mjs published-http.json
       - run: npx --no-install playwright install --with-deps webkit chromium
@@ -33,9 +35,8 @@ jobs:
           node --input-type=module <<'JS'
           import {chromium,webkit} from 'playwright'
           import {networkGate} from './scripts/verify-network.mjs'
-          import {readFileSync,readdirSync} from 'node:fs'
-          const file=readdirSync('docs/releases').filter(n=>n.endsWith('.json')).sort().at(-1)
-          const release=JSON.parse(readFileSync('docs/releases/'+file))
+          import {latestRelease} from './scripts/release.mjs'
+          const {release}=latestRelease()
           const browser=await webkit.launch()
           try {
             const origins=new Set([release.appUrl,release.deployment].filter(Boolean))

@@ -1,31 +1,51 @@
-# 데이터 계약 v1
+# Notch 데이터 계약 · schema 1
 
-저장소는 IndexedDB. ID는 UUID, 날짜는 ISO8601, 포인트·타수는 안전한 정수. JSON의 schemaVersion은 백업 포맷, ruleVersion은 룰 해석, engineVersion은 계산기 릴리스를 식별한다.
+현재 물리 모델을 설명한다. 근거: [engine.ts](../src/engine.ts), [records.ts](../src/records.ts), [storage.ts](../src/storage.ts). 앱 0.2.1 후보도 IndexedDB 이름·버전·백업 형식과 과거 엔진을 유지한다.
 
-## 논리 설계와 후속 확장
+## 저장 구조
 
-아래 엔티티와 백업 구상은 설계안이다. 현재 IndexedDB는 `library` 스토어의 `current` 키에 중첩 객체 하나를 저장한다. 운영 백업에는 원본 사진을 포함하지 않는다.
+IndexedDB `golf-ledger`, version 1, objectStore `library`.
 
-|스토어/키|필수 필드와 불변식|
-|---|---|
-|presets/id|name, headRevision, deletedAt?. 삭제는 현재 라이브러리에서 숨김.|
-|presetRevisions/[id,revision]|parentRevision?, createdAt, rules, ruleVersion. 삽입 전용. 저장 시 headRevision 비교. 복제는 새 ID와 첫 버전, 공유 JSON은 규칙과 이름만.|
-|rounds/id|revision, previousRoundId?, date, courseName, orderedPlayers[{id,name,handicap}], holes[{n,par,strokeIndex}], status(draft/live/final), presetRef?, rulesSnapshot, engineVersion. 스냅샷은 값 복사.|
-|scores/[roundId,playerId,hole]|gross 또는 null, confirmation, source(manual/ocr/agreed), provenanceIds[], reason?, revision, updatedAt. 키마다 최신 값 1개.|
-|candidates/id|roundId, sourceFileHash, pageIndex, bbox, rawText, confidence, playerId?, hole?, value?, flags[]. 사진 교정 세션 안에서 보관.|
-|photos/hash|blob, orientation, width, height. 원본 저장은 선택 사항. 교정 후 세션 원본 기본 해제.|
-|events/eventId|roundId, cellKey, baseRevision, newValue, actorId, kind, createdAt. 입력 취소는 이전 값을 담은 새 이벤트.|
-|reports/[roundId,revision]|inputsDigest, rulesDigest, engineVersion, verifiedThrough, ledger[], carry[], totals[], closingStatus, frozenAt?. 확정본은 읽기 전용.|
-|ledger[]/entryId|gameId, hole, payer, receiver, positivePoints, reasonCode, ruleId, operands, formula, relatedEntries[]. 동일 입력이면 동일 순서·ID.|
-|outbox/eventId|roundId, baseRevision, payload, retryAfter?, state. 서버 확인 후 제거. 충돌 시 두 값을 사용자가 선택.|
- 
-RuleSet = {games:[{id,type,participants,unit,segmentUnits?,nassauMode?}], handicap:{basis,afterMode,startHole,byPlayer,ratio,cap}, multipliers:[{id,condition,basis,timing,factor}], combine,maxFactor,skinsTie,skinsFinal,bonus:{basis,birdie,eagle,better,applyFactor}, caps:{pairHole,pairRound},displayRate}. 비율은 정수 퍼센트. 기본값은 스트로크 단위 1, gross, 배판·보너스·한도 꺼짐, max, 이월/마지막 소멸, 환산 1. 스키마 검증은 범위를 벗어난 수, 중복 ID, 끊긴 참조, 알 수 없는 연산, 안전정수 오버플로를 거부한다.
+| 키/타입 | 실제 필드 | 의미 |
+|---|---|---|
+| current / Library | version:1, revision, presets:Preset[], rounds:Saved[] | 보관함 전체 객체. revision은 동시 쓰기 충돌 검사 |
+| before-restore | data:Library, createdAt:ISO 날짜시간 | 마지막 복원 직전 보관본. 복원과 같은 트랜잭션에서 저장 |
+| Preset | id, name, revisions:[{version,rules}], deleted, favorite? | revision은 1부터 연속. 삭제는 deleted 표시 |
+| Saved | id,title,date,revision,players,holes,scores,rules,engine,events,environment?,assists?,previous?,preset?,concessions?,final? | 독립 룰 스냅샷과 엔진을 보관 |
+| players[] | id,name,handicap | 좌석 순서는 배열 순서 |
+| holes[] | par,si | 배열 index+1이 홀 번호 |
+| scores[hole][seat] | 1–99 정수 또는 null | 0 기반. 미입력은 null, 표시상 E 기본값과 구별 |
+| events[] | hole,seat,before,after,source | 0 기반 셀 변경 이력. 현재 eventId/시각/actorId 필드는 없음 |
+| assists["hole-seat"] | mulligans,gimme,autoHoleOut | 스크린 보조 기록. 타수를 다시 가감하지 않음 |
+| preset | id,version | 라운드가 사용한 프리셋 revision 참조 |
+| previous | 원본 라운드 ID | 확정본 정정 사본의 연결 |
+| concessions[gameId][hole] | 승자 seat | 홀은 1 기반, 매치에만 효력 |
+| final | engine,through,complete,entries,totals,converted,audit,stable | calculate 반환 리포트 원문 |
 
-백업 봉투 {format:"golf-ledger",schemaVersion,exportedAt,presets,presetRevisions,rounds,scores,events,reports}를 검증 후 staging에 읽는다. 선택 사진은 별도 선택 내보내기. 같은 ID·내용이면 건너뛰고 내용이 다르면 양쪽 보존용 새 ID 매핑을 미리 보여준다. 매핑은 외래키까지 한 트랜잭션으로 반영한다. 미래 버전은 현재 데이터 보존 후 종료. 확정 결과는 과거 엔진이 없어도 frozen 장부로 열 수 있다.
+Entry는 `{hole,game,from,to,points,reason}`이다. 지급 양수 항목만 생성하며 조정은 반대 방향이다. entryId, operands, reasonCode는 현재 저장 필드가 아니다. audit에는 hole,factor,triggers,discarded,net,carry,notes가 있다. 숫자는 타수/설정 정수, 포인트·환산값은 안전한 0.5 단위이며 [RULE_SPEC](RULE_SPEC.md)의 범위를 따른다.
 
-## v1 배포 데이터 예시
-실제 백업 봉투는 `{format:"golf-ledger",schemaVersion:1,data:{version:1,revision,presets,rounds}}`다. `presets[].revisions[].rules`와 `rounds[].rules`는 독립 값이다. `rounds[].scores[holeIndex][seatIndex]`는 0 기반이며 빈 셀은 null이다. `rounds[].final`에 고정 리포트와 엔진 버전을 보관한다. 즐겨찾기는 선택적 `favorite` 플래그로 이전 백업에도 호환된다. `events[].source`가 ocr:로 시작하면 확인한 사진의 SHA-256 해시를 함께 보관한다. 가상의 선수명이나 예제 라운드는 첫 방문 데이터에 넣지 않는다.
+## Rules 실제 키
 
-## 2차 데이터 계약과 이관
-배포 모델에는 environment(field/screen)와 선수별 홀 이벤트가 있다. 선택적 방·팀 식별자와 아래 취합 흐름은 후속 설계다. 기존 라운드에 환경 정보가 없으면 ‘기존 기록·환경 미기록’으로 표시한다. 안정된 선수 id와 홀 번호를 병합 키로 사용하고 방 내부 좌석과 이름은 식별자로 사용하지 않는다. 같은 방은 한 카드, 여러 방은 동일 코스·티·파·홀 매핑·프리셋 버전을 확인한 후 수합한다. 방 간 동일 셀 충돌은 원본과 후보를 보존하고 사람의 선택 후 단일 원자적 저장으로 반영한다. 8인은 최대 28쌍. 팀 장부는 멤버 연결을 둔 별도 경기 단위로 모델링하고 개인 포인트에 자동 합산하지 않는다.
-OCR 후보는 원본 표기·선수/홀 매핑·총타 후보·사진 출처·승인 여부를 구분한다. 멀리건 수·기브미·자동 홀아웃은 보조 메타데이터다. 기존 v1 JSON은 백업 후 읽고, 확정 장부 원문은 보존한다. 향후 엔진 버전은 명시적 디스패치를 사용하며 모르는 버전은 편집·재계산 전에 차단한다.
+`games`, `basis`, `after:{mode,start,bySeat,percent,cap,totalRate?}`, `factors`, `combine`, `maxFactor`, `tie`, `last`, `bonus:{targets?,basis,birdie,eagle,better,scale}`, `holeCap`, `roundCap`, `playerCap?`, `rate`.
+
+Game는 `{id,type,unit,pair?,segments?,mode?}`, Factor는 `{id,targets?,trigger,basis,timing,factor,holes?}`다. 새 값의 타입과 범위는 validateRules가 검증한다. 기본은 Gross 스트로크 1P, 후핸디/배판/보너스/한도 꺼짐, max 결합과 최대 8배, 스킨스 이월/마지막 소멸, 환산 1이다. 룰 스냅샷에 별도 ruleVersion 키를 추가하지 않으며 라운드 engine이 해석 버전을 고정한다.
+
+## 백업·버전·충돌
+
+백업은 `{format:"golf-ledger",schemaVersion:1,data:{version:1,revision,presets,rounds}}`, 프리셋 공유는 `{format:"golf-ledger-preset",schemaVersion:1,name,rules}`다. 원본 사진·미완성 초안은 백업에 포함하지 않는다.
+
+새 ID는 UUID를 생성하지만 가져온 기록 ID는 `[A-Za-z0-9._~-]{1,200}`의 기존 허용 범위를 유지한다. constructor 등 기존에 허용된 라운드 ID를 이름 변경하거나 강제 거부하지 않는다. 위치 딕셔너리는 own property와 유효 정수만 읽는다. 룰 ID 검증은 별도의 엔진 안전 규칙이다.
+
+검증은 형식·버전·참조·날짜·타수·이력·엔진과 확정 결과 일치를 확인한다. 알 수 없는 엔진을 frozen 결과만으로 우회 수입하지 않는다. 병합은 같은 ID/내용이면 건너뛰고 다르면 `~1` 등 충돌 사본을 만든다. 프리셋/원본 참조도 새 ID로 연결하며 순환 정정 참조를 거부한다. 미리보기만으로 저장하지 않는다.
+
+write는 예상 Library revision을 트랜잭션 안에서 비교한 뒤 mutate하고 revision을 증가시킨다. 충돌·용량 실패 시 커밋하지 않는다. 복원 직전 보관본과 교체는 모두 성공하거나 모두 취소한다. URL origin이 다르면 저장소가 별개이며 실제 사용자가 기존 주소에서 백업하고 새 주소에서 복원해야 한다.
+
+## 세션 데이터와 사진
+
+준비/룰 초안, 현재 홀, 기록 필터는 sessionStorage의 `notch-*` 키를 사용한다. 사진·교정 후보는 메모리이며 확정 점수의 이벤트 source에 OCR 파일 SHA-256을 남긴다. 원본은 서버로 전송하지 않는다. 0.2.1 후보는 파일 선택 세대와 mounted 상태를 확인해 오래된 비동기 결과·화면 이탈 후 상태 변경을 버린다. 취소는 저장된 점수를 되돌리거나 삭제하지 않는다.
+
+## 후속 설계
+
+방·팀·동기화 outbox·역할·서버 권한은 현행 스키마에 없다. 구현 전에 stable player ID, 코스/홀 매핑, 중복 이벤트와 양쪽 충돌 보존, 형식 이관을 별도로 설계·검증한다. 현재 자료의 이름만 정리하기 위해 DB를 이관하지 않는다.
+
+[2026-11-28 수정 전 문서 이력](https://github.com/andrew427dev/Notch/blob/f5618dfed809925acbf802b4775af17df6cabcd9/docs/DATA_MODEL.md)은 보존하며, 현재 계약과 구분한다.

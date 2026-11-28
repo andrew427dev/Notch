@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 import type {Saved} from './records'
 import {Btn} from './fields'
-import {roundStatus,roundComplete} from './ux'
+import {roundStatus,roundComplete,currentHole} from './ux'
 import './home.css'
 
 type Props = {
@@ -17,7 +17,7 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
   const unfinished=current?.scores.findIndex(row=>row.includes(null))??-1
   const complete=current?.scores.filter(row=>row.every(value=>value!==null)).length??0
   const reviewReady=current?roundComplete(current):false
-  const resumeHole=current?(positions[current.id]??Math.max(0,unfinished))+1:1
+  const resumeHole=current?currentHole(current,positions)+1:1
   const date=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long'}).format(new Date())
   const brandLink=<a className="home-brand" href="#/home" aria-label="Notch 홈">{brand}</a>
   const resume=()=>current&&openRound(current)

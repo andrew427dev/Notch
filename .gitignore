@@ -8,3 +8,7 @@ qa-screens/
 .wrangler/
 .env*
 .DS_Store
+
+release-candidate/
+dependency-audit.json
+.notch-build.json

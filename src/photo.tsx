@@ -3,6 +3,7 @@ import type {Grid,Cell} from './vision'
 import type {Saved} from './records'
 import {allowance} from './engine'
 import {Select,Btn,Field,Num} from './fields'
+import {readPhotoSelection} from './import-files'
 type Page={file:File,hash:string,grid:Grid,cells?:Cell[],notes?:string[],originalUrl:string,url:string,width:number,height:number}
 type Applied={hole:number,seat:number,value:number,source:string,par?:number}
 export function Photo({round,onApply,onDirty,onCancel}:{round:Saved,onApply:(cells:Applied[],revision:number)=>Promise<boolean>,onDirty:(dirty:boolean)=>void,onCancel:()=>void}){
@@ -14,7 +15,7 @@ export function Photo({round,onApply,onDirty,onCancel}:{round:Saved,onApply:(cel
   const sourcePreview=useRef<HTMLElement>(null)
   const urls=useRef<string[]>([]),worker=useRef<Worker|null>(null),mounted=useRef(true)
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;scanGeneration.current++;cancelWork.current?.();urls.current.forEach(u=>URL.revokeObjectURL(u));worker.current?.terminate();onDirty(false)}},[])
-  useEffect(()=>{onDirty(pages.length>0)},[pages.length])
+  useEffect(()=>{onDirty(pages.length>0||working)},[pages.length,working])
   const url=(b:Blob)=>{const u=URL.createObjectURL(b);urls.current.push(u);return u}
   const release=(u:string)=>{URL.revokeObjectURL(u);urls.current=urls.current.filter(value=>value!==u)}
   function showSource(index:number,key:string){
@@ -31,16 +32,17 @@ export function Photo({round,onApply,onDirty,onCancel}:{round:Saved,onApply:(cel
     // candidates, but require explicit selection and approval again.
     choose({});setUsePars(false);say(next.length?'사진을 제거했습니다. 남은 점수 후보를 다시 확인하세요.':'사진을 제거했습니다. 다시 선택할 수 있습니다.')
   }
-  async function files(list:File[]){busy(true);const created:string[]=[];try{const next=pages.slice();let duplicates=0
-    for(const file of list){
-      if(file.size>16*1024*1024||next.length>=12)throw Error('사진당 16MB 이하, 최대 12장까지 선택하세요.')
-      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')
-      if(next.some(p=>p.hash===hash)){duplicates++;continue}
+  async function files(list:File[]){busy(true);const generation=++scanGeneration.current,created:string[]=[]
+    const current=()=>mounted.current&&scanGeneration.current===generation
+    try{const next=pages.slice(),{selected,duplicates}=await readPhotoSelection(list,pages.map(p=>p.hash),current)
+    if(!current())return
+    for(const {index,hash} of selected){
+      const file=list[index]
       const grid:Grid={layout:round.environment==='screen'?'auto':'grid',seat:0,notation:'gross',polarity:'light',pars:round.holes.map(h=>h.par),allowances:round.holes.map(h=>round.players.map(p=>allowance(p.handicap,h.si,round.holes.length))),rows:round.players.length,cols:9,firstRow:0,firstCol:0,firstHole:0,order:round.players.map((_,i)=>i),crop:[0,0,100,100],rotate:0,auto:true,header:true}
       const originalUrl=url(file);created.push(originalUrl)
       next.push({file,hash,grid,originalUrl,url:originalUrl,width:0,height:0})
     }setPages(next);choose({});setUsePars(false);say(duplicates?'중복 사진 '+duplicates+'장 제외':'사진마다 첫 홀과 표 범위를 확인하세요.')
-  }catch(e){created.forEach(release);say((e as Error).message)}finally{busy(false)}}
+  }catch(e){created.forEach(release);if(current()&&(e as Error).name!=='AbortError')say((e as Error).message)}finally{if(current())busy(false)}}
   function edit(i:number,fn:(g:Grid)=>void){setPages(rows=>rows.map((p,k)=>{if(i!==k)return p;const grid=structuredClone(p.grid);fn(grid);return {...p,grid,cells:undefined}}));choose({});setUsePars(false)}
   function reviewLatest(){
     if(working)return

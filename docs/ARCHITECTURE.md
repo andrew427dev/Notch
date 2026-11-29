@@ -33,3 +33,8 @@ React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0, 후보 0.2.1. 현재 계
 팀·여러 방·계정·실시간 동기화 서버는 미구현이다. Firebase 등의 서비스는 확정된 현행 의존성이 아니다. 무료 할당량과 초과 시 로컬 지속 정책을 확인하기 전 활성화하지 않는다.
 
 [2026-11-28 수정 전 문서 이력](https://github.com/andrew427dev/Notch/blob/f5618dfed809925acbf802b4775af17df6cabcd9/docs/ARCHITECTURE.md)은 보존하며, 현재 계약과 구분한다.
+
+## 2026-11-29 UI/UX 0.2.2 개발 후보
+
+[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)를 최신 기준으로 참조한다. 운영은 앱0.2.0이며 이번 후보는 미배포다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+`ux-improvements.ts`는 선수 자리 보존 재배열·사진 승인 영향·룰 설명·소계의 순수 함수다. `navigation-menu.tsx`는 닫기와 포커스, `backup-activity.tsx`는 비필수 로컬 활동 표시를 담당한다.

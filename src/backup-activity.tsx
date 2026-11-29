@@ -1,0 +1,6 @@
+import {useEffect,useState} from 'react'
+const key='notch:backup-activity',event='notch-backup-activity'
+type Activity={exportRequested?:string,restored?:string}
+function read():Activity{try{const value=JSON.parse(localStorage.getItem(key)??'{}');return Object.fromEntries(['exportRequested','restored'].flatMap(k=>typeof value?.[k]==='string'&&Number.isFinite(Date.parse(value[k]))?[[k,value[k]]]:[]))}catch{return {}}}
+export function recordBackupActivity(kind:keyof Activity){try{localStorage.setItem(key,JSON.stringify({...read(),[kind]:new Date().toISOString()}));dispatchEvent(new Event(event))}catch{/* Informational metadata must never block export or restore. */}}
+export function BackupActivity(){const [activity,setActivity]=useState(read);useEffect(()=>{const update=()=>setActivity(read());addEventListener(event,update);addEventListener('storage',update);return()=>{removeEventListener(event,update);removeEventListener('storage',update)}},[]);return <div className="backup-activity"><p>마지막 내보내기 요청 · {activity.exportRequested?new Date(activity.exportRequested).toLocaleString('ko-KR'):'이 브라우저에 기록 없음'}</p><p>마지막 복원 완료 · {activity.restored?new Date(activity.restored).toLocaleString('ko-KR'):'이 브라우저에 기록 없음'}</p><small>내보내기는 다운로드 요청 시각입니다. 실제 파일 저장 여부는 다운로드 목록에서 확인하세요. 이 활동 표시는 백업 파일에 포함되지 않습니다.</small></div>}

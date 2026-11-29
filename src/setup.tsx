@@ -1,17 +1,20 @@
 import {useEffect,useState} from 'react'
 import type {Library,Saved} from './records'
 import {Btn,Field,Num,Row,games} from './fields'
+import {removeSetupPlayer,nextPlayerName} from './ux-improvements'
 import {setupErrors} from './ux'
 
 export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:number,key:'par'|'si',value:number)=>void}){
-  return <div className="course-fields">{holes.map((h,i)=><div className="pair" key={i}>
-    <Num label={`${i+1}번 파`} value={h.par} min={3} max={6} onChange={n=>onChange(i,'par',n)}/>
+  return <><p className="course-totals">전반 {holes.slice(0,9).reduce((sum,h)=>sum+(Number.isFinite(h.par)?h.par:0),0)}타{holes.length>9&&` · 후반 ${holes.slice(9).reduce((sum,h)=>sum+(Number.isFinite(h.par)?h.par:0),0)}타`}</p><div className="course-fields">{holes.map((h,i)=><div className="pair" key={i}>
+    <div><Num label={`${i+1}번 파`} value={h.par} min={3} max={6} onChange={n=>onChange(i,'par',n)}/><div className="par-options">{[3,4,5,6].map(par=><button key={par} aria-label={`${i+1}번 홀 파 ${par}`} aria-pressed={h.par===par} onClick={()=>onChange(i,'par',par)}>{par}</button>)}</div></div>
     <Num label={`${i+1}번 난도`} value={h.si} min={1} max={holes.length} error={holes.some((v,j)=>j!==i&&v.si===h.si)?`${i+1}번 홀: 난도 ${h.si}이 중복됩니다.`:undefined} onChange={n=>onChange(i,'si',n)}/>
-  </div>)}</div>
+  </div>)}</div></>
 }
 export function Setup({round,db,update,resize,edit,start,courseNotice}:{round:Saved,db:Library,update:(f:(r:Saved)=>void)=>void,resize:(n:number)=>void,edit:()=>void,start:()=>void,courseNotice:string}){
   const errors=setupErrors(round)
   const [attempted,attempt]=useState(false)
+  const canRemove=(i:number)=>round.players.length>2&&!round.rules.games.some(g=>g.pair?.includes(i))
+  const remove=(i:number)=>update(d=>Object.assign(d,removeSetupPlayer(d,i)))
   return <>
     <p className="save-hint">설정 초안은 이 탭에 보관됩니다. 홈으로 이동해도 이어서 작성할 수 있습니다.</p>
     <div className="setup-grid">
@@ -25,13 +28,14 @@ export function Setup({round,db,update,resize,edit,start,courseNotice}:{round:Sa
         <details open={attempted&&Object.keys(errors).some(k=>k.startsWith('par-')||k.startsWith('si-'))||undefined}><summary>홀별 파와 난도</summary><CourseFields holes={round.holes} onChange={(i,key,n)=>update(d=>{d.holes[i][key]=n})}/></details>
       </section>
       <section className="form-panel"><h2>참가 선수 {round.players.length}명</h2>
-        {round.players.map((p,i)=><div className="pair" key={p.id}>
+        {round.players.map((p,i)=><div className="setup-player" key={p.id}>
           <Field label={`${i+1}번 선수 이름`} error={attempted?errors['name-'+i]:undefined}><input value={p.name} maxLength={40} required onChange={e=>update(d=>{d.players[i].name=e.target.value})}/></Field>
-          <Num label={`${i+1}번 선수 플레이 핸디`} min={-108} max={108} value={p.handicap} onChange={n=>update(d=>{d.players[i].handicap=n})}/>
+          <button aria-label={`${p.name||`${i+1}번 선수`} 제외`} disabled={!canRemove(i)} onClick={()=>remove(i)}>제외</button>
+          <details className="player-handicap" open={round.rules.basis==='net'||p.handicap!==0||undefined}><summary>플레이 핸디 {p.handicap} · {round.rules.basis==='net'?'적용':'총타 계산에 미적용'}</summary><Num label={`${i+1}번 선수 플레이 핸디`} min={-108} max={108} value={p.handicap} onChange={n=>update(d=>{d.players[i].handicap=n})}/></details>
         </div>)}
-        <div className="pair"><Btn disabled={round.players.length===8} onClick={()=>update(d=>{d.players.push({id:crypto.randomUUID(),name:'선수 '+(d.players.length+1),handicap:0})})}>선수 추가</Btn><Btn disabled={round.players.length===2} onClick={()=>update(d=>{d.players.pop()})}>마지막 선수 제외</Btn></div>
-        <h3>적용할 룰</h3><Field label="저장된 프리셋 적용"><select value={round.preset?.id??''} onChange={e=>{const p=db.presets.find(p=>p.id===e.target.value);update(d=>{if(p){d.rules=structuredClone(p.revisions.at(-1)!.rules);d.preset={id:p.id,version:p.revisions.at(-1)!.version}}else delete d.preset})}}><option value="">이번 라운드 룰</option>{db.presets.filter(p=>!p.deleted).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-        <Row label="적용 게임" value={round.rules.games.map(g=>games[g.type]).join(' + ')}/><Btn onClick={edit}>룰 편집</Btn>
+        <div className="pair"><Btn disabled={round.players.length===8} onClick={()=>update(d=>{d.players.push({id:crypto.randomUUID(),name:nextPlayerName(d.players),handicap:0})})}>선수 추가</Btn><Btn disabled={!canRemove(round.players.length-1)} onClick={()=>remove(round.players.length-1)}>마지막 선수 제외</Btn></div>
+        <p className="field-hint">대결에 지정한 선수는 룰 편집에서 대상을 바꾼 뒤 제외하세요. 다른 선수를 제외해도 기존 대결 상대·후핸디 배정은 유지됩니다.</p><h3>적용할 룰</h3><Field label="저장된 프리셋 적용"><select value={round.preset?.id??''} onChange={e=>{const p=db.presets.find(p=>p.id===e.target.value);update(d=>{if(p){d.rules=structuredClone(p.revisions.at(-1)!.rules);d.preset={id:p.id,version:p.revisions.at(-1)!.version}}else delete d.preset})}}><option value="">이번 라운드 룰</option>{db.presets.filter(p=>!p.deleted).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <p>{round.rules.basis==='gross'?'총타 기준 · 플레이 핸디를 차감하지 않습니다.':'Net 기준 · 선수의 플레이 핸디를 홀 난도에 따라 차감합니다.'}</p><Row label="적용 게임" value={round.rules.games.map(g=>games[g.type]).join(' + ')}/><Btn onClick={edit}>룰 편집</Btn>
         <p className="field-hint">기록은 현재 브라우저·이 주소에 저장됩니다. 기기를 옮길 때는 기록의 백업·복원을 사용하세요.</p>
       </section>
     </div>

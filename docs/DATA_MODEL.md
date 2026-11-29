@@ -49,3 +49,8 @@ write는 예상 Library revision을 트랜잭션 안에서 비교한 뒤 mutate�
 방·팀·동기화 outbox·역할·서버 권한은 현행 스키마에 없다. 구현 전에 stable player ID, 코스/홀 매핑, 중복 이벤트와 양쪽 충돌 보존, 형식 이관을 별도로 설계·검증한다. 현재 자료의 이름만 정리하기 위해 DB를 이관하지 않는다.
 
 [2026-11-28 수정 전 문서 이력](https://github.com/andrew427dev/Notch/blob/f5618dfed809925acbf802b4775af17df6cabcd9/docs/DATA_MODEL.md)은 보존하며, 현재 계약과 구분한다.
+
+## 2026-11-29 UI/UX 0.2.2 개발 후보
+
+[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)를 최신 기준으로 참조한다. 운영은 앱0.2.0이며 이번 후보는 미배포다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+내보내기 요청/복원 완료 시각은 별도 localStorage `notch:backup-activity`의 선택적 문자열 필드 `exportRequested`, `restored`로 저장한다. ISO 시각을 검사하고 잘못된 값·저장소 접근 거부는 무시한다. 이 보조 표시는 라운드 DB와 백업 형식을 변경하지 않는다.

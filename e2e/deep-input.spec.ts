@@ -54,6 +54,7 @@ test('invalid input blocks confirmation and cannot silently become default par',
 })
 test('Net default represents gross par even with a handicap and last-hole confirmation saves before results',async({page})=>{
   await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('Net 기본 파')
+  await page.locator('.player-handicap summary').first().click()
   await page.getByLabel('1번 선수 플레이 핸디',{exact:true}).fill('9')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('net')

@@ -1,7 +1,7 @@
 import type {Saved,Library,Preset} from './records.ts'
 import {calculate,type Rules} from './engine.ts'
 
-export const APP_VERSION='0.2.1 · 기록 복구 개선'
+export const APP_VERSION='0.2.2 · 입력·교정 UX 개선'
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
 export const firstMissing=(r:Saved)=>r.scores.findIndex(row=>row.includes(null))

@@ -1,7 +1,9 @@
-import {useRef,useState,useId} from 'react'
+import {useRef,useState,useId,useEffect} from 'react'
 import {allowance,calculate,type Rules} from './engine'
 import {displayScore,grossFromText,type Notation} from './score'
 import type {Saved} from './records'
+import {scoreSubtotal,ruleSummary} from './ux-improvements'
+import {readableReason} from './ux'
 import {Field,Select,games} from './fields'
 
 export const explanations = {
@@ -16,25 +18,26 @@ export function RuleGuide({rules,expanded=false,context}:{rules:Rules;expanded?:
  const players=context?.players??Array.from({length:count},(_,i)=>({id:String(i),name:String.fromCharCode(65+i),handicap:0}))
  const holes=context?.holes??Array.from({length:18},(_,i)=>({par:4,si:i+1}))
  const scores=holes.map((hole,h)=>players.map((_,s)=>h===0?hole.par-1+s:hole.par))
- let example:string
- try{const result=calculate({holes,players,scores,rules});example=players.map((p,i)=>p.name+' '+result.totals[i]+' P').join(' · ')
+ let example:string, first:ReturnType<typeof calculate>|undefined
+ try{const result=calculate({holes,players,scores,rules});first=calculate({holes,players,scores:scores.map((row,h)=>h===0?row:row.map(()=>null)),rules});example=players.map((p,i)=>p.name+' '+result.totals[i]+' P').join(' · ')
  for(const pts of Object.values(result.stable))example+=' / 경기점수 '+pts.join(' · ')}catch(e){example=(e as Error).message}
- const opts=rules.factors.map(f=>{const targets=rules.games.filter(g=>f.targets?f.targets.includes(g.id):['skins','stroke'].includes(g.type)).map(g=>games[g.type]).join('·')||'선택 없음'
- const triggers={lowTie:'공동 최저',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
- return triggers[f.trigger]+' → '+(f.timing==='next'?'다음':'현재')+' 홀 '+targets+' ×'+f.factor})
  return <details open={expanded||undefined}><summary>룰 설명과 계산 예시</summary>{rules.games.map(g=><p key={g.id}><b>{games[g.type]}</b> · {explanations[g.type][1]}</p>)}
  <p>{rules.games.map(g=>games[g.type]+' '+(g.type==='nassau'?g.segments?.join('/')+' P':g.type==='stableford'?'경기 점수':g.unit+' P')).join(' · ')}</p>
- {opts.map((v,i)=><p key={i}>{v}</p>)}<p>버디 {rules.bonus.birdie} P · 이글 {rules.bonus.eagle} P · 후핸디 {{off:'꺼짐',fixed:'홀별 차감',front:'후반 배정',total:'최종 타차 × '+rules.after.totalRate+' P'}[rules.after.mode]}</p><p>{rules.basis==='gross'?'총타':'핸디 차감 타수'} 기준 · 배판 {rules.factors.length}개 · 선수 전체 한도 {rules.playerCap??'없음'}</p>
- <p>{context?'이번 라운드의 코스·선수 기준':'일반 프리셋 예시'} · {players.length}인 {holes.length}홀. 첫 홀은 {scores[0].join('·')}타, 이후는 전원 각 홀의 파로 가정합니다. 실제 결과가 아닙니다.</p><strong>{example}</strong></details>
+ <ul className="rule-summary">{ruleSummary(rules).map((text,i)=><li key={i}>{text}</li>)}</ul>
+ <p>{context?'이번 라운드의 코스·선수 기준':'일반 프리셋 예시'} · {players.length}인 {holes.length}홀. 첫 홀은 {scores[0].join('·')}타, 이후는 전원 각 홀의 파로 가정합니다. 실제 결과가 아닙니다.</p><p><b>첫 홀 계산 흐름</b></p>{first?.audit[0]&&<p>{players.map((p,i)=>`${p.name}: 총타 ${scores[0][i]} → 보정 ${first!.audit[0].net[i]}`).join(' · ')}</p>}{first?.entries.map((e,i)=><p key={i}>{players[e.from].name} → {players[e.to].name} · {readableReason(e.reason,rules)} = {e.points} P</p>)}{first&&!first.entries.length&&<p>첫 홀에는 포인트 이동이 없습니다. 구간 승부·이월은 이후 홀 결과에 따라 정해집니다.</p>}<p>가정한 전체 라운드의 최종 결과</p><strong>{example}</strong></details>
 }
 export function ScoreTable({round}:{round:Saved}){
- return <details className="score-table"><summary>전체 스코어카드 · {round.holes.length}홀</summary><div tabIndex={0} role="region" aria-label="홀별 총타 표"><table><thead><tr><th>선수</th>{round.holes.map((_,h)=><th key={h}>{h+1}</th>)}<th>합계</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th>{round.scores.map((row,h)=><td key={h}>{row[s]??'—'}</td>)}<td>{round.scores.reduce((n,row)=>n+(row[s]??0),0)}{round.scores.some(row=>row[s]===null)&&<small>입력분</small>}</td></tr>)}</tbody></table></div></details>
+ return <details className="score-table"><summary>전체 스코어카드 · {round.holes.length}홀</summary><div tabIndex={0} role="region" aria-label="홀별 총타 표"><table><thead><tr><th>선수</th>{round.holes.map((_,h)=><th key={h}>{h+1}</th>)}<th>합계</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th>{round.scores.map((row,h)=><td key={h}>{row[s]??'—'}</td>)}<td>{scoreSubtotal(round.scores,s)??'—'}{round.scores.some(row=>row[s]===null)&&<small>입력분</small>}</td></tr>)}</tbody></table></div></details>
 }
-export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>Promise<boolean>,error:(v:string)=>void}){
+export function ScoreRow({round,hole,seat,notation,save,change,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>Promise<boolean>,change:(v:number|null|((v:number|null)=>number|null))=>Promise<boolean>,error:(v:string)=>void}){
  const p=round.players[seat],h=round.holes[hole],v=round.scores[hole][seat],hc=allowance(p.handicap,h.si,round.holes.length)
- const initial=displayScore(v??h.par,notation,h.par,hc),[input,setInput]=useState(initial),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false)
- const generation=useRef(0),saveFailed=useRef(false),id=useId(),[validation,setValidation]=useState('')
- return <span className="score-input-wrap"><input data-score-input data-dirty={dirty?'true':undefined} aria-label={p.name+' 타수'} aria-invalid={!!validation||undefined} aria-describedby={[v===null?'score-default-help':'',id+'-context',validation?id+'-error':''].filter(Boolean).join(' ')} disabled={saving} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>{
+ const initial=displayScore(v??h.par,notation,h.par,hc),[input,setInput]=useState(initial),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[pendingSteps,setPendingSteps]=useState(0)
+ const inputRef=useRef<HTMLInputElement>(null),generation=useRef(0),saveFailed=useRef(false),id=useId(),[validation,setValidation]=useState('')
+ useEffect(()=>{inputRef.current?.setCustomValidity('');setInput(initial);setDirty(false);setValidation('');saveFailed.current=false},[initial,v])
+ async function adjust(value:number|null|((v:number|null)=>number|null)){setPendingSteps(n=>n+1);try{const ok=await change(value);if(!ok&&inputRef.current){saveFailed.current=true;const message='타수 저장에 실패했습니다. 기존 값을 확인하고 다시 입력하세요.';inputRef.current.setCustomValidity(message);setValidation(message);setDirty(true)}}finally{setPendingSteps(n=>n-1)}}
+ const state=validation?'error':saving||pendingSteps>0?'saving':dirty?'editing':v===null?'empty':'saved'
+ const status=validation?'입력 확인 필요':saving||pendingSteps>0?'저장 중…':dirty?'편집 중 · 아직 저장되지 않음':v===null?'E · 저장 전':`${v===h.par?'파 E':(v<h.par?'언더파 ':'오버파 ')+(v>h.par?'+':'')+(v-h.par)} · 저장됨`
+ return <div className="stepper score-row" data-state={state}><span className="score-name"><b>{p.name}</b><small role="status">{status}</small><button className="par-shortcut" disabled={!!validation} aria-label={p.name+' 파로 입력'} onClick={()=>adjust(h.par)}>파로</button></span><button disabled={!!validation} aria-label={p.name+' 한 타 줄이기'} onClick={()=>adjust(n=>Math.max(1,(n??h.par)-1))}>−</button><span className="score-input-wrap"><input ref={inputRef} data-score-input data-dirty={dirty||saving||pendingSteps>0?'true':undefined} aria-label={p.name+' 타수'} aria-invalid={!!validation||undefined} aria-describedby={[v===null?'score-default-help':'',id+'-context',validation?id+'-error':''].filter(Boolean).join(' ')} disabled={saving||pendingSteps>0} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>{
    generation.current++;saveFailed.current=false;setInput(e.target.value);setDirty(true)
    try{grossFromText(e.target.value,notation,h.par,hc);e.target.setCustomValidity('');setValidation('')}
    catch(err){e.target.setCustomValidity((err as Error).message);setValidation((err as Error).message)}
@@ -61,9 +64,11 @@ export function ScoreInput({round,hole,seat,notation,save,error}:{round:Saved,ho
      if(attempt!==generation.current||!element.isConnected)return
      const message=(err as Error).message
      saveFailed.current=true
-     element.setCustomValidity(message);setValidation(message);error(`${hole+1}번 홀 · ${p.name}: ${message}`)
+     element.setCustomValidity(message);setValidation(message)
+     // Keep validation in the row. A new page-level alert on blur moves the
+     // pending pointer target (for example Undo) before its click can fire.
    }finally{if(element.isConnected)setSaving(false)}
- }} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/><span className="sr-only" id={id+'-context'}>{hole+1}번 홀, 파 {h.par}</span>{validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}{saving&&<span className="sr-only" role="status">저장 중</span>}</span>
+ }} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/><span className="sr-only" id={id+'-context'}>{hole+1}번 홀, 파 {h.par}</span></span><button disabled={!!validation} aria-label={p.name+' 한 타 늘리기'} onClick={()=>adjust(n=>Math.min(99,(n??h.par)+1))}>+</button>{validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}</div>
 }
 export function NotationSelect({value,set}:{value:Notation,set:(v:Notation)=>void}){
  return <Select label="점수 표기" value={value} options={{gross:'총타 · Gross',net:'네트 · Net',relative:'파 대비 · E, +1, −1'}} onChange={set}/>

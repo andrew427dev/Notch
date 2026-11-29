@@ -113,7 +113,7 @@ test('144 OCR cells use bounded hole groups, retain selections and return from o
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click();await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
   const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1801;c.height=641;const x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='40px Arial';for(let j=0;j<=18;j++)x.fillRect(j*100,0,1,641);for(let i=0;i<=8;i++)x.fillRect(0,i*80,1801,1);for(let i=0;i<8;i++)for(let j=0;j<18;j++)x.fillText('4',j*100+37,i*80+55);return c.toDataURL().split(',')[1]})
   await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'qa-144.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
-  await page.getByText('1 · qa-144.png',{exact:true}).click();await page.getByLabel('표 열 수',{exact:true}).fill('18')
+  await page.getByText('1 · qa-144.png',{exact:true}).click();await page.getByText('인식 영역·고급 매핑',{exact:true}).click();await page.getByLabel('표 열 수',{exact:true}).fill('18')
   await expect(page.getByRole('img',{name:'회전·범위 미리보기',exact:true})).toBeVisible();await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
   await expect(page.locator('.photo-progress')).toContainText('확인 0/144셀');await expect(page.locator('.photo-review section.card')).toHaveCount(8)
   const first=page.locator('#photo-cell-0-0');await first.getByRole('button',{name:'4타 선택',exact:true}).click()

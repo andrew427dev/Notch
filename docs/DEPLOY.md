@@ -70,3 +70,8 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 
 
 [그 이전 배포와 iOS Simulator 기록](https://github.com/andrew427dev/Notch/blob/f5618dfed809925acbf802b4775af17df6cabcd9/docs/DEPLOY.md)은 원문으로 보존한다.
+
+## 2026-11-29 UI/UX 0.2.2 개발 후보
+
+[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)를 최신 기준으로 참조한다. 운영은 앱0.2.0이며 이번 후보는 미배포다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+로컬 공유 의존성의 Vite 설정 임시파일 권한 제한에는 `npm run build -- --configLoader native`를 사용한다. Playwright preview도 native 설정 로더를 사용하며 `NOTCH_TEST_PORT`로 별도 포트를 지정할 수 있다. 이는 브라우저 실행 권한이나 Actions 한도를 해제하지 않는다.

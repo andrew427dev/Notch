@@ -1,6 +1,7 @@
 import * as first from './engine-v1-0.ts'
 import * as legacy from './engine-v1.ts'
 import * as second from './engine-v2-0.ts'
+import * as v210 from './engine-v2-1.ts'
 export type GameType = 'stroke' | 'skins' | 'match' | 'nassau' | 'stableford'
 export type Basis = 'gross' | 'net'
 export type Game = { id:string, type:GameType, unit:number, pair?:[number,number], segments?:[number,number,number], mode?:'stroke'|'match' }
@@ -14,7 +15,7 @@ export type Hole = {par:number, si:number}
 export type Player = {id:string,name:string,handicap:number}
 export type Round = {engine?:string,players:Player[],holes:Hole[],scores:(number|null)[][],rules:Rules,concessions?:Record<string,Record<number,number>>}
 export type Entry = {hole:number,game:string,from:number,to:number,points:number,reason:string}
-export const ENGINE='2.1.0'
+export const ENGINE='2.1.1'
 export const defaults=():Rules=>({games:[{id:'stroke',type:'stroke',unit:1}],basis:'gross',after:{mode:'off',start:1,bySeat:[],percent:50,cap:9},factors:[],combine:'max',maxFactor:8,tie:'carry',last:'void',bonus:{basis:'gross',birdie:0,eagle:0,better:0,scale:false},holeCap:null,roundCap:null,rate:1})
 function requireValue(ok:unknown,label:string):asserts ok{if(!ok)throw new Error(label)}
 function int(n:number,min:number,max:number,label:string){requireValue(Number.isSafeInteger(n)&&n>=min&&n<=max,label)}
@@ -192,11 +193,19 @@ export function calculate(round:Round){
   if(round.engine===first.ENGINE)return first.calculate(round as first.Round)
   if(round.engine===legacy.ENGINE)return legacy.calculate(round as legacy.Round)
   if(round.engine===second.ENGINE)return second.calculate(round as second.Round)
-  if(round.engine&&round.engine!==ENGINE)throw Error('지원하지 않는 계산 엔진 버전 · '+round.engine)
+  if(round.engine===v210.ENGINE)return v210.calculate(round)
+  if(round.engine!==undefined&&round.engine!==ENGINE)throw Error('지원하지 않는 계산 엔진 버전 · '+round.engine)
   const report=calculateScoredHoles(round)
   if(report.complete)return report
   const r=round.rules
-  if(r.after.mode==='total'||r.factors.some(f=>f.targets?.length&&f.trigger!=='manual')||r.games.some(g=>g.type!=='match')||r.bonus.birdie||r.bonus.eagle||r.bonus.better)return report
+  if(r.games.some(game=>game.type!=='match') || r.after.mode==='total')return report
+  const bonusHasOwner=r.bonus.targets===undefined || r.bonus.targets.length>0
+  const bonusNeedsScores=bonusHasOwner && (r.bonus.birdie>0 || r.bonus.eagle>0 || r.bonus.better>0)
+  const factorNeedsScores=r.maxFactor>1 && r.factors.some(factor=>
+    factor.trigger!=='manual' && factor.factor>1 &&
+    r.games.some(game=>game.unit>0 && factor.targets?.includes(game.id))
+  )
+  if(bonusNeedsScores || factorNeedsScores)return report
   const progress=r.games.map(g=>matchProgress(round,g))
   // Aggregate match awards per pair in closing-hole order before applying caps.
   const extra:Entry[]=[], balances=new Map<string,number>(),runningTotals=round.players.map(()=>0)

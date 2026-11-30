@@ -2,7 +2,10 @@ import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from './engine'
 import {empty,finalize,correction,savePreset,setScore,setConcession,type Library,type Saved,type Preset} from './records'
-import {read,write} from './storage'
+import {read,write,download} from './storage'
+import {storedRoundReport,makeRangeRecoveryCopy} from './range-recovery'
+import {exportBackup,sameJson} from './records'
+import {insertRoundOnce,validateRoundChanges} from './round-write'
 import {Builder} from './builder'
 import {Btn,Field,Hero,Row,games} from './fields'
 import {ScoreRow,ScoreTable,NotationSelect,AssistPanel,RuleGuide} from './round-tools'
@@ -12,6 +15,7 @@ import {CourseTable,Standings} from './score-panels'
 import {Setup,CourseEditor} from './setup'
 import {History,Backup,Presets,Stats,Help} from './library-screens'
 import {Photo} from './photo'
+import {requirePhotoTarget} from './photo-target'
 import {RecoveryBoundary} from './recovery'
 import {roundStatus,firstMissing,currentHole,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
 import {loadDraft,saveDraft,validSetup,validRule,type SetupDraft,type RuleDraft} from './drafts'
@@ -34,6 +38,7 @@ function ResumeDialog({kind,title,resume,fresh,cancel}:{kind:string,title:string
   return <dialog ref={ref} className="resume-dialog" onCancel={e=>{e.preventDefault();cancel()}} aria-labelledby="resume-title"><h2 id="resume-title">작성 중인 {kind}이 있습니다</h2><p>{title||'이름 없는 초안'}</p><p>새로 작성하면 이 초안을 교체합니다. 이미 저장한 기록은 유지됩니다.</p><div className="screen-work"><Btn primary onClick={resume}>이어서 작성</Btn><Btn onClick={fresh}>초안 대신 새로 작성</Btn><Btn onClick={cancel}>취소</Btn></div></dialog>
 }
 function App(){
+  const [retainedPhotoRound,setRetainedPhotoRound]=useState<Saved>()
   const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
   const [ready,setReady]=useState(false),[loadError,setLoadError]=useState(''),[err,error]=useState(''),[note,notice]=useState('')
   const [cachedSetup]=useState(()=>loadDraft<SetupDraft>('setup-draft',validSetup)),[cachedRule]=useState(()=>loadDraft<RuleDraft>('rule-draft',validRule))
@@ -46,6 +51,7 @@ function App(){
   const [notation,setNotation]=useState<Notation>('relative'),[route,setRoute]=useState(location.hash)
   const [undo,setUndo]=useState<(Saved['events'][number]&{roundId:string})>()
   const [parUndo,setParUndo]=useState<{roundId:string,hole:number,seats:number[],revision:number}>()
+  const createLock=useRef(false),[creating,setCreating]=useState(false)
   const scoreInputs=useRef<HTMLDivElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
   const errorBox=useRef<HTMLParagraphElement>(null),introStarted=useRef(performance.now()),photoDirty=useRef(false),courseDirty=useRef(false),draftStorageFailed=useRef({setup:false,rule:false})
   const routeRef=useRef(route),approvedHash=useRef<string|undefined>(undefined),trail=useRef<{route:string,y:number,focus?:string}[]>([]),returnPosition=useRef<{y:number,focus?:string}|undefined>(undefined)
@@ -54,7 +60,7 @@ function App(){
   const [page,roundId]=route.replace(/^#\/?/,'').split('/'),screen:Screen=Object.hasOwn(titles,page)?page as Screen:'home'
   const round=db.rounds.find(r=>r.id===roundId),current=[...db.rounds].reverse().find(r=>!r.final)
   const h=round?currentHole(round,positions):0
-  const report=round&&(round.final??calculate(round))
+  const report=round&&(round.final??storedRoundReport(round))
   const ranking=report?report.totals.map((points,seat)=>({seat,points})).sort((a,b)=>b.points-a.points):[]
   const leaders=ranking.filter(p=>p.points===ranking[0]?.points)
   const nameRules=(r:Rules)=>r.games.map(g=>games[g.type]).join(' + ')
@@ -100,18 +106,59 @@ function App(){
     const timer=setTimeout(()=>{splash.remove();document.getElementById('root')?.removeAttribute('inert');document.querySelector<HTMLElement>('main h1')?.focus({preventScroll:true})},remaining)
     return()=>clearTimeout(timer)
   },[ready,err])
-  async function commit(f:(d:Library)=>void,message='저장했습니다.',checkpoint=false){
-    if(!ready)return false
-    const op=queue.current.then(async()=>{busy.current=true;error('');try{const d=await write(dbRef.current.revision,f,checkpoint);syncDb(d);notice(message);return true}catch(e){error(friendlyError(e));try{syncDb(await read())}catch{}return false}finally{busy.current=false}})
-    queue.current=op;return op
+  async function commit(
+    mutate: (library: Library) => unknown,
+    message = '저장했습니다.',
+    checkpoint = false,
+    prerequisite?: Promise<boolean>
+  ) {
+    if (!ready) return false
+    const op = queue.current.then(async () => {
+      if (prerequisite && !await prerequisite) return false
+      busy.current = true
+      error('')
+      try {
+        const saved = await write(dbRef.current.revision, library => validateRoundChanges(library, mutate, checkpoint), checkpoint)
+        syncDb(saved)
+        notice(message)
+        return true
+      } catch (cause) {
+        error(friendlyError(cause))
+        try { syncDb(await read()) } catch { /* The last loaded library remains available. */ }
+        return false
+      } finally {
+        busy.current = false
+      }
+    })
+    queue.current = op
+    return op
   }
-  async function finishScores(){
-    if(screen!=='live')return true
-    const active=document.activeElement;if(active instanceof HTMLInputElement&&active.matches('[data-score-input]'))active.blur()
-    const invalid=Array.from(scoreInputs.current?.querySelectorAll<HTMLInputElement>('input[data-score-input]')??[]).find(input=>!input.validity.valid)
-    if(invalid){error(invalid.validationMessage);invalid.focus();invalid.reportValidity();return false}
-    const pending=queue.current;if(await pending===false){if(queue.current===pending)queue.current=Promise.resolve();return false}
-    return true
+  async function finishScores() {
+    if (screen !== 'live') return true
+    const active = document.activeElement
+    if (active instanceof HTMLInputElement && active.matches('[data-score-input]')) active.blur()
+
+    function scoresValid() {
+      const inputs = scoreInputs.current?.querySelectorAll<HTMLInputElement>('input[data-score-input]') ?? []
+      const invalid = Array.from(inputs).find(input => !input.validity.valid || input.getAttribute('aria-invalid') === 'true')
+      if (!invalid) return true
+      error(invalid.validationMessage || '저장하지 못한 타수를 다시 확인하세요.')
+      invalid.focus()
+      invalid.reportValidity()
+      return false
+    }
+    if (!scoresValid()) return false
+    // A failed write in one row can precede a successful write in another.
+    // Inspect row errors after draining the queue as well as on initial blur.
+    let pending
+    do {
+      pending = queue.current
+      if (await pending === false) {
+        if (queue.current === pending) queue.current = Promise.resolve()
+        return false
+      }
+    } while (pending !== queue.current)
+    return scoresValid()
   }
   async function canLeave(){
     const active=document.activeElement;if(active instanceof HTMLInputElement&&active.matches('[data-rule-draft]'))active.blur()
@@ -152,18 +199,32 @@ function App(){
   function freshEdit(p?:Preset,setup=false){setPresetId(p?.id??'');setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);setRuleReturn(setup?(draftNext==='live'?'':draftNext):'');setRuleActive(true);void go('builder')}
   function edit(p?:Preset,setup=false){if(ruleActive)setChoice({kind:'rule',fresh:()=>freshEdit(p,setup)});else freshEdit(p,setup)}
   async function create(){
+    if(createLock.current)return
     const d=structuredClone(newRound);d.title=d.title.trim();d.scores=d.holes.map(()=>d.players.map(()=>null))
     const issues=setupErrors(d);if(Object.keys(issues).length){error(Object.values(issues)[0]);return}
-    if(await commit(lib=>{calculate(d);lib.rounds.push(d)})){setSetupActive(false);setUndo(undefined);setPositions(old=>({...old,[d.id]:0}));void go(draftNext as Screen,d.id,true)}
+    createLock.current=true
+    setCreating(true)
+    try {
+      if(await commit(lib=>insertRoundOnce(lib,d))){
+        setSetupActive(false);setUndo(undefined)
+        await go(draftNext as Screen,d.id,true)
+      }
+    } finally {createLock.current=false;setCreating(false)}
   }
-  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),source='manual'){
-    if(!round)return false;let event:Saved['events'][number]|undefined
-    const ok=await commit(lib=>{const r=lib.rounds.find(r=>r.id===round.id)!,before=r.scores[h][seat],after=typeof value==='function'?value(before):value;setScore(r,h,seat,after,source);event={hole:h,seat,before,after,source}},`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`)
+  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),prerequisite?:Promise<boolean>){
+    if(!round)return false;const source='manual';let event:Saved['events'][number]|undefined
+    const ok=await commit(lib=>{const r=lib.rounds.find(r=>r.id===round.id)!,before=r.scores[h][seat],after=typeof value==='function'?value(before):value;setScore(r,h,seat,after,source);event={hole:h,seat,before,after,source}},`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`,false,prerequisite)
     if(ok){setUndo({...event!,roundId:round.id});setParUndo(undefined)}return ok
   }
-  function openRound(r:Saved,editScores=false){setUndo(undefined);void go(r.final||(!editScores&&calculate(r).complete)?'result':'live',r.id)}
+  function openRound(r:Saved,editScores=false){setUndo(undefined);void go(r.final||(!editScores&&storedRoundReport(r)?.complete)?'result':'live',r.id)}
   async function advanceHole(showResult=false){
     if(!round||advanceLock.current)return
+    if(courseDirty.current){
+      const panel=document.querySelector<HTMLDetailsElement>('details.course-editor')
+      if(panel)panel.open=true
+      error('코스 변경을 저장하거나 취소한 뒤 홀 점수를 저장하세요.')
+      return
+    }
     advanceLock.current=true
     const pendingScores=finishScores();setAdvancing(true)
     if(!await pendingScores){advanceLock.current=false;setAdvancing(false);return}
@@ -191,12 +252,38 @@ function App(){
   const openTask=(task:'photo'|'result')=>{void go(task,target?.id)}
   const parUndoButton=parUndo&&round&&parUndo.roundId===round.id&&!round.final&&round.revision===parUndo.revision?<Btn onClick={undoPar}>{parUndo.hole+1}번 홀 기본 파 저장 취소</Btn>:null
   let hero:ReactNode,body:ReactNode,side:ReactNode
-  if(screen==='setup'){hero=<Hero label="코스와 선수" title={newRound.title||'라운드 준비'} detail={`${newRound.players.length}인 · ${newRound.holes.length}홀`}/>;body=<Setup round={newRound} db={db} update={updateDraft} resize={count=>{const next=resizeCourse(newRound.holes,reserve,count);setReserve(next.reserve);updateDraft(d=>{d.holes=next.holes});setCourseNotice(count===9?'후반 9홀은 초안에 보관했습니다. 다시 18홀로 바꾸면 복구됩니다.':'기존 홀의 파·난도를 유지했습니다. 추가한 홀과 난도 범위를 확인하세요.')}} edit={()=>edit(undefined,true)} start={create} courseNotice={courseNotice}/>}
+  const startedRound=screen==='setup'&&db.rounds.find(r=>r.id===newRound.id)
+  if(startedRound){
+    hero=<Hero label="라운드 준비" title={startedRound.title} detail={startedRound.date}/>
+    body=<section className="form-panel"><h2>이미 시작한 라운드입니다</h2><p>기록한 타수에서 이어서 입력하거나 새 라운드를 만드세요.</p>
+      <Btn primary onClick={()=>openRound(startedRound)}>라운드 열기</Btn><Btn onClick={()=>freshStart()}>새 라운드 만들기</Btn></section>
+  }else if(screen==='setup'){hero=<Hero label="코스와 선수" title={newRound.title||'라운드 준비'} detail={`${newRound.players.length}인 · ${newRound.holes.length}홀`}/>;body=<Setup round={newRound} db={db} update={updateDraft} resize={count=>{const next=resizeCourse(newRound.holes,reserve,count);setReserve(next.reserve);updateDraft(d=>{d.holes=next.holes});setCourseNotice(count===9?'후반 9홀은 초안에 보관했습니다. 다시 18홀로 바꾸면 복구됩니다.':'기존 홀의 파·난도를 유지했습니다. 추가한 홀과 난도 범위를 확인하세요.')}} edit={()=>edit(undefined,true)} start={create} creating={creating} courseNotice={courseNotice}/>}
   if(screen==='builder'){hero=<Hero label={fromSetup?`${newRound.players.length}명 · ${newRound.holes.length}홀에 적용`:'선수 자리로 보관하는 프리셋'} title={name||'모임 룰 만들기'} detail={nameRules(rules)}/>;body=<><p className="save-hint">편집 초안은 이 탭에 보관합니다. {fromSetup?'적용 전까지 라운드 룰은 바뀌지 않습니다.':'기존 라운드의 룰은 바뀌지 않습니다.'}</p><div className="builder-grid"><section className="form-panel"><Builder rules={rules} set={r=>{setRuleActive(true);setRules(r)}} context={fromSetup?newRound:undefined}/></section><section className="form-panel rule-preview"><h2>계산 예시</h2><RuleGuide rules={rules} expanded context={fromSetup?newRound:undefined}/><Field label="프리셋 이름" hint={fromSetup?'이번 라운드에만 적용하면 이름이 없어도 됩니다.':undefined}><input value={name} maxLength={80} onChange={e=>{setRuleActive(true);setName(e.target.value)}}/></Field><Btn onClick={()=>applyRule(true)}>프리셋 저장</Btn></section></div>{fromSetup&&<div className="page-cta"><Btn primary onClick={()=>applyRule(false)}>이번 라운드에만 적용</Btn></div>}</>}
   if(screen==='presets'){hero=<Hero label="저장한 룰" title="나의 게임 룰" detail={`개인 프리셋 ${db.presets.filter(p=>!p.deleted).length}개`}/>;body=<><Presets db={db} commit={commit} start={start} edit={edit} importPreset={importPreset}/>{ruleActive&&<Btn onClick={()=>go('builder')}>작성 중인 룰 이어서 편집</Btn>}</>}
-  if(screen==='live'&&round&&!round.final){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing}><h3>선수별 타수</h3><NotationSelect value={notation} set={async value=>{if(await finishScores())setNotation(value)}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
-    <p id="score-default-help" className="save-hint">기본 E는 파 {cell.par}타입니다. 아래 저장 버튼으로 현재 홀을 저장합니다.</p>
-    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={[round.id,h,i,notation,cell.par,cell.si,p.handicap].join('-')} round={round} hole={h} seat={i} notation={notation} error={error} save={n=>changeScore(i,n)} change={n=>changeScore(i,n)}/>)}</div>
+  const rangeRecovery=!!round&&report===null
+  if(rangeRecovery && (screen==='live'||screen==='result'||screen==='photo')){
+    hero=<Hero label={round.title} title="환산 범위 확인 필요" detail={round.date}/>
+    body=<section className="form-panel"><h2>저장된 타수는 그대로 보관되어 있습니다</h2>
+      <p>이 기록의 환산값이 계산 가능한 범위를 넘었습니다. 원본을 내려받거나 환산율을 0으로 설정한 사본에서 타수와 게임 포인트를 확인하고 계속 입력하세요.</p>
+      <ScoreTable round={round}/>
+      <Btn onClick={()=>download('Notch-range-original.json',exportBackup(db))}>원본 포함 전체 백업 내려받기</Btn>
+      <Btn primary disabled={creating} onClick={async()=>{
+        if(createLock.current)return
+        createLock.current=true;setCreating(true)
+        try {
+          const copy=makeRangeRecoveryCopy(round)
+          if(await commit(lib=>{
+            const original=lib.rounds.find(r=>r.id===round.id)
+            if(!original||!sameJson(original,round))throw Error('원본이 변경되었습니다. 최신 기록을 다시 확인하세요.')
+            return insertRoundOnce(lib,copy)
+          },'기존 타수와 엔진을 보존한 복구 사본을 만들었습니다.'))openRound(copy,true)
+        } catch(e){error(friendlyError(e))}
+        finally{createLock.current=false;setCreating(false)}
+      }}>환산율 0으로 복구 사본 만들기</Btn></section>
+  }
+  if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing}><h3>선수별 타수</h3><NotationSelect value={notation} set={async value=>{if(await finishScores())setNotation(value)}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
+    <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
+    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={[round.id,h,i,notation,cell.par,cell.si,p.handicap].join('-')} round={round} hole={h} seat={i} notation={notation} error={error} save={n=>changeScore(i,n)} change={(n,prerequisite)=>changeScore(i,n,prerequisite)}/>)}</div>
     <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}
     <div className="mobile-score-table"><ScoreTable round={round}/></div>
     {round.environment==='screen'&&<AssistPanel round={round} hole={h} update={(key,data)=>commit(d=>{const r=d.rounds.find(v=>v.id===round.id)!;if(r.final)throw Error('확정된 라운드입니다.');const record=r.assists??={};record[key]={...(record[key]??{mulligans:0,gimme:false,autoHoleOut:false}),...data};r.revision++},'스크린 보조 기록을 저장했습니다.')}/>}
@@ -215,9 +302,28 @@ function App(){
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="라운드·프리셋·확정 장부를 안전하게 보관하세요."/>;body=<Backup db={db} commit={commit} error={error}/>}
   if(screen==='stats'){hero=<Hero label="확정 기록" title="전체 참가자 통계" detail="정정 사본은 중복 집계하지 않습니다."/>;body=<Stats rounds={db.rounds} openRound={openRound}/>}
   if(screen==='help'){body=<Help backup={()=>go('backup')} reload={async()=>{if(await canLeave())location.reload()}}/>}
-  if(screen==='photo'&&round&&!round.final){hero=<Hero label="사진 점수 교정" title={round.title} detail="원본을 확인하고 선택한 셀만 적용하세요."/>;body=<Photo key={round.id} round={round} onDirty={dirty=>{photoDirty.current=dirty}} onCancel={()=>go('live',round.id)} onApply={async(cells,revision)=>{
-    const ok=await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.revision!==revision)throw Error('라운드가 변경되었습니다. 사진을 다시 확인한 뒤 적용하세요.');cells.forEach(c=>{if(c.par!==undefined&&r.holes[c.hole].par!==c.par){r.holes[c.hole].par=c.par;r.revision++}setScore(r,c.hole,c.seat,c.value,c.source)})});if(ok){photoDirty.current=false;void go('live',round.id,true)}return ok
-  }}/>}
+  const photoRound=retainedPhotoRound?.id===roundId ? retainedPhotoRound : round?.final ? undefined : round
+  if(screen==='photo'&&photoRound&&(!rangeRecovery||retainedPhotoRound?.id===roundId)){
+    hero=<Hero label="사진 점수 교정" title={photoRound.title} detail="원본을 확인하고 선택한 셀만 적용하세요."/>
+    body=<Photo key={photoRound.id} initialRound={photoRound} latest={round} onDirty={dirty=>{
+      photoDirty.current=dirty
+      setRetainedPhotoRound(dirty?photoRound:undefined)
+    }} onCancel={()=>round?go(round.final?'result':'live',round.id):go('history')} onApply={async(cells,expected)=>{
+      const ok=await commit(d=>{
+        const target=d.rounds.find(item=>item.id===photoRound.id)
+        requirePhotoTarget(target,expected)
+        for(const cell of cells){
+          if(cell.par!==undefined&&target.holes[cell.hole].par!==cell.par){
+            target.holes[cell.hole].par=cell.par
+            target.revision++
+          }
+          setScore(target,cell.hole,cell.seat,cell.value,cell.source)
+        }
+      })
+      if(ok){photoDirty.current=false;void go('live',photoRound.id,true)}
+      return ok
+    }}/>
+  }
   if((screen==='photo'||screen==='result')&&!body){const photo=screen==='photo',options=db.rounds.slice().reverse().filter(r=>!photo||!r.final),locked=photo&&round?.final
     body=<section className="form-panel"><h2>{locked?'확정된 라운드':roundId&&!round?'라운드를 찾을 수 없습니다':options.length?'라운드를 선택하세요':photo?'교정할 라운드가 필요합니다':'아직 결과 장부가 없습니다'}</h2><p>{locked?round.title+'의 점수를 고치려면 정정 사본을 만드세요.':photo?'사진의 점수를 연결할 코스와 선수를 먼저 정하세요.':'라운드를 만들고 점수를 입력하면 이곳에서 선수별 포인트와 계산 근거를 볼 수 있습니다.'}</p>{locked&&<Btn primary onClick={async()=>{const copy=correction(round);if(await commit(d=>d.rounds.push(copy)))void go('photo',copy.id)}}>정정 사본에서 사진 교정</Btn>}{options.map(r=><Btn key={r.id} onClick={()=>go(screen,r.id)}>{r.title} · {r.date} · {roundStatus(r)}</Btn>)}<Btn primary={!locked} onClick={()=>start(defaults(),undefined,screen)}>{photo?'새 라운드로 사진 교정':'새 라운드로 장부 시작'}</Btn>{!photo&&!db.rounds.length&&<Btn onClick={()=>go('backup')}>백업에서 라운드 복원</Btn>}</section>
   }

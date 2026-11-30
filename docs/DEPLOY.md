@@ -2,7 +2,7 @@
 
 ## 현재 운영과 비용
 
-Cloudflare Pages 정적 Direct Upload, 프로젝트 notch, https://notch-ave.pages.dev/ . 운영 앱0.2.0 / 엔진2.1.0이며 이번 앱0.2.1은 미배포 후보다. notch-legacy는 기존 기록 내보내기용으로 보존한다.
+Cloudflare Pages 정적 Direct Upload, 프로젝트 notch, https://notch-ave.pages.dev/ . 운영 앱0.2.0 / 엔진2.1.0이며 개발 후보 앱0.2.3은 미배포 상태다. notch-legacy는 기존 기록 내보내기용으로 보존한다.
 
 새 유료 API, 결제 연결·한도 상향·저장소 공개 전환·한도 우회용 자체 러너는 추가하지 않는다. Actions 제한 중에도 로컬 시험/문서/검토를 수행하되 실행하지 않은 검증은 보류한다. 무료 할당량은 실제 계정과 공식 정책을 배포 직전에 확인한다. 이 문서는 계정의 남은 무료량을 보증하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/) · [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
@@ -73,5 +73,9 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 
 ## 2026-11-29 UI/UX 0.2.2 개발 후보
 
-[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)를 최신 기준으로 참조한다. 운영은 앱0.2.0이며 이번 후보는 미배포다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)에 당시 후보의 변경을 기록했다. 당시 운영은 앱0.2.0이었다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
 로컬 공유 의존성의 Vite 설정 임시파일 권한 제한에는 `npm run build -- --configLoader native`를 사용한다. Playwright preview도 native 설정 로더를 사용하며 `NOTCH_TEST_PORT`로 별도 포트를 지정할 수 있다. 이는 브라우저 실행 권한이나 Actions 한도를 해제하지 않는다.
+
+## 2026-12-01 후보 검증
+
+운영 소스와 후보 버전, 보존 조건 및 실제 시험 범위는 [0.2.3 수정 기록](qa/reliability-fixes-20261201.md)을 따른다. 운영 0.2.0 검증에는 해당 버전의 테스트를 사용한다.

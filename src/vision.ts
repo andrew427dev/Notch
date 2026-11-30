@@ -4,6 +4,14 @@ import {grossFromText,type Notation} from './score.ts'
 export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
 export type Cell={par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
+
+export function personalScore(raw:string|undefined, notation:Notation='relative', par?:number, handicap=0) {
+  if (!raw || (notation==='relative' && par===undefined)) return null
+  // This layout omits '+' on positive relative scores, e.g. '2' means '+2'.
+  const token=notation==='relative' && /^[1-9]\d?$/.test(raw) ? '+'+raw : raw
+  try { return grossFromText(token,notation,par??0,handicap) }
+  catch { return null }
+}
 function groups(on:boolean[]){const ranges:[number,number][]=[];let start=-1
   for(let i=0;i<=on.length;i++){if(on[i]&&start<0)start=i;if(!on[i]&&start>=0){ranges.push([start,i]);start=-1}}return ranges}
 function signature(mask:Uint8Array,w:number,h:number,box:Box){
@@ -86,6 +94,7 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
     ink[i]=Number(Math.max(r,green,b)-Math.min(r,green,b)<22&&luminance(k)<185)
   }
   const cells:Cell[]=[],notes:string[]=[]
+  const notation=g.notation??'relative', seat=g.seat??0
   for(const [half,top] of [start,back].entries()){
     const section:Cell[]=[]
     const read=(x:number,y:number,bw:number,bh:number,notation?:Notation)=>{
@@ -96,16 +105,17 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
     for(let j=0;j<9;j++){
       const x=first+(j+.5)*column,y=top+pitch*2.46,hole=half*9+j
       const par=read(x,top+pitch*1.44,column*.61,pitch*.55).value
-      const candidate=read(x,y,column*.62,pitch*.57,'relative')
+      const candidate=read(x,y,column*.62,pitch*.57,notation)
       const raw=candidate.raw
-      const delta=raw==='E'?0:raw&&/^[+-]?\d{1,2}$/.test(raw)?Number(raw):null
-      const validPar=par!==null&&par>=3&&par<=6
-      const gross=validPar&&delta!==null?par+delta:null
-      section.push({hole,seat:g.seat??0,raw,par:validPar?par:undefined,value:gross!==null&&gross>=1&&gross<=99?gross:null,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
+      const cardPar=par!==null&&par>=3&&par<=6 ? par : undefined
+      const value=personalScore(raw,notation,cardPar,g.allowances?.[hole]?.[seat]??0)
+      section.push({hole,seat,raw,par:cardPar,value,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
     }
-    const scoreTotal=read((right+last)/2,top+pitch*2.46,column*.73,pitch*.55,'relative').raw
-    const sum=section.every(c=>c.value!==null)?section.reduce((n,c)=>n+c.value!-c.par!,0):null
-    notes.push((half?'후반':'전반')+' 상대타 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(sum!==null&&scoreTotal!==undefined&&Number(scoreTotal)===sum?'일치':'확인 필요'))
+    const scoreTotal=read((right+last)/2,top+pitch*2.46,column*.73,pitch*.55,notation).raw
+    const numberOnCard=(token:string|undefined)=>token==='E'?0:Number(token)
+    const sum=section.every(c=>c.value!==null)?section.reduce((n,c)=>n+numberOnCard(c.raw),0):null
+    const label={relative:'상대타',gross:'총타',net:'Net'}[notation]
+    notes.push((half?'후반':'전반')+' '+label+' 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(sum!==null&&scoreTotal!==undefined&&numberOnCard(scoreTotal)===sum?'일치':'확인 필요'))
     cells.push(...section)
   }
   if(cells.filter(c=>c.par!==undefined).length<14)return null

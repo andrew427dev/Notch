@@ -75,7 +75,14 @@ test('replace preview creates an atomic recovery copy and can restore it after a
   await page.locator('input[type=file]').setInputFiles({name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})
   await page.getByLabel('복원 방식').selectOption('replace');await expect(page.locator('.restore-preview')).toContainText('빠지는 라운드1')
   await page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true}).click();await expect.poll(async()=>(await library(page)).rounds.length).toBe(0)
-  expect((await library(page,'before-restore')).data.rounds).toEqual(original.rounds)
+  const checkpoint = await library(page,'before-restore')
+  expect(checkpoint.data.rounds).toEqual(original.rounds)
+  if (test.info().project.metadata.hasDataFixes !== false) {
+    await page.locator('input[type=file]').setInputFiles({name:'same-empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})
+    await page.getByLabel('복원 방식').selectOption('merge')
+    await expect(page.getByRole('button',{name:'병합 확인',exact:true})).toBeDisabled()
+    expect(await library(page,'before-restore')).toEqual(checkpoint)
+  }
   await page.reload();await page.getByText('복원 전 보관본',{exact:true}).click();await page.getByRole('button',{name:'복원 전 기록 복구 미리보기',exact:true}).click()
   await page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true}).click();await expect.poll(async()=>(await library(page)).rounds).toEqual(original.rounds)
 })

@@ -16,7 +16,9 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
   const latest=newest.find(round=>round.id!==current?.id)
   const unfinished=current?.scores.findIndex(row=>row.includes(null))??-1
   const complete=current?.scores.filter(row=>row.every(value=>value!==null)).length??0
-  const reviewReady=current?roundComplete(current):false
+  const status=current?roundStatus(current):undefined
+  const needsRangeRecovery=status==='환산 범위 확인 필요'
+  const reviewReady=current&&!needsRangeRecovery?roundComplete(current):false
   const resumeHole=current?currentHole(current,positions)+1:1
   const date=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long'}).format(new Date())
   const brandLink=<a className="home-brand" href="#/home" aria-label="Notch 홈">{brand}</a>
@@ -35,14 +37,14 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
         {draftTitle&&<section className="draft-resume"><span>작성 중 · {draftTitle}</span><Btn onClick={resumeDraft}>라운드 설정 이어서 작성</Btn></section>}
         <div className="home-columns"><section className="home-round">
           <article className="round-panel">
-            <small>{current?roundStatus(current)+' / '+(current.environment==='screen'?'스크린':current.environment==='field'?'필드':'환경 미기록'):'첫 티샷 전'}</small>
+            <small>{current?status+' / '+(current.environment==='screen'?'스크린':current.environment==='field'?'필드':'환경 미기록'):'첫 티샷 전'}</small>
             <h2>{current?.title??'라운드를 시작하세요'}</h2>
             <p>{current?current.players.length+'명 · '+current.holes.length+'홀':'함께할 선수와 코스를 정하고 우리 모임의 룰을 골라보세요.'}</p>
             {current&&<div className="hole-summary"><div><strong>{String(unfinished<0?current.holes.length:resumeHole).padStart(2,'0')}</strong> / {current.holes.length}홀</div>
               <div className="hole-strip" aria-hidden="true">{current.scores.map((row,i)=><i key={i} className={row.every(n=>n!==null)?'done':i===unfinished?'next':''}/>)}</div>
               <span>{complete}개 홀 입력 완료</span></div>}
           </article>
-          <Btn primary onClick={current?resume:start}>{current?(reviewReady?'결과 검토·확정':resumeHole+'번 홀 이어서 입력'):'새 라운드'}</Btn>
+          <Btn primary onClick={current?resume:start}>{current?(needsRangeRecovery?'환산 범위 확인':reviewReady?'결과 검토·확정':resumeHole+'번 홀 이어서 입력'):'새 라운드'}</Btn>
         </section><section className="home-quick" aria-label="빠른 시작"><h2>빠른 시작</h2>
           {current&&<button onClick={start} aria-label="새 라운드">새 라운드<small>환경 · 선수 · 프리셋</small></button>}
           <button onClick={photo} aria-label="사진 교정 시작">사진 교정<small>{photoHint}</small></button>

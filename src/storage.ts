@@ -22,7 +22,7 @@ export async function readRestorePoint():Promise<RestorePoint|undefined>{
   const db=await open()
   return new Promise((resolve,reject)=>{const req=db.transaction('library').objectStore('library').get('before-restore');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
 }
-export async function write(expected:number,mutate:(draft:Library)=>void,checkpoint=false):Promise<Library>{
+export async function write(expected:number,mutate:(draft:Library)=>unknown,checkpoint=false):Promise<Library>{
   const db=await open()
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('library','readwrite'),store=tx.objectStore('library'),req=store.get('current')
@@ -32,8 +32,10 @@ export async function write(expected:number,mutate:(draft:Library)=>void,checkpo
         draft=req.result??empty()
         if(draft.revision!==expected)throw Error('다른 탭에서 기록이 바뀌었습니다. 최신 기록을 확인하고 다시 적용하세요.')
         // A replacement and its recovery copy either both commit or both abort.
-        if(checkpoint)store.put({data:structuredClone(draft),createdAt:new Date().toISOString()},'before-restore')
-        mutate(draft);draft.revision=expected+1;store.put(draft,'current')
+        const previous=checkpoint?structuredClone(draft):undefined
+        if(mutate(draft)===false)return
+        if(previous)store.put({data:previous,createdAt:new Date().toISOString()},'before-restore')
+        draft.revision=expected+1;store.put(draft,'current')
       }catch(e){cause=e;tx.abort()}
     }
     tx.oncomplete=()=>resolve(draft)

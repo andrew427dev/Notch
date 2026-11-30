@@ -1,17 +1,17 @@
 # Notch 구조와 검증 경계
 
-React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0, 후보 0.2.1. 현재 계산 엔진은 2.1.0이며 이 변경에서 수정하지 않는다.
+React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0은 엔진 2.1.0을 사용한다. 후보 0.2.3에서 새 라운드는 엔진 2.1.1로 시작한다. 저장된 라운드는 자기 엔진 버전으로 계산한다.
 
 | 경계 | 실제 구현 | 실패·보존 정책 |
 |---|---|---|
-| 순수 계산 | engine.ts, engine-v1-0.ts, engine-v1.ts, engine-v2-0.ts | DOM/DB/네트워크 없이 계산. 라운드 engine으로 디스패치, 알 수 없는 버전 거부 |
-| 기록 명령 | records.ts | setScore·컨시드·확정·정정·프리셋·백업 검증. 확정본 직접 수정 금지 |
+| 순수 계산 | engine.ts, engine-v1-0.ts, engine-v1.ts, engine-v2-0.ts, engine-v2-1.ts | DOM/DB/네트워크 없이 계산. 라운드 engine으로 디스패치, 알 수 없는 버전 거부 |
+| 기록 명령 | records.ts, round-write.ts | setScore·컨시드·확정·정정·프리셋·백업 검증. 확정본 직접 수정 금지 |
 | 로컬 저장 | storage.ts | IndexedDB library/current, revision 비교, 복원 직전 보관본과 교체 원자성 |
 | 입력/표기 | score.ts, ux.ts, app.tsx, score-panels.tsx | Gross/Net/상대타 변환. 명시적 현재 홀 저장만 기본 E 확정 |
-| OCR | photo.tsx, ocr.worker.ts, vision.ts | 로컬 이진화·표 경계·숫자 원형 비교. 매핑·후보·파 변경을 사용자 승인 후 적용 |
-| 파일 선택 | import-files.ts, library-screens.tsx | 크기 제한, 파일 해시 중복 제거, 마지막 선택만 미리보기. 취소·이탈 후 늦은 결과 폐기 |
+| OCR | photo.tsx, ocr.worker.ts, vision.ts | 로컬 이진화·표 경계·숫자 원형 비교. 승인할 때 트랜잭션 안에서 라운드·선수·홀 상태를 다시 대조 |
+| 파일 선택 | import-files.ts, backup-reader.ts, library-screens.tsx | 사진·프리셋 크기 제한, 대용량 schema 1 백업 분할 읽기, 사진 파일 해시 중복 제거, 마지막 선택만 미리보기. 취소·이탈 후 늦은 결과 폐기 |
 | 화면 오류 | recovery.tsx | 렌더 오류 시 기록 다운로드/복구 경로. 데이터 자동 변경 없음 |
-| 앱 셸 | scripts/cache.mjs, public 자산 | 빌드 해시별 캐시. 열린 탭 강제 재로드 없음. 한 세대 전 자산 보존 |
+| 앱 셸 | scripts/cache.mjs, public 자산 | 빌드 해시별 캐시. 열린 탭 강제 재로드 없음. 최근 활성화된 이전 캐시 최대 두 개 보존 |
 | 배포 검증 | release.mjs, release-assets.mjs, verify-published-assets.mjs | 하나의 릴리스 선택, HTTP·MIME·해시·참조/캐시 자산 누락 검사 |
 
 계산은 최대 8명·18홀 전체 스냅샷으로 다시 시작해 이월·조기 종료 상태 누락을 피한다. 새 라운드 생성 때 규칙을 값 복사하고 과거 리포트를 보존한다. 총합 후핸디의 0.5P는 안전한 반 단위로 검증한다. UI 설명 치환은 저장 결과를 수정하지 않는다.
@@ -36,5 +36,5 @@ React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0, 후보 0.2.1. 현재 계
 
 ## 2026-11-29 UI/UX 0.2.2 개발 후보
 
-[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)를 최신 기준으로 참조한다. 운영은 앱0.2.0이며 이번 후보는 미배포다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+[24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)에 당시 후보의 변경을 기록했다. 당시 운영은 앱0.2.0이었다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
 `ux-improvements.ts`는 선수 자리 보존 재배열·사진 승인 영향·룰 설명·소계의 순수 함수다. `navigation-menu.tsx`는 닫기와 포커스, `backup-activity.tsx`는 비필수 로컬 활동 표시를 담당한다.

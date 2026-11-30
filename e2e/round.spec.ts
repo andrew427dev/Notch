@@ -91,7 +91,8 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   expect(page.url()).not.toBe(finalUrl.replace('/result/','/photo/'))
   await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const path=await (await download).path()
-  const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto('http://127.0.0.1:4173/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto('http://127.0.0.1:4173/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
+  origin.available=true
+  const fresh=await browser.newContext({baseURL:origin.url});try{const p=await fresh.newPage();await p.goto('/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto('/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
 })
 test('multiple local OCR images require review before atomic score import',async({page})=>{
   await create(page);await page.getByRole('button',{name:'사진에서 가져오기'}).click()
@@ -153,7 +154,8 @@ test('a damaged backup is rejected without losing existing scores',async({page})
   await page.locator('input[type=file]').setInputFiles(validPath!)
   await expect(page.getByRole('group',{name:'복원 미리보기'})).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByRole('button',{name:'병합 확인'}).click();await expect(page.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'병합 확인'})).toBeDisabled()
+  await expect(page.getByText('이미 같은 기록입니다. 이전 복구 지점이 유지됩니다.',{exact:true})).toBeVisible()
   await navigate(page,'스코어카드');await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('5')
 })
 test('two tabs report a stale write and keep the first committed value',async({page,context})=>{

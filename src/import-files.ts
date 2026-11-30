@@ -1,13 +1,18 @@
-import {mergeBackup,parseBackup,type Library} from './records.ts'
+import {parseBackup,validateBackup,type Library} from './records.ts'
+
+import {readLargeBackup} from './backup-reader.ts'
 
 function check(current:()=>boolean){if(!current())throw new DOMException('선택이 취소되거나 바뀌었습니다.','AbortError')}
-export async function readBackupSelection(file:Pick<File,'size'|'text'>,db:Library,current:()=>boolean){
+export async function readBackupSelection(file:Pick<File,'size'|'text'>&Partial<Pick<Blob,'stream'>>, _db:Library,current:()=>boolean,onRepair?:(count:number)=>void){
   check(current)
-  if(file.size>20_000_000)throw Error('20MB 이하 백업 파일을 선택하세요.')
+  if(file.size>20_000_000&&typeof file.stream==='function'){
+    const envelope=await readLargeBackup({stream:()=>file.stream!()},current)
+    check(current)
+    return validateBackup(envelope,onRepair)
+  }
   const raw=await file.text()
   check(current)
-  const data=parseBackup(raw);mergeBackup(db,data)
-  return data
+  return parseBackup(raw,onRepair)
 }
 export async function readPhotoSelection(files:Pick<File,'size'|'arrayBuffer'>[],existingHashes:string[],current:()=>boolean){
   check(current)

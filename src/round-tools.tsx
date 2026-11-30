@@ -29,46 +29,113 @@ export function RuleGuide({rules,expanded=false,context}:{rules:Rules;expanded?:
 export function ScoreTable({round}:{round:Saved}){
  return <details className="score-table"><summary>전체 스코어카드 · {round.holes.length}홀</summary><div tabIndex={0} role="region" aria-label="홀별 총타 표"><table><thead><tr><th>선수</th>{round.holes.map((_,h)=><th key={h}>{h+1}</th>)}<th>합계</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th>{round.scores.map((row,h)=><td key={h}>{row[s]??'—'}</td>)}<td>{scoreSubtotal(round.scores,s)??'—'}{round.scores.some(row=>row[s]===null)&&<small>입력분</small>}</td></tr>)}</tbody></table></div></details>
 }
-export function ScoreRow({round,hole,seat,notation,save,change,error}:{round:Saved,hole:number,seat:number,notation:Notation,save:(v:number|null)=>Promise<boolean>,change:(v:number|null|((v:number|null)=>number|null))=>Promise<boolean>,error:(v:string)=>void}){
- const p=round.players[seat],h=round.holes[hole],v=round.scores[hole][seat],hc=allowance(p.handicap,h.si,round.holes.length)
- const initial=displayScore(v??h.par,notation,h.par,hc),[input,setInput]=useState(initial),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[pendingSteps,setPendingSteps]=useState(0)
- const inputRef=useRef<HTMLInputElement>(null),generation=useRef(0),saveFailed=useRef(false),id=useId(),[validation,setValidation]=useState('')
- useEffect(()=>{inputRef.current?.setCustomValidity('');setInput(initial);setDirty(false);setValidation('');saveFailed.current=false},[initial,v])
- async function adjust(value:number|null|((v:number|null)=>number|null)){setPendingSteps(n=>n+1);try{const ok=await change(value);if(!ok&&inputRef.current){saveFailed.current=true;const message='타수 저장에 실패했습니다. 기존 값을 확인하고 다시 입력하세요.';inputRef.current.setCustomValidity(message);setValidation(message);setDirty(true)}}finally{setPendingSteps(n=>n-1)}}
- const state=validation?'error':saving||pendingSteps>0?'saving':dirty?'editing':v===null?'empty':'saved'
- const status=validation?'입력 확인 필요':saving||pendingSteps>0?'저장 중…':dirty?'편집 중 · 아직 저장되지 않음':v===null?'E · 저장 전':`${v===h.par?'파 E':(v<h.par?'언더파 ':'오버파 ')+(v>h.par?'+':'')+(v-h.par)} · 저장됨`
- return <div className="stepper score-row" data-state={state}><span className="score-name"><b>{p.name}</b><small role="status">{status}</small><button className="par-shortcut" disabled={!!validation} aria-label={p.name+' 파로 입력'} onClick={()=>adjust(h.par)}>파로</button></span><button disabled={!!validation} aria-label={p.name+' 한 타 줄이기'} onClick={()=>adjust(n=>Math.max(1,(n??h.par)-1))}>−</button><span className="score-input-wrap"><input ref={inputRef} data-score-input data-dirty={dirty||saving||pendingSteps>0?'true':undefined} aria-label={p.name+' 타수'} aria-invalid={!!validation||undefined} aria-describedby={[v===null?'score-default-help':'',id+'-context',validation?id+'-error':''].filter(Boolean).join(' ')} disabled={saving||pendingSteps>0} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'} onChange={e=>{
-   generation.current++;saveFailed.current=false;setInput(e.target.value);setDirty(true)
-   try{grossFromText(e.target.value,notation,h.par,hc);e.target.setCustomValidity('');setValidation('')}
-   catch(err){e.target.setCustomValidity((err as Error).message);setValidation((err as Error).message)}
- }} onBlur={async e=>{
-   // Validation can focus the field; blurring it again must not retry a failed
-   // save until the user explicitly changes the draft.
-   if(!dirty||saving||saveFailed.current)return
-   const element=e.currentTarget,attempt=++generation.current
-   try{
-     const value=grossFromText(input,notation,h.par,hc)
-     element.setCustomValidity('');error('')
-     if(value===v){setInput(initial);setDirty(false);return}
-     setSaving(true)
-     const saved=await save(value)
-     // A later edit or a remounted cell owns its own draft and validity.
-     if(attempt!==generation.current||!element.isConnected)return
-     if(saved){setInput(displayScore(value??h.par,notation,h.par,hc));setDirty(false)}
-     else{
-       saveFailed.current=true
-       element.setCustomValidity('타수 저장에 실패했습니다. 타수를 다시 입력해 저장한 뒤 이동하세요.');setValidation(element.validationMessage)
-       setDirty(true)
-     }
-   }catch(err){
-     if(attempt!==generation.current||!element.isConnected)return
-     const message=(err as Error).message
-     saveFailed.current=true
-     element.setCustomValidity(message);setValidation(message)
-     // Keep validation in the row. A new page-level alert on blur moves the
-     // pending pointer target (for example Undo) before its click can fire.
-   }finally{if(element.isConnected)setSaving(false)}
- }} onFocus={e=>e.currentTarget.select()} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/><span className="sr-only" id={id+'-context'}>{hole+1}번 홀, 파 {h.par}</span></span><button disabled={!!validation} aria-label={p.name+' 한 타 늘리기'} onClick={()=>adjust(n=>Math.min(99,(n??h.par)+1))}>+</button>{validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}</div>
+type ScoreChange = number | null | ((current: number | null) => number | null)
+type ScoreRowProps = {
+  round: Saved
+  hole: number
+  seat: number
+  notation: Notation
+  save: (value: number | null) => Promise<boolean>
+  change: (value: ScoreChange, prerequisite?: Promise<boolean>) => Promise<boolean>
+  error: (message: string) => void
+}
+
+export function ScoreRow({round, hole, seat, notation, save, change, error}: ScoreRowProps) {
+  const player = round.players[seat], courseHole = round.holes[hole], stored = round.scores[hole][seat]
+  const handicap = allowance(player.handicap, courseHole.si, round.holes.length)
+  const display = (gross: number | null) => displayScore(gross ?? courseHole.par, notation, courseHole.par, handicap)
+  const initial = display(stored)
+  const [input, setInput] = useState(initial), [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false), [pendingSteps, setPendingSteps] = useState(0)
+  const [validation, setValidation] = useState(''), id = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const pendingText = useRef<Promise<boolean> | undefined>(undefined)
+  const failedWrite = useRef(false)
+
+  useEffect(() => {
+    // A conflict reloads the current library before the failed save resolves.
+    // Keep the typed draft until the user can correct or retry it.
+    if (pendingText.current || failedWrite.current) return
+    inputRef.current?.setCustomValidity('')
+    setInput(initial)
+    setDirty(false)
+    setValidation('')
+  }, [initial, stored])
+
+  function setProblem(message: string) {
+    inputRef.current?.setCustomValidity(message)
+    setValidation(message)
+  }
+  async function adjust(value: ScoreChange) {
+    if (failedWrite.current || !inputRef.current?.validity.valid) return
+    setPendingSteps(n => n + 1)
+    try {
+      // Queue immediately so a concurrent "next hole" waits for this step too.
+      const ok = await change(value, pendingText.current)
+      if (!ok && inputRef.current) {
+        failedWrite.current = true
+        setProblem('타수 저장에 실패했습니다. 기존 값을 확인하고 다시 입력하세요.')
+        setDirty(true)
+      }
+    } finally { setPendingSteps(n => n - 1) }
+  }
+  async function persist(element: HTMLInputElement) {
+    if (!dirty || pendingText.current || failedWrite.current) return
+    let value: number | null
+    try { value = grossFromText(input, notation, courseHole.par, handicap) }
+    catch (e) { setProblem((e as Error).message); return }
+    if (value === stored) { setInput(initial); setDirty(false); return }
+    setProblem('')
+    error('')
+    setSaving(true)
+    const write = save(value)
+    pendingText.current = write
+    try {
+      const ok = await write
+      if (!element.isConnected) return
+      if (ok) {
+        setInput(display(value))
+        setDirty(false)
+      } else {
+        failedWrite.current = true
+        setProblem('타수 저장에 실패했습니다. 타수를 다시 입력해 저장한 뒤 이동하세요.')
+        setDirty(true)
+      }
+    } finally {
+      pendingText.current = undefined
+      if (element.isConnected) setSaving(false)
+    }
+  }
+  const state = validation ? 'error' : saving || pendingSteps ? 'saving' : dirty ? 'editing' : stored === null ? 'empty' : 'saved'
+  const emptyLabel = notation === 'relative' ? 'E · 저장 전' : '미입력 · 저장 시 총타 ' + courseHole.par + (notation === 'net' ? ' / Net ' + initial : '')
+  const status = validation ? '입력 확인 필요' : saving || pendingSteps ? '저장 중…' : dirty ? '편집 중 · 아직 저장되지 않음'
+    : stored === null ? emptyLabel : (stored === courseHole.par ? '파 E' : (stored < courseHole.par ? '언더파 ' : '오버파 +') + (stored - courseHole.par)) + ' · 저장됨'
+  return <div className="stepper score-row" data-state={state}>
+    <span className="score-name"><b>{player.name}</b><small role="status">{status}</small>
+      <button className="par-shortcut" disabled={!!validation} aria-label={player.name+' 파로 입력'} onClick={()=>adjust(courseHole.par)}>파로</button></span>
+    <button disabled={!!validation} aria-label={player.name+' 한 타 줄이기'} onClick={()=>adjust(n=>Math.max(1,(n??courseHole.par)-1))}>−</button>
+    <span className="score-input-wrap"><input ref={inputRef} data-score-input data-dirty={dirty||saving||pendingSteps?'true':undefined}
+      aria-label={player.name+' 타수'} aria-invalid={!!validation||undefined}
+      aria-describedby={[stored===null?'score-default-help':'',id+'-context',validation?id+'-error':''].filter(Boolean).join(' ')}
+      disabled={saving||pendingSteps>0} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'}
+      onChange={e=>{
+        failedWrite.current=false
+        setInput(e.target.value);setDirty(true)
+        try {grossFromText(e.target.value,notation,courseHole.par,handicap);setProblem('')}
+        catch(err){setProblem((err as Error).message)}
+      }}
+      onBlur={e=>{void persist(e.currentTarget)}}
+      onFocus={e=>e.currentTarget.select()}
+      onKeyDown={e=>{
+        if(e.key!=='Enter')return
+        e.preventDefault()
+        if(!e.currentTarget.validity.valid){error(e.currentTarget.validationMessage);return}
+        e.currentTarget.blur()
+      }}/>
+      <span className="sr-only" id={id+'-context'}>{hole+1}번 홀, 파 {courseHole.par}</span></span>
+    <button disabled={!!validation} aria-label={player.name+' 한 타 늘리기'} onClick={()=>adjust(n=>Math.min(99,(n??courseHole.par)+1))}>+</button>
+    {validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}
+  </div>
 }
 export function NotationSelect({value,set}:{value:Notation,set:(v:Notation)=>void}){
  return <Select label="점수 표기" value={value} options={{gross:'총타 · Gross',net:'네트 · Net',relative:'파 대비 · E, +1, −1'}} onChange={set}/>

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useState} from 'react'
 import type {Library,Saved} from './records'
 import {Btn,Field,Num,Row,games} from './fields'
 import {removeSetupPlayer,nextPlayerName} from './ux-improvements'
@@ -10,11 +10,17 @@ export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:
     <Num label={`${i+1}번 난도`} value={h.si} min={1} max={holes.length} error={holes.some((v,j)=>j!==i&&v.si===h.si)?`${i+1}번 홀: 난도 ${h.si}이 중복됩니다.`:undefined} onChange={n=>onChange(i,'si',n)}/>
   </div>)}</div></>
 }
-export function Setup({round,db,update,resize,edit,start,courseNotice}:{round:Saved,db:Library,update:(f:(r:Saved)=>void)=>void,resize:(n:number)=>void,edit:()=>void,start:()=>void,courseNotice:string}){
+export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:{round:Saved,db:Library,update:(f:(r:Saved)=>void)=>void,resize:(n:number)=>void,edit:()=>void,start:()=>void,creating:boolean,courseNotice:string}){
   const errors=setupErrors(round)
   const [attempted,attempt]=useState(false)
   const canRemove=(i:number)=>round.players.length>2&&!round.rules.games.some(g=>g.pair?.includes(i))
-  const remove=(i:number)=>update(d=>Object.assign(d,removeSetupPlayer(d,i)))
+  const remove=(i:number)=>update(d=>{
+    const next=removeSetupPlayer(d,i)
+    d.players=next.players
+    d.scores=next.scores
+    d.rules=next.rules
+    delete d.preset
+  })
   return <>
     <p className="save-hint">설정 초안은 이 탭에 보관됩니다. 홈으로 이동해도 이어서 작성할 수 있습니다.</p>
     <div className="setup-grid">
@@ -39,17 +45,18 @@ export function Setup({round,db,update,resize,edit,start,courseNotice}:{round:Sa
         <p className="field-hint">기록은 현재 브라우저·이 주소에 저장됩니다. 기기를 옮길 때는 기록의 백업·복원을 사용하세요.</p>
       </section>
     </div>
-    <div className="page-cta"><Btn primary onClick={()=>{attempt(true);start()}}>라운드 시작</Btn></div>
+    <div className="page-cta"><Btn primary disabled={creating} onClick={()=>{attempt(true);start()}}>{creating?'라운드 여는 중…':'라운드 시작'}</Btn></div>
   </>
 }
 export function CourseEditor({round,save,onDirty}:{round:Saved,onDirty:(dirty:boolean)=>void,save:(holes:Saved['holes'])=>Promise<boolean>}){
   const [holes,setHoles]=useState(()=>structuredClone(round.holes)),[saving,setSaving]=useState(false)
-  useEffect(()=>{onDirty(JSON.stringify(holes)!==JSON.stringify(round.holes))},[holes,round.holes])
+  const dirty=JSON.stringify(holes)!==JSON.stringify(round.holes)
+  useLayoutEffect(()=>{onDirty(dirty)},[dirty])
   useEffect(()=>()=>onDirty(false),[])
   const invalid=Object.keys(setupErrors({...round,holes})).some(k=>k.startsWith('par-')||k.startsWith('si-'))
   return <details className="course-editor"><summary>코스 파·난도 수정</summary>
     <p>미확정 라운드의 코스를 수정합니다. 이미 저장한 총타는 유지하고 파 대비·핸디·게임 결과를 다시 계산합니다.</p>
     <fieldset disabled={saving}><CourseFields holes={holes} onChange={(i,key,n)=>setHoles(old=>old.map((h,j)=>j===i?{...h,[key]:n}:h))}/>
-    <Btn disabled={invalid} onClick={async()=>{setSaving(true);try{await save(holes)}finally{setSaving(false)}}}>코스 변경 저장</Btn></fieldset>
+    <Btn disabled={invalid} onClick={async()=>{setSaving(true);try{await save(holes)}finally{setSaving(false)}}}>코스 변경 저장</Btn>{dirty&&<Btn onClick={()=>setHoles(structuredClone(round.holes))}>코스 변경 취소</Btn>}</fieldset>
   </details>
 }

@@ -1,9 +1,9 @@
 import {test,expect,type Page} from '@playwright/test'
-import {defaults,ENGINE} from '../src/engine'
+import {defaults} from '../src/engine'
 
 function backup(ids=['constructor','__proto__','toString','safe-round~1']){
   return {format:'golf-ledger',schemaVersion:1,data:{version:1,revision:0,presets:[],rounds:ids.map(id=>({
-    id,title:'QA '+id,date:'2026-11-28',revision:0,events:[],engine:ENGINE,
+    id,title:'QA '+id,date:'2026-11-28',revision:0,events:[],engine:'2.1.0',
     players:[0,1].map(i=>({id:String(i),name:'선수 '+i,handicap:0})),
     holes:Array.from({length:9},(_,i)=>({par:4,si:i+1})),scores:[[5,4],...Array.from({length:8},()=>[null,null])],rules:defaults()
   }))}}

@@ -1,0 +1,3 @@
+{"check":"score write and backup remain consistent","expected":"reject the unsafe change while keeping a readable round, or calculate and restore it","actual":{"throughBefore":15,"acceptError":null,"row16":[7,4],"recalc":"환산 범위","reimport":"환산 범위"},"passes":false}
+{"check":"empty bonus target on already won match","expected":{"complete":true,"totals":[7,-7]},"actual":{"control":[true,[7,-7]],"progress":{"lead":5,"played":5,"closed":true},"complete":false,"totals":[0,0]},"passes":false}
+{"check":"self-exported backup can be reimported","expected":{"largeRestored":145},"actual":{"oneBytes":139712,"smallRestored":1,"roundCount":145,"bytes":20237540,"largeRestored":null,"restoreError":"20MB 이하 백업 파일을 선택하세요."},"passes":false}

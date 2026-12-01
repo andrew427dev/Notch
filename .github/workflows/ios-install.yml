@@ -65,6 +65,16 @@ jobs:
         id: install_ui
         working-directory: e2e/install
         run: |
+          set -euo pipefail
+          record_worker() {
+            if sum=$(curl -fsS --max-time 15 --header 'Cache-Control: no-cache' https://notch-ave.pages.dev/sw.js | shasum -a 256); then
+              echo "Production sw.js SHA-256 ($1): ${sum%% *}"
+            else
+              echo "::warning::Production sw.js fingerprint unavailable ($1)."
+            fi
+          }
+          record_worker before
+          trap 'record_worker after' EXIT
           xcrun simctl openurl "$SIMULATOR_ID" https://notch-ave.pages.dev/
           xcodebuild test -project GolfInstallCheck.xcodeproj -scheme Install -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Install.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Inspect simulator web clips

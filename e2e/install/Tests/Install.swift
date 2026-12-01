@@ -11,25 +11,48 @@ final class GolfInstall: XCTestCase {
         let home = safari.staticTexts["나의 라운드"]
         XCTAssertTrue(home.waitForExistence(timeout: 35), safari.debugDescription)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let shareQuery = NSPredicate(format: "label BEGINSWITH[c] 'Share' OR identifier == 'ShareButton'")
+        let shareQuery = NSPredicate(format: "identifier == 'ShareButton' OR label IN[c] %@",
+                                     ["Share", "Share…", "Share..."])
         func shareControl() -> XCUIElement? {
             for app in [safari, springboard] {
-                let found = app.descendants(matching: .any).matching(shareQuery).allElementsBoundByIndex
-                if let target = found.first(where: { $0.exists && $0.isHittable }) { return target }
+                let matches = app.descendants(matching: .any).matching(shareQuery)
+                if let target = matches.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.frame.isEmpty }) {
+                    return target
+                }
             }
             return nil
         }
-        if shareControl() == nil {
-            let more = safari.buttons["More"]
-            XCTAssertTrue(more.waitForExistence(timeout: 8), safari.debugDescription)
-            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            let visible = safari.descendants(matching: .any).matching(shareQuery).firstMatch
-            if !visible.waitForExistence(timeout: 3) && shareControl() == nil {
-                let menu = safari.buttons["Page Menu"]
-                if menu.exists && menu.isHittable { menu.tap() }
+        func waitForShare() -> XCUIElement? {
+            let deadline = Date(timeIntervalSinceNow: 4)
+            repeat {
+                if let control = shareControl() { return control }
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+            } while Date() < deadline
+            return nil
+        }
+        let pageMenu = safari.otherElements["PageFormatMenu"].firstMatch
+        let toolbarMore = safari.buttons.matching(NSPredicate(
+            format: "label == 'More' AND identifier != 'MoreMenuItem'"
+        )).firstMatch
+        var share = shareControl()
+        // On a fresh phone the first toolbar tap can dismiss Safari's onboarding tip.
+        for _ in 0..<2 {
+            guard share == nil, !pageMenu.exists, toolbarMore.exists, toolbarMore.isHittable else { break }
+            toolbarMore.tap()
+            share = waitForShare()
+        }
+        if share == nil {
+            let pageButton = safari.buttons["PageFormatMenuButton"].firstMatch
+            if !pageMenu.exists, pageButton.exists, pageButton.isHittable {
+                pageButton.tap()
+            }
+            if pageMenu.waitForExistence(timeout: 4) {
+                let more = pageMenu.buttons["MoreMenuItem"].firstMatch
+                if more.exists && more.isHittable { more.tap() }
+                share = waitForShare()
             }
         }
-        guard let share = shareControl() else {
+        guard let share else {
             let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             attachment.name = "Safari controls at share step"
             attachment.lifetime = .keepAlways

@@ -6,7 +6,7 @@
 |---|---|---|
 | P01·P02 · 0.2.4 로컬 후보 | 제공된 스크린 카드 1장(1090 × 2048). 전체 및 비식별 표 영역 각각 자동/개인 모드로 검사. 각 조건에서 교정 전 파·상대타·총타 각각 18/18, 오독·누락 0. | 다른 양식과 필드 종이 카드. 동일 카드의 네 조건은 독립 표본 4장이 아니다. |
 | P03 · 같은 후보 | 제품 승인·저장 함수로 명시적으로 반영해 전반 43, 후반 37, 총 80타. 다른 선수의 점수는 미입력. | 실사진으로 브라우저의 파일 선택 → 교정 → 승인 버튼 → 재열기. |
-| iOS Safari · 운영 v015 | iPhone 17 Pro / iOS 26.2 시뮬레이터에서 운영 홈·공유 메뉴에 도달. 홈 화면 추가 행을 발견하지 못해 실패, WebClip 없음. | 수정한 UI 검사 재실행, 실물 iPhone 및 Android 설치·오프라인·접근성. |
+| iOS Safari · 운영 v015 | iPhone 17 Pro / iOS 26.2에서 홈 화면 설치, Notch 아이콘 독립 실행, 새 라운드 진입 성공. `Notch`, `https://notch-ave.pages.dev/`, `FullScreen=True`인 WebClip 1건. [XCTest 1/1 실행](https://github.com/andrew427dev/Notch/actions/runs/46611043462/job/142516067997) | 실물 iPhone 및 Android의 설치·완전 종료·오프라인 입력과 재열기·접근성. |
 
 [실행 결과와 소스별 상세 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)
 

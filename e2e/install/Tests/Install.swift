@@ -193,7 +193,7 @@ final class GolfInstall: XCTestCase {
 
         // A launched WebClip can render before WebKit exposes its accessibility subtree.
         // Tap the actual label in this foreground app using either AX or its rendered pixels.
-        func standaloneLabel(_ label: String, button: Bool, timeout: TimeInterval) throws -> XCUICoordinate? {
+        func standaloneLabel(_ label: String, button: Bool, timeout: TimeInterval) -> XCUICoordinate? {
             let deadline = Date(timeIntervalSinceNow: timeout)
             repeat {
                 guard standalone.state == .runningForeground else { return nil }
@@ -202,21 +202,21 @@ final class GolfInstall: XCTestCase {
                 if item.exists, item.isHittable {
                     return item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 }
-                if let coordinate = try visibleLabel([label], in: standalone, languages: ["ko-KR", "en-US"]) {
+                if let coordinate = try? visibleLabel([label], in: standalone, languages: ["ko-KR", "en-US"]) {
                     return coordinate
                 }
                 RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
             } while Date() < deadline
             return nil
         }
-        guard let start = try standaloneLabel("새 라운드", button: true, timeout: 90) else {
+        guard let start = standaloneLabel("새 라운드", button: true, timeout: 90) else {
             capture("Standalone app waiting for New Round")
             XCTFail("New Round did not appear. " + standalone.debugDescription)
             return
         }
         capture("Standalone home before New Round")
         start.tap()
-        guard try standaloneLabel("어디서 플레이하나요?", button: false, timeout: 35) != nil else {
+        guard standaloneLabel("어디서 플레이하나요?", button: false, timeout: 35) != nil else {
             capture("Standalone screen after New Round tap")
             XCTFail("Expected the setup form heading after tapping New Round. " + standalone.debugDescription)
             return

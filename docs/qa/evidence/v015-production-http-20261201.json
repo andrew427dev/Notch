@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-01T09:09:40.196Z",
+  "scope": "HTTP assets, MIME, security headers and cache version only",
+  "manifest": "docs/releases/v015-notch-address.json",
+  "source": "c0012746e6f48d5091a0684c133cee064181b913",
+  "version": "0.2.0",
+  "appUrl": "https://notch-ave.pages.dev/",
+  "deployment": "https://notch-ave.pages.dev/",
+  "origins": [
+    {
+      "origin": "https://notch-ave.pages.dev",
+      "assets": [
+        {
+          "path": "index.html",
+          "sha256": "ab85663e1f402cb127d0736b83e82b5a982d77d4b2d9413d2886258a68dfc8cd",
+          "mime": "text/html; charset=utf-8",
+          "bytes": 4332
+        },
+        {
+          "path": "icon-192.png",
+          "sha256": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+          "mime": "image/png",
+          "bytes": 8827
+        },
+        {
+          "path": "icon-180.png",
+          "sha256": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+          "mime": "image/png",
+          "bytes": 8242
+        },
+        {
+          "path": "notch.svg",
+          "sha256": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+          "mime": "image/svg+xml",
+          "bytes": 549
+        },
+        {
+          "path": "manifest.webmanifest",
+          "sha256": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+          "mime": "application/manifest+json",
+          "bytes": 500
+        },
+        {
+          "path": "assets/index-BqffzUtH.js",
+          "sha256": "5973275bf9b7667811744f28a5e02ae356535017774ea2cb9e70077dd9f4326f",
+          "mime": "application/javascript",
+          "bytes": 332213
+        },
+        {
+          "path": "assets/index-B1WcVurp.css",
+          "sha256": "bce6474b442732b2a6f47ce50455dfaa0c834e3097ed0f790eeba1eda5a4b1c3",
+          "mime": "text/css; charset=utf-8",
+          "bytes": 25152
+        },
+        {
+          "path": "assets/ocr.worker-D8cutAmZ.js",
+          "sha256": "9b7b8bb8c7627edb5b13ce530c995c7a334fc71b058569f7cda496638f9ca94a",
+          "mime": "application/javascript",
+          "bytes": 8158
+        },
+        {
+          "path": "sw.js",
+          "sha256": "eadab1fa5510e6b0f240a0876cd881feefd024866bda78794c665d926fba91f4",
+          "mime": "application/javascript",
+          "bytes": 1578
+        },
+        {
+          "path": "icon-512.png",
+          "sha256": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+          "mime": "image/png",
+          "bytes": 10033
+        }
+      ],
+      "securityHeaders": {
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "x-frame-options": "DENY"
+      },
+      "cacheVersion": "golf-ledger-ca617a15df9f4222"
+    }
+  ]
+}

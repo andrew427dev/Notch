@@ -9,8 +9,8 @@ import xml.etree.ElementTree as ET
 
 evidence = Path(os.environ['EVIDENCE'])
 origin = 'https://notch-ave.pages.dev/'
-summary = {'origin': origin, 'browserHome': False, 'installAction': None, 'newWebApk': None,
-           'launcherEntry': None, 'standaloneHome': False}
+summary = {'origin': origin, 'browserDocumentLoaded': False, 'browserHome': False, 'installAction': None,
+           'newWebApk': None, 'launcherEntry': None, 'shortcutOpened': False, 'standaloneHome': False}
 
 
 def run(*args, check=True, seconds=12):
@@ -73,6 +73,38 @@ def webapks():
             if line.startswith('package:org.chromium.webapk.')}
 
 
+def onboarding_action(ui):
+    return find(ui, ('use without an account', 'continue without an account', 'use without account',
+                     'accept & continue', 'no thanks', 'not now', "don’t allow", "don't allow", 'dismiss',
+                     'skip', 'got it', 'continue without signing in'), ('fre_dismiss_button', 'negative_button'))
+
+
+def inspect_launcher_shortcut():
+    shell('input', 'keyevent', 'KEYCODE_HOME')
+    width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
+    for page in range(3):
+        ui = tree()
+        save(f'04-launcher-shortcut-page-{page}', ui)
+        for node in ui.iter('node'):
+            a = node.attrib
+            label = (a.get('text', '') + ' ' + a.get('content-desc', '')).casefold()
+            if 'launcher' in a.get('package', '') and ('notch' in label or '노치' in label):
+                tap(node)
+                for _ in range(10):
+                    actual = pages()
+                    if home(actual, True) or home(actual, False):
+                        summary['shortcutOpened'] = True
+                        summary['shortcutPages'] = actual
+                        summary['standaloneHome'] = home(actual, True)
+                        save('05-shortcut-opened')
+                        return
+                    time.sleep(1)
+                return
+        if page < 2:
+            shell('input', 'swipe', str(width * 8 // 10), str(height // 2),
+                  str(width * 2 // 10), str(height // 2), '350')
+
+
 def check():
     initial_packages = webapks()
     run('adb', 'forward', 'tcp:9222', 'localabstract:chrome_devtools_remote')
@@ -80,20 +112,23 @@ def check():
     deadline = time.monotonic() + 80
     while time.monotonic() < deadline:
         ui = tree()
-        native_heading = find(ui, ('나의 라운드',))
-        native_start = find(ui, ('새 라운드',))
         live_pages = pages()
-        if home(live_pages, False) or (native_heading is not None and native_start is not None):
-            summary['browserHome'] = True
+        dom_ready = home(live_pages, False)
+        if dom_ready:
+            summary['browserDocumentLoaded'] = True
             summary['browserPages'] = live_pages
-            save('01-chrome-home', ui)
-            break
-        action = find(ui, ('use without an account', 'continue without an account', 'use without account',
-                           'accept & continue', 'no thanks', 'not now', "don’t allow", "don't allow", 'dismiss',
-                           'skip', 'got it', 'continue without signing in'),
-                      ('fre_dismiss_button', 'negative_button'))
+        # Native Chrome can overlay a notification prompt after the site DOM is ready.
+        action = onboarding_action(ui)
         if action is not None:
             tap(action)
+            time.sleep(1)
+            continue
+        native_home = find(ui, ('나의 라운드',)) is not None and find(ui, ('새 라운드',)) is not None
+        menu = find(ui, ('more options',), ('menu_button',))
+        if (dom_ready or native_home) and menu is not None:
+            summary['browserHome'] = True
+            save('01-chrome-home', ui)
+            break
         time.sleep(1)
     if not summary['browserHome']:
         raise RuntimeError('Chrome did not display the Korean Notch round home on this Android image.')
@@ -129,12 +164,17 @@ def check():
             dialogs += 1
             save(f'03-install-prompt-{dialogs}', ui)
             tap(action)
-        elif find(ui, ('create shortcut',)) is not None:
-            save('03-shortcut-offered', ui)
-            raise RuntimeError('Chrome offered a shortcut without an install action.')
+        else:
+            shortcut = find(ui, ('create shortcut',))
+            if shortcut is not None and not summary.get('shortcutAction'):
+                summary['shortcutAction'] = True
+                save('03-shortcut-offered', ui)
+                tap(shortcut)
         time.sleep(2)
     else:
-        raise RuntimeError('No new Android WebAPK package appeared after the Chrome install action.')
+        (evidence / 'shortcut-service.txt').write_text(shell('dumpsys', 'shortcut'))
+        inspect_launcher_shortcut()
+        raise RuntimeError('No new Android WebAPK appeared; launcher shortcut evidence is reported separately.')
     if len(new) != 1:
         raise RuntimeError(f'Ambiguous new Android WebAPKs: {sorted(new)}')
     package = new.pop()
@@ -160,12 +200,17 @@ def check():
     raise RuntimeError('Launcher entry resolved but the visible Notch home in standalone mode was not confirmed.')
 
 
-try:
-    check()
-except Exception as error:
-    summary['error'] = str(error)
-    raise
-finally:
-    (evidence / 'milestones.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n')
-    print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
-    save('last-state')
+def main():
+    try:
+        check()
+    except Exception as error:
+        summary['error'] = str(error)
+        raise
+    finally:
+        (evidence / 'milestones.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n')
+        print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
+        save('last-state')
+
+
+if __name__ == '__main__':
+    main()

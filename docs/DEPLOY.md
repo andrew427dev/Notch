@@ -16,16 +16,20 @@ Cloudflare Pages 정적 Direct Upload, 프로젝트 notch, https://notch-ave.pag
 4. 통과한 **같은 빌드**에 `node scripts/package-release.mjs <새 출력 디렉터리>`를 실행한다. 빌드 후 소스/HEAD/상태/dist가 달라졌거나 빌드 근거가 없으면 실패한다. `_headers` 포함 파일당 25MiB·총20,000개는 프로젝트 포장 방어선이며 서비스 잔여량 확인을 대신하지 않는다.
 5. 결과는 `notch-pages.zip`과 외부 `build-manifest.json`이다. manifest에는 빌드 소스·입력 지문·Node/npm/OS·lock 해시·ZIP 해시·공개 자산/설정 파일 해시·캐시 버전이 있다. 포장 자체는 시험 통과를 의미하지 않으므로 validation은 pending으로 시작한다. 미커밋 빌드는 working-tree라고 명시하며 production 발행에는 committed 소스의 재빌드·검증을 사용한다.
 
-CI도 이 순서로 실행한다. advisory 단계의 continue-on-error는 다른 시험의 실행을 위한 것이며, 마지막 gate가 미완료/고위험 검사 시 포장을 차단한다. 일반·공개 runner는 Ubuntu24.04, 수동 macOS 비교 옵션, iOS Simulator만 macOS다. Linux 실제 실행은 아직 미검증이다. 경량 check-config는 workflow YAML/shell/JS·선택 릴리스 스키마·테스트 수집을 검사하며 Swift 컴파일/앱 동작을 대신하지 않는다.
+CI도 이 순서로 실행한다. advisory 단계에서 오류가 발생해도 다른 시험은 진행하고, 마지막 단계에서 조회 미완료 또는 고위험 의존성이 있으면 포장을 차단한다. 일반·공개 검증의 기본 러너는 Ubuntu 24.04이고, 수동 macOS 비교와 iOS Simulator가 별도로 있다. 12월 1일 Ubuntu에서 후보 `87374f7`은 단위·통합 87/87와 빌드를 통과했다. 브라우저 119/124로 종료돼 후보 ZIP 생성은 건너뛰었다. 같은 날 운영 v015는 파일 10개·보안 헤더 4개·두 엔진 오프라인 검사를 통과했고 공개 기능 40/44를 통과했다. [후보 실행](https://github.com/andrew427dev/Notch/actions/runs/46593074139) · [운영 실행](https://github.com/andrew427dev/Notch/actions/runs/46592012065)
 
 ## 발행과 검증
 
 1. 통과 소스와 빌드 manifest를 대조한다. GitHub artifact 바깥 ZIP을 먼저 풀어 **안쪽 notch-pages.zip**을 확인한다. Cloudflare notch Production에 업로드하는 것은 앱 파일만 든 이 ZIP이다. 재빌드한 다른 ZIP으로 바꾸지 않는다.
-2. 실제 배포 ID·고정 appUrl·deployment URL·소스·앱/엔진 버전·ZIP 해시·자산·보안 헤더·검증 실행 링크를 새 `docs/releases/vNNN-name.json`에 기록한다. 후보 manifest를 배포 릴리스로 복사해 완료 표시하지 않는다. `_headers`는 업로드에 포함하되 HTTP 자산 목록에서 제외한다.
+2. 새 `docs/releases/vNNN-name.json`에는 실제 운영 URL·배포 URL, 빌드 소스·앱 버전, 공개 자산 해시·헤더·캐시 버전을 기록한다. `_headers`는 ZIP에만 포함한다. v016부터 `release`는 파일명에서 `.json`을 뺀 값과 같아야 한다. `engine`은 빌드한 계산 엔진 버전, `productionDeploymentId`는 Cloudflare 배포 UUID, `uploadZipSha256`은 업로드한 안쪽 ZIP의 SHA-256, `buildWorkflow`는 같은 소스를 검증·포장한 이 저장소의 Actions 실행 URL이다. 필수 값이 빠지거나 형식이 맞지 않으면 릴리스 선택 단계에서 중단된다. 배포 담당자는 실제 실행 결과와 ZIP 해시를 함께 대조한다. 기존 v015는 당시 형식으로 읽는다.
 3. 릴리스 선택은 모든 단계가 `scripts/release.mjs`를 공유한다. 숫자 최대 v번호를 선택하고 동률은 거부한다. 명시 선택은 `NOTCH_RELEASE_MANIFEST=docs/releases/vNNN-name.json`. 선택된 파일 하나를 HTTP·브라우저·오프라인·기능 검사에 공통 전달한다.
 4. `node scripts/verify-published-assets.mjs published-http.json`으로 HTTPS 상태·정확한 MIME·SHA-256·보안 헤더·캐시 버전·HTML/SW/manifest/CSS 참조 누락을 확인한다. 이 검사는 UI·오프라인·설치 검증을 대신하지 않는다.
 5. `npx --no-install playwright test --config=playwright.published.config.ts`와 공개 workflow의 별도 오프라인 검사를 실행한다. 새 origin 결과는 이전 주소와 분리한다. iOS/Android 설치는 실물 기록도 별도로 남긴다.
-6. 이전 배포로 롤백할 수 있도록 운영 ZIP·manifest·검증 요약·릴리스 JSON을 함께 보존한다. 무료 보관량과 권한 확인 후 검증된 ZIP을 private GitHub Release 자산 등 장기 보관 위치에 올리고 다시 내려받아 해시를 확인한다. **현재 이 장기 보존 작업은 미수행**이며 Actions ZIP의 2일 보존만으로 장기 롤백을 보장하지 않는다.
+6. 이전 배포로 롤백할 수 있도록 운영 ZIP·manifest·검증 요약·릴리스 JSON을 함께 보존한다. 비공개 GitHub Release에 보관할 때 태그는 실제 배포 소스를 가리키게 한다. 원본 사진·기록·로컬 경로는 제외하고, 업로드한 각 파일을 새 디렉터리로 다시 내려받아 SHA-256을 원본과 대조한다. 12월 1일 로컬 v015 원본 ZIP(138,539바이트)은 릴리스 해시 및 내부 11개 파일과 일치했다. [GitHub Release 저장 한도](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas)
+
+### main 필수 검사 도입 시 확인할 점
+
+비공개 개인 저장소의 보호 브랜치는 GitHub Pro에서 지원된다. 12월 1일 `87374f7`의 GitHub check 이름은 소스와 운영 검사가 모두 `verify`였다. 같은 이름은 어떤 검증이 성공했는지 구분할 수 없고, 워크플로 전체에 경로 필터가 있으면 문서 전용 PR 등에서 필수 검사가 대기로 남는다. 필수 검사를 설정할 때는 소스 검사의 고유한 이름을 사용하고, 모든 대상 PR에서 그 이름으로 검증 결과가 보고되는지 먼저 확인한다. [보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [필수 검사와 경로 필터](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 ## 데이터·업데이트
 
@@ -79,3 +83,9 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 ## 2026-12-01 후보 검증
 
 운영 소스와 후보 버전, 보존 조건 및 실제 시험 범위는 [0.2.3 수정 기록](qa/reliability-fixes-20261201.md)을 따른다. 운영 0.2.0 검증에는 해당 버전의 테스트를 사용한다.
+
+## 12월 1일 운영 보관과 PR 검증
+
+기존 v015 업로드 ZIP, 릴리스 명세, 검증 명세를 [비공개 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v015-notch-address)에 보관했다. 세 파일을 별도 디렉터리에 다시 내려받아 기존 파일과 SHA-256을 대조했다. ZIP의 공개 파일 10개는 운영 명세와 일치했다.
+
+PR에서는 변경 경로에 따라 후보 검증과 구성 검사를 실행하고, 고유한 `Notch PR gate`가 필요한 검사 결과를 확인한다. 문서만 바뀐 PR도 이 검사를 보고한다. [실행 및 실제 보호 설정](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)

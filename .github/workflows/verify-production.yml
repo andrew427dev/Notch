@@ -9,7 +9,7 @@ on:
         options: [ubuntu-24.04, macos-15]
   push:
     branches: [main]
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts']
 permissions:
   contents: read
 concurrency:
@@ -17,11 +17,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
+    name: Published Pages regression
     runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
@@ -95,7 +96,7 @@ jobs:
           JS
       - name: Verify published input, photo review, calculation and record preservation
         run: npx --no-install playwright test --config=playwright.published.config.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: published-qa-evidence

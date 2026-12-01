@@ -53,6 +53,7 @@ function App(){
   const [parUndo,setParUndo]=useState<{roundId:string,hole:number,seats:number[],revision:number}>()
   const createLock=useRef(false),[creating,setCreating]=useState(false)
   const scoreInputs=useRef<HTMLDivElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
+  const rejectedScoreWrite=useRef<Promise<unknown> | undefined>(undefined)
   const errorBox=useRef<HTMLParagraphElement>(null),introStarted=useRef(performance.now()),photoDirty=useRef(false),courseDirty=useRef(false),draftStorageFailed=useRef({setup:false,rule:false})
   const routeRef=useRef(route),approvedHash=useRef<string|undefined>(undefined),trail=useRef<{route:string,y:number,focus?:string}[]>([]),returnPosition=useRef<{y:number,focus?:string}|undefined>(undefined)
   routeRef.current=route
@@ -211,9 +212,23 @@ function App(){
       }
     } finally {createLock.current=false;setCreating(false)}
   }
-  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),prerequisite?:Promise<boolean>){
+  function discardScoreFailure(){
+    if(queue.current===rejectedScoreWrite.current)queue.current=Promise.resolve()
+    error('')
+  }
+  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),prerequisite?:Promise<boolean>,expected?:number|null){
     if(!round)return false;const source='manual';let event:Saved['events'][number]|undefined
-    const ok=await commit(lib=>{const r=lib.rounds.find(r=>r.id===round.id)!,before=r.scores[h][seat],after=typeof value==='function'?value(before):value;setScore(r,h,seat,after,source);event={hole:h,seat,before,after,source}},`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`,false,prerequisite)
+    const write=commit(lib=>{
+      const r=lib.rounds.find(r=>r.id===round.id)
+      if(!r||r.players[seat]?.id!==round.players[seat].id)throw Error('선수 구성이 변경되었습니다. 최신 스코어카드를 확인하세요.')
+      const before=r.scores[h][seat]
+      if(expected!==undefined&&before!==expected)throw Error('다른 탭에서 타수가 바뀌었습니다. 내 입력과 저장된 값을 확인하세요.')
+      const after=typeof value==='function'?value(before):value
+      setScore(r,h,seat,after,source);event={hole:h,seat,before,after,source}
+    },`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`,false,prerequisite)
+    const operation=queue.current
+    const ok=await write
+    if(!ok)rejectedScoreWrite.current=operation
     if(ok){setUndo({...event!,roundId:round.id});setParUndo(undefined)}return ok
   }
   function openRound(r:Saved,editScores=false){setUndo(undefined);void go(r.final||(!editScores&&storedRoundReport(r)?.complete)?'result':'live',r.id)}
@@ -283,7 +298,7 @@ function App(){
   }
   if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing}><h3>선수별 타수</h3><NotationSelect value={notation} set={async value=>{if(await finishScores())setNotation(value)}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
     <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
-    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={[round.id,h,i,notation,cell.par,cell.si,p.handicap].join('-')} round={round} hole={h} seat={i} notation={notation} error={error} save={n=>changeScore(i,n)} change={(n,prerequisite)=>changeScore(i,n,prerequisite)}/>)}</div>
+    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} discardFailure={discardScoreFailure} save={n=>changeScore(i,n,undefined,round.scores[h][i])} change={(n,prerequisite)=>changeScore(i,n,prerequisite)}/>)}</div>
     <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}
     <div className="mobile-score-table"><ScoreTable round={round}/></div>
     {round.environment==='screen'&&<AssistPanel round={round} hole={h} update={(key,data)=>commit(d=>{const r=d.rounds.find(v=>v.id===round.id)!;if(r.final)throw Error('확정된 라운드입니다.');const record=r.assists??={};record[key]={...(record[key]??{mulligans:0,gimme:false,autoHoleOut:false}),...data};r.revision++},'스크린 보조 기록을 저장했습니다.')}/>}
@@ -298,7 +313,7 @@ function App(){
     {!round.final&&<section className="result-actions">{report.complete&&<p className="completion-hint">입력이 완료되었습니다. 아래 계산 근거를 검토한 뒤 결과를 확정하세요.</p>}<Btn primary={!report.complete} onClick={()=>go('live',round.id)}>스코어카드 계속</Btn>{!report.complete&&<><p>아직 확정할 수 없습니다. 남은 타수와 게임 종료 조건을 확인하세요.</p><Btn onClick={()=>{moveHole(Math.max(0,firstMissing(round)));void go('live',round.id)}}>{round.scores.filter(row=>row.includes(null)).length}개 미입력 홀 확인</Btn></>}<Btn primary={report.complete} disabled={!report.complete} onClick={()=>commit(d=>finalize(d.rounds.find(x=>x.id===round.id)!),'결과를 확정했습니다.')}>결과 확정</Btn>{parUndoButton}</section>}
     <details><summary>홀별 계산 근거</summary>{!report.entries.length&&!report.audit.length&&<p>점수가 모두 입력된 첫 홀부터 정산합니다.</p>}{round.holes.map((_,i)=>{const a=report.audit[i],rows=report.entries.filter(e=>e.hole===i+1);if(!a&&!rows.length)return null;return <details key={i}><summary>{i+1}번 홀 · {rows.length}건</summary>{a&&<><div className="table-scroll" tabIndex={0} role="region" aria-label={`${i+1}번 홀 선수별 계산`}><table className="audit-table"><thead><tr><th>선수</th><th>총타</th><th>보정 타수</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th><td>{round.scores[i][s]??'—'}</td><td>{a.net[s]}</td></tr>)}</tbody></table></div><p>게임별 적용 배수와 한도 조정은 아래 근거를 확인하세요.</p>{a.triggers.map(k=><p key={k}>적용 조건 {triggerNames[round.rules.factors.find(f=>f.id===k)?.trigger??'']??'배판 조건'}</p>)}{a.notes.map(n=><p key={n}>{readableReason(n,round.rules,'note')}</p>)}{!!a.discarded.length&&<p>마지막 홀 다음 배판 종료</p>}</>}{rows.map((e,k)=><Row key={k} label={round.players[e.from].name+' → '+round.players[e.to].name+' · '+(round.rules.games.find(g=>g.id===e.game)?games[round.rules.games.find(g=>g.id===e.game)!.type]+' · ':'')+readableReason(e.reason,round.rules)} value={e.points+' P'}/>)}</details>})}</details>
     {round.final&&<Btn onClick={async()=>{const r=correction(round);if(await commit(d=>d.rounds.push(r)))openRound(r,true)}}>정정 사본 만들기</Btn>}<Row label="장부 순합" value={report.totals.reduce((a,b)=>a+b,0)+' P'}/></>}
-  if(screen==='history'){hero=<Hero label="보관된 라운드" title={`${db.rounds.length}개 기록`} detail="원본과 정정 이력을 함께 확인하세요."/>;body=<History rounds={db.rounds} openRound={openRound} start={()=>start()} backup={()=>go('backup')} stats={()=>go('stats')}/>}
+  if(screen==='history'){hero=<Hero label="보관된 라운드" title={`${db.rounds.length}개 기록`} detail="원본과 정정 이력을 함께 확인하세요."/>;body=<History rounds={db.rounds} returnFocus={returnPosition.current?.focus} openRound={openRound} start={()=>start()} backup={()=>go('backup')} stats={()=>go('stats')}/>}
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="라운드·프리셋·확정 장부를 안전하게 보관하세요."/>;body=<Backup db={db} commit={commit} error={error}/>}
   if(screen==='stats'){hero=<Hero label="확정 기록" title="전체 참가자 통계" detail="정정 사본은 중복 집계하지 않습니다."/>;body=<Stats rounds={db.rounds} openRound={openRound}/>}
   if(screen==='help'){body=<Help backup={()=>go('backup')} reload={async()=>{if(await canLeave())location.reload()}}/>}

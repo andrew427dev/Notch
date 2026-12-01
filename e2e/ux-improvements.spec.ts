@@ -1,5 +1,23 @@
 import {test,expect,type Page} from '@playwright/test'
-async function start(page:Page){await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('UX 0.2.2 검증');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()}
+async function start(page:Page){
+  await page.goto('/#/setup')
+  await page.getByLabel('코스 이름').fill('UX 0.2.2 검증')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'실시간 스코어카드',exact:true})).toBeVisible()
+}
+async function abortNextLibraryWrite(page:Page){
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put=function(...args:Parameters<IDBObjectStore['put']>){
+      const request=put.apply(this,args)
+      if(this.name==='library'&&args[1]==='current'){
+        IDBObjectStore.prototype.put=put
+        this.transaction.abort()
+      }
+      return request
+    }
+  })
+}
 test('editing status follows draft and inline error cannot overlap the next player',async({page})=>{
  await page.setViewportSize({width:390,height:844});await start(page)
  const input=page.getByLabel('선수 1 타수',{exact:true}),row=page.locator('.score-row').first()
@@ -37,10 +55,25 @@ test('undo clears native validation after an invalid draft',async({page})=>{
 
 test('failed stepper write remains unsaved until an explicit edit retries it',async({page})=>{
  await start(page)
- await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;let fail=true;IDBObjectStore.prototype.put=function(...args:Parameters<IDBObjectStore['put']>){const result=put.apply(this,args);if(fail&&this.name==='library'){fail=false;this.transaction.abort()}return result}})
+ await abortNextLibraryWrite(page)
  await page.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true}).click()
  const input=page.getByLabel('선수 1 타수',{exact:true}),row=page.locator('.score-row').first()
  await expect(row).toContainText('타수 저장에 실패');await expect(input).toHaveAttribute('data-dirty','true')
  await input.focus();await input.press('Tab');expect(await input.evaluate((el:HTMLInputElement)=>el.validity.valid)).toBe(false)
- await input.fill('+1');await input.press('Enter');await expect(row).toContainText('저장됨');await expect(row.locator('.score-error')).toHaveCount(0)
+ await row.getByRole('button',{name:'내 입력 다시 저장',exact:true}).click()
+ await expect(row).toContainText('저장됨');await expect(row.locator('.score-error')).toHaveCount(0)
+})
+
+test('an interrupted creation keeps the setup available for a single successful retry',async({page})=>{
+  await page.goto('/#/setup')
+  await page.getByLabel('코스 이름').fill('저장 재시도')
+  await abortNextLibraryWrite(page)
+  const create=page.getByRole('button',{name:'라운드 시작',exact:true})
+  await create.click()
+  await expect(page.getByRole('alert')).toContainText('다시 시도')
+  await expect(page.getByLabel('코스 이름')).toHaveValue('저장 재시도')
+  await create.click()
+  await expect(page.getByRole('heading',{name:'실시간 스코어카드',exact:true})).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByRole('button',{name:/저장 재시도/})).toHaveCount(1)
 })

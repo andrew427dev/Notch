@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {photoTargetKey,requirePhotoTarget} from '../src/photo-target.ts'
-import {personalScore} from '../src/vision.ts'
+import {personalScore,photoMappingError} from '../src/vision.ts'
 
 test('photo approval rejects restored rounds with reused ID and revision',()=>{
   const original={
@@ -34,4 +34,17 @@ test('two-panel scores respect the selected basis and the default relative forma
   assert.equal(personalScore('0','net',4,1),1)
   assert.equal(personalScore('1','relative',undefined,1),null)
   assert.equal(personalScore(undefined,'gross',4,1),null)
+})
+
+test('personal cards use the complete two panels regardless of a previous manual grid',()=>{
+  const general={rows:2,cols:9,firstRow:0,firstCol:0,firstHole:9,crop:[0,0,100,100]}
+  assert.equal(photoMappingError(general,18),undefined)
+  for(const layout of ['auto','grid']){
+    assert.match(photoMappingError({...general,layout,firstCol:9},18),/일반 표/)
+  }
+  const personal={...general,layout:'personal',firstRow:4,firstCol:9,firstHole:40}
+  assert.equal(photoMappingError(personal,18),undefined)
+  assert.match(photoMappingError(personal,9),/18홀/)
+  assert.match(photoMappingError({...personal,crop:[60,0,60,100]},18),/인식 영역/)
+  assert.match(photoMappingError({...general,crop:[0,NaN,100,100]},18),/인식 영역/)
 })

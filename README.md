@@ -16,7 +16,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 |[ROADMAP](docs/ROADMAP.md)|단계별 작업과 통과 조건|
 |[DEPLOY](docs/DEPLOY.md)|무료 배포 및 복구 절차|
 
-운영 앱은 0.2.0 / 엔진 2.1.0이며 개발 후보는 0.2.3 / 엔진 2.1.1입니다. 후보의 기록 보호·복원 변경과 검증 범위는 [12월 1일 수정 기록](docs/qa/reliability-fixes-20261201.md)에 정리했습니다. [UI/UX 변경 이력](docs/qa/ux-improvements-20261129.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
+운영 앱은 0.2.0 / 엔진 2.1.0이며 개발 후보는 0.2.4 / 엔진 2.1.1입니다. [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)에서 실제 CI 결과를 확인할 수 있습니다. 후보의 기록 보호·복원 변경과 검증 범위는 [12월 1일 수정 기록](docs/qa/reliability-fixes-20261201.md)에 정리했습니다. [UI/UX 변경 이력](docs/qa/ux-improvements-20261129.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
 ## 1차 확정 디자인
 

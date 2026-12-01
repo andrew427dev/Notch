@@ -1,0 +1,56 @@
+name: Validate Notch pull request
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: notch-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      candidate: ${{ steps.scope.outputs.candidate }}
+      config: ${{ steps.scope.outputs.config }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only -z "$BASE_SHA"...HEAD > "$RUNNER_TEMP/changed-paths"
+          node scripts/pr-check-scope.mjs < "$RUNNER_TEMP/changed-paths" >> "$GITHUB_OUTPUT"
+  candidate:
+    needs: scope
+    if: needs.scope.outputs.candidate == 'true'
+    uses: ./.github/workflows/verify.yml
+  config:
+    needs: scope
+    if: needs.scope.outputs.config == 'true'
+    uses: ./.github/workflows/check-config.yml
+  gate:
+    name: Notch PR gate
+    if: always()
+    needs: [scope, candidate, config]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all applicable checks
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          NEED_CANDIDATE: ${{ needs.scope.outputs.candidate }}
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          NEED_CONFIG: ${{ needs.scope.outputs.config }}
+          CONFIG_RESULT: ${{ needs.config.result }}
+        run: |
+          set -eu
+          test "$SCOPE_RESULT" = success
+          require_result() {
+            case "$1/$2" in true/success|false/skipped) return 0 ;; *) return 1 ;; esac
+          }
+          require_result "$NEED_CANDIDATE" "$CANDIDATE_RESULT"
+          require_result "$NEED_CONFIG" "$CONFIG_RESULT"

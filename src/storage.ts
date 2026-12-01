@@ -39,8 +39,8 @@ export async function write(expected:number,mutate:(draft:Library)=>unknown,chec
       }catch(e){cause=e;tx.abort()}
     }
     tx.oncomplete=()=>resolve(draft)
-    tx.onabort=()=>reject(cause??tx.error??new Error('저장하지 못했습니다. 남은 공간을 확인하세요.'))
-    tx.onerror=()=>reject(tx.error)
+    // A request error may bubble before the transaction receives its abort reason.
+    tx.onabort=()=>reject(cause??tx.error??new Error('기기에 기록을 저장하지 못했습니다. 입력한 내용을 확인하고 다시 시도하세요.'))
   })
 }
 export function download(name:string,data:string){

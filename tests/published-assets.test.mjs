@@ -5,7 +5,7 @@ import {verifyPublishedAssets} from '../scripts/verify-published-assets.mjs'
 
 const body={'index.html':'<!doctype html><title>Notch</title><script type="module" src="/assets/app.js"></script>','sw.js':'const cacheName="golf-ledger-test", files=["/","/assets/app.js"];','assets/app.js':'console.log("Notch")'}
 const headers={'content-security-policy':"default-src 'self'",'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'}
-const release={source:'a'.repeat(40),version:'0.2.0',appUrl:'https://notch.example/',deployment:'https://notch.example/',cacheVersion:'golf-ledger-test',securityHeaders:headers,assets:Object.fromEntries(Object.entries(body).map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]))}
+const release={release:'v015-http-fixture',source:'a'.repeat(40),version:'0.2.0',appUrl:'https://notch.example/',deployment:'https://notch.example/',cacheVersion:'golf-ledger-test',securityHeaders:headers,assets:Object.fromEntries(Object.entries(body).map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]))}
 function fixture(change=()=>({})){
  const calls=[]
  return {calls,fetcher:async(url,options)=>{

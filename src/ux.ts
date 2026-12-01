@@ -1,8 +1,9 @@
 import {sameJson,type Saved,type Library,type Preset} from './records.ts'
 import type {Rules} from './engine.ts'
 import {storedRoundReport} from './range-recovery.ts'
+export {roundFamilies} from './statistics.ts'
 
-export const APP_VERSION='0.2.3 · 기록 보호와 복원 개선'
+export const APP_VERSION='0.2.4 · 기록 복구와 충돌 처리'
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
 export const firstMissing=(r:Saved)=>r.scores.findIndex(row=>row.includes(null))
@@ -39,14 +40,6 @@ export function setupErrors(round:Saved){
     else if(round.holes.some((other,j)=>j!==i&&other.si===h.si))errors['si-'+i]=`${i+1}번 홀 난도 ${h.si}이 다른 홀과 같습니다. 서로 다른 난도를 지정하세요.`
   })
   return errors
-}
-export function roundFamilies(rounds:Saved[]){
-  const lookup=new Map(rounds.map(r=>[r.id,r])),groups=new Map<string,Saved[]>()
-  for(const r of rounds){let root=r;const seen=new Set<string>()
-    while(root.previous&&lookup.has(root.previous)&&!seen.has(root.id)){seen.add(root.id);root=lookup.get(root.previous)!}
-    groups.set(root.id,[...(groups.get(root.id)??[]),r])
-  }
-  return [...groups.values()].reverse().map(group=>group.slice().reverse())
 }
 export function replacementImpact(current:Library,incoming:Library){
   const rounds=new Map(incoming.rounds.map(r=>[r.id,r]))

@@ -1,6 +1,6 @@
 # Notch 검증 상태
 
-현재 후보 0.2.3의 회귀 결과, 직접 조작한 화면, 운영 주소의 검증 범위는 [12월 1일 저장·복원 검증 기록](qa/reliability-fixes-20261201.md)에 있다. 실기기 시험은 [기기·사진 체크리스트](qa/device-photo-checklist.md)를 따른다.
+운영 v015와 0.2.4 후보의 최신 결과는 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)에 기록한다. 이전 후보 0.2.3은 Ubuntu 단위 87/87, E2E 119/124였고, 같은 시점 v015는 40/44였다. [12월 1일 운영·후보 감사](https://github.com/andrew427dev/Notch/blob/9c419221891376146d534150906f8d3ac11b645b/docs/qa/actions-and-development-status-20261201.md) · [실물 검증 절차](qa/device-photo-checklist.md).
 
 ## 2026-11-28 검증 이력
 

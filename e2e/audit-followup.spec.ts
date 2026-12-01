@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
 import {defaults} from '../src/engine'
 
 function backup(ids=['constructor','__proto__','toString','safe-round~1']){
@@ -60,16 +61,31 @@ test('leaving during initial photo preparation warns and creates no late object 
   expect(warned).toBe(true);expect(await page.evaluate(()=>(window as any).allocated)).toEqual([])
 })
 test('render failures expose a recovery path without deleting stored scores',async({page})=>{
-  await importBackup(page,backup(['normal']))
+  const healthy=backup(['normal'])
+  await importBackup(page,healthy)
+  async function downloadFrom(button:string) {
+    const downloading=page.waitForEvent('download')
+    await page.getByRole('button',{name:button,exact:true}).click()
+    return JSON.parse(await readFile((await(await downloading).path())!,'utf8'))
+  }
   await page.evaluate(async()=>{
     const db=await new Promise<IDBDatabase>(resolve=>{const q=indexedDB.open('golf-ledger',1);q.onsuccess=()=>resolve(q.result)})
     await new Promise<void>((resolve,reject)=>{const tx=db.transaction('library','readwrite'),store=tx.objectStore('library'),q=store.get('current');q.onsuccess=()=>{q.result.rounds[0].title={broken:true};store.put(q.result,'current')};tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>reject(tx.error)})
   })
   await page.goto('/#/home');await page.reload()
   await expect(page.getByRole('heading',{name:'화면을 열지 못했습니다',exact:true})).toBeVisible()
+  const emergency=await downloadFrom('저장된 기록 내려받기')
+  expect(emergency.data.rounds).toEqual([{...healthy.data.rounds[0],title:{broken:true}}])
   await page.getByRole('button',{name:'기록 복구 화면 열기',exact:true}).click()
   await expect(page.getByRole('heading',{name:'백업과 복원',exact:true})).toBeVisible()
-  const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기',exact:true}).click()
-  const {readFile}=await import('node:fs/promises'),raw=JSON.parse(await readFile((await(await downloaded).path())!,'utf8'))
-  expect(raw.data.rounds[0].scores[0]).toEqual([5,4]);expect(raw.data.rounds).toHaveLength(1)
+  expect(await downloadFrom('백업 내려받기')).toEqual(emergency)
+  await page.locator('input[type=file]').setInputFiles({name:'healthy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(healthy))})
+  await page.getByLabel('복원 방식').selectOption('replace')
+  await page.getByText('영향받는 항목 보기',{exact:true}).click()
+  await expect(page.getByText('이름을 읽을 수 없는 라운드',{exact:false})).toBeVisible()
+  await page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true}).click()
+  await expect(page.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible()
+  expect((await downloadFrom('백업 내려받기')).data.rounds).toEqual(healthy.data.rounds)
+  await page.getByText('복원 전 보관본',{exact:true}).click()
+  expect(await downloadFrom('복원 전 보관본 내려받기')).toEqual(emergency)
 })

@@ -10,6 +10,63 @@ async function replaceLibrary(page:Page,data:Library){
   await expect(page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true})).toHaveCount(0)
 }
 
+test('dark personal-card mapping keeps the selected player and preserves separate grid settings',async({page})=>{
+  await page.goto('/#/setup')
+  await page.getByLabel('코스 이름').fill('양식별 판독')
+  await page.getByRole('radio',{name:'스크린',exact:true}).check()
+  await page.getByLabel('홀 수',{exact:true}).selectOption('18')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas')
+    c.width=960;c.height=830
+    const ctx=c.getContext('2d')!
+    ctx.fillStyle='#171717';ctx.fillRect(0,0,c.width,c.height)
+    ctx.font='32px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+    for(let half=0;half<2;half++){
+      const top=15+half*400
+      ctx.fillStyle='#d4d4d4';ctx.fillRect(20,top,920,72)
+      ctx.fillStyle='#eee'
+      for(let j=0;j<9;j++){
+        const x=20+920*(.12+.793*(j+.5)/9)
+        ctx.fillText('4',x,top+115)
+        ctx.fillText(half===0?'1':'-1',x,top+197)
+      }
+      ctx.fillText(half===0?'9':'-9',900,top+197)
+    }
+    return c.toDataURL().split(',')[1]
+  })
+  await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'dark-personal.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  await page.getByText('1 · dark-personal.png',{exact:true}).click()
+  await page.getByText('인식 영역·고급 매핑',{exact:true}).click()
+  const layout=page.getByLabel('카드 양식',{exact:true})
+  const startHole=page.getByLabel('첫 홀 번호',{exact:true})
+  await expect(page.getByRole('group',{name:'일반 표로 감지될 때 적용',exact:true})).toBeVisible()
+  await startHole.fill('10')
+  await page.getByLabel('선수 행 1',{exact:true}).selectOption('1')
+  await page.getByLabel('개인 카드 선수',{exact:true}).selectOption('1')
+  await page.getByLabel('사진 배경',{exact:true}).selectOption('dark')
+  await layout.selectOption('personal')
+  await expect(startHole).toHaveCount(0)
+  await expect(page.getByLabel('선수 행 1',{exact:true})).toHaveCount(0)
+  await expect(page.getByLabel('왼쪽 %',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
+  await page.getByLabel('검토 범위',{exact:true}).selectOption('all')
+  const first=page.locator('#photo-cell-0-1'),last=page.locator('#photo-cell-17-1')
+  await expect(page.locator('section.card[id^="photo-cell-"]')).toHaveCount(18)
+  await first.getByRole('button',{name:'5타 선택',exact:true}).click()
+  await expect(last.getByRole('button',{name:'3타 선택',exact:true})).toBeVisible()
+  await layout.selectOption('grid')
+  await expect(page.getByLabel('개인 카드 선수',{exact:true})).toHaveCount(0)
+  await expect(startHole).toHaveValue('10')
+  await expect(page.getByLabel('선수 행 1',{exact:true})).toHaveValue('1')
+  await expect(page.getByLabel('사진 배경',{exact:true})).toHaveValue('dark')
+  await layout.selectOption('auto')
+  await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
+  await expect(first.getByRole('button',{name:'5타 선택',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
+})
+
 test('photo edits survive a same-revision replacement, finalization and removal in another tab',async({page,context})=>{
   await page.goto('/#/setup')
   await page.getByLabel('코스 이름').fill('사진 보존 시험')

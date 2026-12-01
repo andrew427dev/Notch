@@ -15,24 +15,54 @@ import {readBackupSelection} from './import-files'
 export type Commit=(change:(d:Library)=>void,message?:string,checkpoint?:boolean)=>Promise<boolean>
 export function LocalStorageNote(){return <p className="storage-note">현재 브라우저의 <b>{location.hostname}</b>에 저장합니다. 다른 기기·브라우저·주소와 자동 동기화되지 않습니다. 기록을 옮기거나 보관하려면 백업 파일을 사용하세요.</p>}
 
-export function History({rounds,openRound,start,backup,stats}:{rounds:Saved[],openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void}){
+const historyPageSize=50
+function CorrectionHistory({group,head,returnFocus,button}:{group:Saved[],head:Saved,returnFocus?:string,button:(r:Saved)=>React.ReactNode}){
+  const others=useMemo(()=>group.filter(round=>round!==head),[group,head])
+  const returning=returnFocus?others.findIndex(round=>'round-'+round.id===returnFocus):-1
+  const [open,setOpen]=useState(returning>=0)
+  const [page,setPage]=useState(()=>Math.floor(Math.max(0,returning)/historyPageSize))
+  const lastPage=Math.ceil(others.length/historyPageSize)-1
+  const currentPage=Math.min(page,lastPage)
+  return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>원본·정정 이력 {group.length}개</summary>
+    {open&&<>
+      <p>원본과 정정본을 함께 보관합니다. 통계에는 최신 확정본 하나를 반영합니다.</p>
+      {others.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(button)}
+      {lastPage>0&&<div className="actions">
+        <Btn disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>이전 이력</Btn>
+        <span aria-live="polite">{currentPage+1} / {lastPage+1}</span>
+        <Btn disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>다음 이력</Btn>
+      </div>}
+    </>}
+  </details>
+}
+
+export function History({rounds,openRound,start,backup,stats,returnFocus}:{rounds:Saved[],openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void,returnFocus?:string}){
   const initial=useRef(loadDraft<{query:string,status:string,date:string}>('history-filter',v=>v&&typeof v.query==='string'&&typeof v.status==='string'&&typeof v.date==='string'))
   const [query,setQuery]=useState(initial.current?.query??''),[status,setStatus]=useState(initial.current?.status??'all'),[date,setDate]=useState(initial.current?.date??'')
   useEffect(()=>{saveDraft('history-filter',{query,status,date})},[query,status,date])
   const matches=(r:Saved)=>(!query||r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))&&(!date||r.date===date)&&(status==='all'||(status==='final'?!!r.final:!r.final))
-  const families=roundFamilies(rounds).filter(group=>group.some(matches))
+  const families=useMemo(()=>roundFamilies(rounds),[rounds])
+  const visibleFamilies=families.flatMap(group=>{
+    const head=group.find(matches)
+    return head?[{group,head}]:[]
+  })
   const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
   return <div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>
     <Field label="라운드 검색"><input type="search" value={query} placeholder="코스 이름" onChange={e=>setQuery(e.target.value)}/></Field>
     <div className="pair"><Field label="기록 상태"><select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">전체</option><option value="active">입력·정정 중</option><option value="final">확정</option></select></Field><Field label="라운드 날짜 필터"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field></div>
     {(query||date||status!=='all')&&<Btn onClick={()=>{setQuery('');setDate('');setStatus('all')}}>필터 초기화</Btn>}
-    <p role="status">{families.length}개 라운드 묶음</p>
-    {families.map(group=>{const visible=group.filter(matches),head=visible[0],lastFinal=group.find(r=>r.final);return <article className="record-family" key={group.at(-1)!.id}>
+    <p role="status">{visibleFamilies.length}개 라운드 묶음</p>
+    {visibleFamilies.map(({group,head})=>{const lastFinal=group.find(r=>r.final);return <article className="record-family" key={group.at(-1)!.id}>
       {button(head)}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>최신 확정본 보기</button>}
-      {group.length>1&&<details><summary>원본·정정 이력 {group.length}개</summary><p>한 라운드의 사본입니다. 통계는 보관 순서상 마지막 확정본 1개만 사용합니다.</p>{group.filter(r=>r.id!==head.id).map(button)}</details>}
+      {group.length>1&&<CorrectionHistory group={group} head={head} returnFocus={returnFocus} button={button}/>}
     </article>})}
-    {!rounds.length?<Btn primary onClick={start}>첫 라운드 만들기</Btn>:!families.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}
+    {!rounds.length?<Btn primary onClick={start}>첫 라운드 만들기</Btn>:!visibleFamilies.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}
   </section><section className="form-panel"><h2>기록 관리</h2><LocalStorageNote/><BackupActivity/><Btn onClick={backup}>백업 및 복원</Btn><Btn onClick={stats}>통계 보기</Btn></section></div>
+}
+
+function backupDisplayText(value:unknown,fallback:string){
+  return typeof value==='string'&&value.trim()?value:fallback
 }
 
 export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:string)=>void}){
@@ -94,7 +124,7 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
       {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다.</p></>:<>
         <p className="error">현재 기록 전체를 파일 내용으로 교체합니다. 복원 전에 현재 기록의 보관본을 자동 저장합니다.</p>
         <Row label="빠지는 라운드" value={impact!.removedRounds.length}/><Row label="내용이 바뀌는 라운드" value={impact!.changedRounds.length}/><Row label="빠지는 프리셋" value={impact!.removedPresets.length}/><Row label="내용이 바뀌는 프리셋" value={impact!.changedPresets.length}/>
-        <details><summary>영향받는 항목 보기</summary>{[...impact!.removedRounds,...impact!.changedRounds].map(r=><p key={r.id}>{r.title} · {r.date}</p>)}{[...impact!.removedPresets,...impact!.changedPresets].map(p=><p key={p.id}>프리셋 · {p.name}</p>)}</details><Btn onClick={exportCurrent}>현재 기록 먼저 내려받기</Btn>
+        <details><summary>영향받는 항목 보기</summary>{[...impact!.removedRounds,...impact!.changedRounds].map(r=><p key={r.id}>{backupDisplayText(r.title,'이름을 읽을 수 없는 라운드')} · {backupDisplayText(r.date,'날짜 확인 필요')}</p>)}{[...impact!.removedPresets,...impact!.changedPresets].map(p=><p key={p.id}>프리셋 · {backupDisplayText(p.name,'이름 확인 필요')}</p>)}</details><Btn onClick={exportCurrent}>현재 기록 먼저 내려받기</Btn>
       </>}
       {needsLocalRepair&&<p role="status">병합 전에 현재 보관함의 중복 ID를 복구하세요. 전체 교체는 영향 미리보기에서 따로 선택할 수 있습니다.</p>}
       {noChange&&<p role="status">이미 같은 기록입니다. 이전 복구 지점이 유지됩니다.</p>}
@@ -119,8 +149,8 @@ export function Presets({db,commit,start,edit,importPreset}:{db:Library,commit:C
 }
 
 export function Stats({rounds,openRound}:{rounds:Saved[],openRound:(r:Saved)=>void}){
-  const final=finalRoundsForStats(rounds),dates=final.map(r=>r.date).sort(),cells=final.flatMap(r=>r.scores.flatMap((row,i)=>row.flatMap(s=>s===null?[]:[{s,par:r.holes[i].par}])))
-  return <><p>전체 참가자 합산 통계입니다. 개인 성적이 아닙니다. 같은 원본은 보관 순서상 마지막 확정본 1개만 포함합니다.</p><p>{dates.length?`${dates[0]} ~ ${dates.at(-1)} · 확정 ${final.length}라운드`:'확정한 라운드가 없습니다.'}</p><div className="stat-grid"><Row label="기록한 선수·홀" value={cells.length}/><Row label="홀당 평균 파 대비" value={cells.length?`${cells.reduce((n,c)=>n+c.s-c.par,0)>=0?'+':''}${(cells.reduce((n,c)=>n+c.s-c.par,0)/cells.length).toFixed(2)}타`:'—'}/><Row label="홀당 평균 총타" value={cells.length?(cells.reduce((n,c)=>n+c.s,0)/cells.length).toFixed(2):'—'}/><Row label="버디율" value={cells.length?(100*cells.filter(c=>c.s===c.par-1).length/cells.length).toFixed(1)+'%':'—'}/></div><p className="field-hint">평균과 버디율의 분모는 입력된 선수·홀 {cells.length}개입니다. 총타 평균은 파 3·4·5·6홀이 섞인 값이므로 파 대비 평균과 함께 보세요.</p><details><summary>집계한 라운드 {final.length}개</summary>{final.map(r=><Btn key={r.id} onClick={()=>openRound(r)}>{r.title} · {r.date}{r.previous?' · 정정 확정본':''}</Btn>)}</details></>
+  const final=useMemo(()=>finalRoundsForStats(rounds),[rounds]),dates=final.map(r=>r.date).sort(),cells=final.flatMap(r=>r.scores.flatMap((row,i)=>row.flatMap(s=>s===null?[]:[{s,par:r.holes[i].par}])))
+  return <><p>전체 참가자 합산 통계입니다. 개인 성적이 아닙니다. 같은 라운드는 확정 정정본을 우선합니다. 서로 다른 정정 이력이 있으면 보관 순서에 따라 확정본 하나만 집계합니다.</p><p>{dates.length?`${dates[0]} ~ ${dates.at(-1)} · 확정 ${final.length}라운드`:'확정한 라운드가 없습니다.'}</p><div className="stat-grid"><Row label="기록한 선수·홀" value={cells.length}/><Row label="홀당 평균 파 대비" value={cells.length?`${cells.reduce((n,c)=>n+c.s-c.par,0)>=0?'+':''}${(cells.reduce((n,c)=>n+c.s-c.par,0)/cells.length).toFixed(2)}타`:'—'}/><Row label="홀당 평균 총타" value={cells.length?(cells.reduce((n,c)=>n+c.s,0)/cells.length).toFixed(2):'—'}/><Row label="버디율" value={cells.length?(100*cells.filter(c=>c.s===c.par-1).length/cells.length).toFixed(1)+'%':'—'}/></div><p className="field-hint">평균과 버디율의 분모는 입력된 선수·홀 {cells.length}개입니다. 총타 평균은 파 3·4·5·6홀이 섞인 값이므로 파 대비 평균과 함께 보세요.</p><details><summary>집계한 라운드 {final.length}개</summary>{final.map(r=><Btn key={r.id} onClick={()=>openRound(r)}>{r.title} · {r.date}{r.previous?' · 정정 확정본':''}</Btn>)}</details></>
 }
 
 export function Help({backup,reload}:{backup:()=>void,reload:()=>void}){

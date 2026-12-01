@@ -37,10 +37,11 @@ type ScoreRowProps = {
   notation: Notation
   save: (value: number | null) => Promise<boolean>
   change: (value: ScoreChange, prerequisite?: Promise<boolean>) => Promise<boolean>
+  discardFailure: () => void
   error: (message: string) => void
 }
 
-export function ScoreRow({round, hole, seat, notation, save, change, error}: ScoreRowProps) {
+export function ScoreRow({round, hole, seat, notation, save, change, discardFailure, error}: ScoreRowProps) {
   const player = round.players[seat], courseHole = round.holes[hole], stored = round.scores[hole][seat]
   const handicap = allowance(player.handicap, courseHole.si, round.holes.length)
   const display = (gross: number | null) => displayScore(gross ?? courseHole.par, notation, courseHole.par, handicap)
@@ -50,12 +51,17 @@ export function ScoreRow({round, hole, seat, notation, save, change, error}: Sco
   const [validation, setValidation] = useState(''), id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const pendingText = useRef<Promise<boolean> | undefined>(undefined)
+  const pendingStep = useRef<{write:Promise<boolean>, target:number|null} | undefined>(undefined)
   const failedWrite = useRef(false)
 
   useEffect(() => {
     // A conflict reloads the current library before the failed save resolves.
     // Keep the typed draft until the user can correct or retry it.
     if (pendingText.current || failedWrite.current) return
+    if (dirty && !pendingStep.current) {
+      markFailed('저장된 타수가 바뀌었습니다. 내 입력과 저장된 값을 확인하세요.')
+      return
+    }
     inputRef.current?.setCustomValidity('')
     setInput(initial)
     setDirty(false)
@@ -66,25 +72,46 @@ export function ScoreRow({round, hole, seat, notation, save, change, error}: Sco
     inputRef.current?.setCustomValidity(message)
     setValidation(message)
   }
+  function markFailed(message: string) {
+    failedWrite.current = true
+    setProblem(message)
+    setDirty(true)
+  }
+  function keepStored() {
+    failedWrite.current = false
+    setInput(initial)
+    setDirty(false)
+    setProblem('')
+    discardFailure()
+  }
   async function adjust(value: ScoreChange) {
     if (failedWrite.current || !inputRef.current?.validity.valid) return
+    const previous = pendingStep.current
+    const prerequisite = previous?.write ?? pendingText.current
+    const base = previous ? previous.target : pendingText.current ? grossFromText(input, notation, courseHole.par, handicap) : stored
+    const target = typeof value === 'function' ? value(base) : value
     setPendingSteps(n => n + 1)
+    // Queue immediately so a concurrent "next hole" waits for this step too.
+    const write = change(value, prerequisite)
+    pendingStep.current = {write, target}
     try {
-      // Queue immediately so a concurrent "next hole" waits for this step too.
-      const ok = await change(value, pendingText.current)
-      if (!ok && inputRef.current) {
-        failedWrite.current = true
-        setProblem('타수 저장에 실패했습니다. 기존 값을 확인하고 다시 입력하세요.')
-        setDirty(true)
+      if (!await write && inputRef.current && (!prerequisite || await prerequisite)) {
+        // A failed prerequisite already retained its draft. A failed step
+        // retains the absolute value the player intended from the visible score.
+        setInput(display(target))
+        markFailed('타수 저장에 실패했습니다. 내 입력과 저장된 값을 확인하세요.')
       }
-    } finally { setPendingSteps(n => n - 1) }
+    } finally {
+      if (pendingStep.current?.write === write) pendingStep.current = undefined
+      setPendingSteps(n => n - 1)
+    }
   }
-  async function persist(element: HTMLInputElement) {
-    if (!dirty || pendingText.current || failedWrite.current) return
+  async function persist(element: HTMLInputElement, retry = false) {
+    if (!dirty || pendingText.current || (failedWrite.current && !retry)) return
     let value: number | null
     try { value = grossFromText(input, notation, courseHole.par, handicap) }
     catch (e) { setProblem((e as Error).message); return }
-    if (value === stored) { setInput(initial); setDirty(false); return }
+    if (value === stored && !failedWrite.current) { keepStored(); return }
     setProblem('')
     error('')
     setSaving(true)
@@ -94,12 +121,11 @@ export function ScoreRow({round, hole, seat, notation, save, change, error}: Sco
       const ok = await write
       if (!element.isConnected) return
       if (ok) {
+        failedWrite.current = false
         setInput(display(value))
         setDirty(false)
       } else {
-        failedWrite.current = true
-        setProblem('타수 저장에 실패했습니다. 타수를 다시 입력해 저장한 뒤 이동하세요.')
-        setDirty(true)
+        markFailed('타수 저장에 실패했습니다. 내 입력과 저장된 값을 확인하세요.')
       }
     } finally {
       pendingText.current = undefined
@@ -116,7 +142,7 @@ export function ScoreRow({round, hole, seat, notation, save, change, error}: Sco
     <button disabled={!!validation} aria-label={player.name+' 한 타 줄이기'} onClick={()=>adjust(n=>Math.max(1,(n??courseHole.par)-1))}>−</button>
     <span className="score-input-wrap"><input ref={inputRef} data-score-input data-dirty={dirty||saving||pendingSteps?'true':undefined}
       aria-label={player.name+' 타수'} aria-invalid={!!validation||undefined}
-      aria-describedby={[stored===null?'score-default-help':'',id+'-context',validation?id+'-error':''].filter(Boolean).join(' ')}
+      aria-describedby={[stored===null?'score-default-help':'',id+'-context',validation?id+'-error':'',failedWrite.current?id+'-saved':''].filter(Boolean).join(' ')}
       disabled={saving||pendingSteps>0} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'}
       onChange={e=>{
         failedWrite.current=false
@@ -135,6 +161,11 @@ export function ScoreRow({round, hole, seat, notation, save, change, error}: Sco
       <span className="sr-only" id={id+'-context'}>{hole+1}번 홀, 파 {courseHole.par}</span></span>
     <button disabled={!!validation} aria-label={player.name+' 한 타 늘리기'} onClick={()=>adjust(n=>Math.min(99,(n??courseHole.par)+1))}>+</button>
     {validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}
+    {failedWrite.current&&<div className="score-conflict">
+      <p id={id+'-saved'}>보관함에 저장된 총타 {stored===null?'미입력':stored+'타'} · 내 입력 {input||'미입력'} (미저장)</p>
+      <div><button type="button" disabled={saving||pendingSteps>0} onClick={()=>{if(inputRef.current)void persist(inputRef.current,true)}}>내 입력 다시 저장</button>
+      <button type="button" disabled={saving||pendingSteps>0} onClick={keepStored}>저장된 값 사용</button></div>
+    </div>}
   </div>
 }
 export function NotationSelect({value,set}:{value:Notation,set:(v:Notation)=>void}){

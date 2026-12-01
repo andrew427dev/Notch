@@ -13,6 +13,10 @@
 .screen-work .score-row .par-shortcut{min-height:var(--touch);min-width:var(--touch);font-size:13px;padding:4px 8px;margin:0;border-color:var(--input-line)}
 .score-row>button{background:var(--tint);font-size:24px}
 .score-row .score-error{grid-column:1/-1;position:static;width:auto;max-width:100%;box-shadow:none;padding:8px;margin:0;z-index:auto}
+.score-conflict{grid-column:1/-1}
+.score-conflict p{margin:0 0 6px;font-size:var(--text-meta)}
+.score-conflict>div{display:flex;gap:8px;flex-wrap:wrap}
+.score-conflict button{min-height:var(--touch)}
 .score-row[data-state=error]{border-color:var(--warn)}
 .score-row[data-state=error] .score-name small{color:var(--warn)}
 .score-row[data-state=saved] .score-name small{color:var(--good)}

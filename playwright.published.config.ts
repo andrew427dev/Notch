@@ -16,6 +16,7 @@ const suites=hasNewScorecard
   : ['published-e2e/v0.2.0/*.spec.ts']
 if(hasAuditFixes) suites.push('e2e/audit-followup.spec.ts')
 if(hasDataFixes) suites.push('e2e/match-settlement.spec.ts','e2e/photo-preservation.spec.ts','e2e/round-write.spec.ts')
+if(atLeastPatch(4)) suites.push('e2e/history-lineage.spec.ts')
 export default defineConfig({
   testDir:'.',
   testMatch:suites.map(path=>`**/${path}`),

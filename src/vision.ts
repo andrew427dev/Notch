@@ -5,6 +5,18 @@ export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notati
 export type Cell={par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
 
+export function photoMappingError(g:Grid,holes:number):string|undefined {
+  const [left,top,right,bottom]=g.crop
+  if(g.crop.some(n=>!Number.isFinite(n)||n<0||n>100)||left>=right||top>=bottom)
+    return '인식 영역의 왼쪽은 오른쪽보다, 위는 아래보다 작게 지정하세요.'
+  if(g.layout==='personal')
+    return holes===18 ? undefined : '전후반 개인 카드는 18홀 라운드에서 가져오세요.'
+  if(!Number.isInteger(g.rows)||g.rows<1||g.rows>12||!Number.isInteger(g.cols)||g.cols<1||g.cols>24||
+    !Number.isInteger(g.firstRow)||g.firstRow<0||g.firstRow>=g.rows||!Number.isInteger(g.firstCol)||g.firstCol<0||g.firstCol>=g.cols||
+    !Number.isInteger(g.firstHole)||g.firstHole<0||g.firstHole>=holes)
+    return '일반 표의 행·열 수와 시작 위치를 확인하세요.'
+}
+
 export function personalScore(raw:string|undefined, notation:Notation='relative', par?:number, handicap=0) {
   if (!raw || (notation==='relative' && par===undefined)) return null
   // This layout omits '+' on positive relative scores, e.g. '2' means '+2'.
@@ -69,20 +81,23 @@ function boundaries(mask:Uint8Array,w:number,h:number,vertical:boolean){
   const flags=Array.from({length},(_,p)=>{let ink=0;for(let q=0;q<cross;q++)ink+=mask[vertical?q*w+p:p*w+q];return ink>cross*.48})
   return groups(flags).map(([a,b])=>Math.floor((a+b-1)/2))
 }
-// Personal digital cards have two dark hole headers separated by Par, Score,
+// Personal digital cards have two contrasting hole headers separated by Par, Score,
 // Putt and Sensor rows. Locate the headers before interpreting any numbers.
 function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
   const {width:w,height:h}=data,pixels=data.data
-  const luminance=(i:number)=>.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]
-  const dark=(x:number,y:number)=>luminance(4*(y*w+x))<148
+  const luminance=(i:number)=>{
+    const value=.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]
+    return g.polarity==='dark'?255-value:value
+  }
+  const headerPixel=(x:number,y:number)=>luminance(4*(y*w+x))<148
   const bands=groups(Array.from({length:h},(_,y)=>{
-    let hits=0;for(let x=0;x<w;x+=4)if(dark(x,y))hits++
+    let hits=0;for(let x=0;x<w;x+=4)if(headerPixel(x,y))hits++
     return hits*4>w*.64
   })).filter(([a,b])=>b-a>w*.025&&b-a<w*.13)
   if(bands.length!==2)return null
   const [[start,end],[back,backEnd]]=bands,pitch=(back-start)/5
   if(pitch<(end-start)*.82||pitch>(end-start)*1.6||Math.abs((backEnd-back)-(end-start))>pitch*.25)return null
-  const spans=groups(Array.from({length:w},(_,x)=>dark(x,Math.min(end-1,start+8))))
+  const spans=groups(Array.from({length:w},(_,x)=>headerPixel(x,Math.min(end-1,start+8))))
   if(!spans.length)return null
   const left=spans[0][0],right=spans.at(-1)![1],width=right-left
   // Separators isolate the row label and total. Decorative icons are colored;
@@ -123,14 +138,12 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
 }
 
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
-  if(!Number.isInteger(g.rows)||g.rows<1||g.rows>12||!Number.isInteger(g.cols)||g.cols<1||g.cols>24||
-    !Number.isInteger(g.firstRow)||g.firstRow<0||g.firstRow>=g.rows||!Number.isInteger(g.firstCol)||g.firstCol<0||g.firstCol>=g.cols||
-    !Number.isInteger(g.firstHole)||g.firstHole<0||g.firstHole>=holes||g.crop.some(n=>!Number.isFinite(n)||n<0||n>100))throw Error('표 크기, 시작 위치와 범위를 확인하세요.')
+  const error=photoMappingError(g,holes)
+  if(error)throw Error(error)
   const angle=((g.rotate%4)+4)%4,scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height)),iw=Math.max(1,Math.round(bitmap.width*scale)),ih=Math.max(1,Math.round(bitmap.height*scale))
   const canvas=new OffscreenCanvas(angle%2?ih:iw,angle%2?iw:ih),ctx=canvas.getContext('2d',{willReadFrequently:true})!
   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/2);ctx.drawImage(bitmap,-iw/2,-ih/2,iw,ih)
   const [left,top,right,bottom]=g.crop
-  if(left>=right||top>=bottom)throw Error('표 범위의 시작과 끝을 확인하세요.')
   const ox=Math.floor(left*canvas.width/100),oy=Math.floor(top*canvas.height/100)
   const w=Math.max(1,Math.floor(right*canvas.width/100)-ox),h=Math.max(1,Math.floor(bottom*canvas.height/100)-oy)
   const pixels=ctx.getImageData(ox,oy,w,h)

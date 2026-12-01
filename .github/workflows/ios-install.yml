@@ -55,6 +55,8 @@ jobs:
           xcrun simctl boot "$SIMULATOR_ID"
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Generate UI test host
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         working-directory: e2e/install
         run: |
           command -v xcodegen || brew install xcodegen
@@ -75,7 +77,9 @@ jobs:
           from urllib.parse import urlsplit
           root = pathlib.Path.home() / "Library/Developer/CoreSimulator/Devices" / os.environ["SIMULATOR_ID"] / "data/Library/WebClips"
           clips = []
-          for path in root.glob("*/Info.plist"):
+          paths = list(root.glob("*/Info.plist"))
+          print(f"WebClip directory exists: {root.is_dir()}; plist count: {len(paths)}")
+          for path in paths:
               info = plistlib.loads(path.read_bytes())
               url = urlsplit(info.get('URL', ''))
               if (url.scheme, url.netloc, url.path or '/') == ('https', 'notch-ave.pages.dev', '/'):
@@ -84,3 +88,20 @@ jobs:
           if os.environ['INSTALL_RESULT'] == 'success' and not any(fullscreen is True for _, _, fullscreen in clips):
               raise SystemExit('Expected a full-screen WebClip for the Notch production origin after standalone launch.')
           PYCODE
+      - name: Recover installation screenshots on failure
+        if: ${{ failure() && env.SIMULATOR_ID != '' }}
+        run: |
+          evidence="$RUNNER_TEMP/notch-ios-install"
+          mkdir -p "$evidence"
+          if [ -d "$RUNNER_TEMP/Install.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Install.xcresult" --output-path "$evidence/attachments" || echo "::warning::XCTest screenshots could not be exported."
+          fi
+          xcrun simctl io "$SIMULATOR_ID" screenshot "$evidence/simulator.png" || echo "::warning::Final simulator screenshot unavailable."
+      - name: Preserve installation failure evidence
+        if: ${{ failure() && env.SIMULATOR_ID != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-install-failure
+          path: ${{ runner.temp }}/notch-ios-install/
+          retention-days: 1
+          if-no-files-found: warn

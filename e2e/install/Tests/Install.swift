@@ -99,11 +99,36 @@ final class GolfInstall: XCTestCase {
             XCTFail("Installation action unavailable. " + safari.debugDescription + springboard.debugDescription)
             return
         }
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+        }
         let confirm = safari.buttons["Add"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 8), safari.debugDescription)
+        capture("Safari installation form")
+        let address = safari.descendants(matching: .any).matching(NSPredicate(
+            format: "label MATCHES[c] %@ OR value MATCHES[c] %@", #"(https://)?notch-ave\.pages\.dev/?(#.*)?"#, #"(https://)?notch-ave\.pages\.dev/?(#.*)?"#
+        )).firstMatch
+        print("Installation form exposes the production address: \(address.exists)")
+        let openAsApp = safari.switches["Open as Web App"].firstMatch
+        if openAsApp.exists {
+            if openAsApp.value as? String == "0" { openAsApp.tap() }
+            XCTAssertEqual(openAsApp.value as? String, "1", safari.debugDescription)
+        }
         confirm.tap()
-        let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        if !spring.wait(for: .runningForeground, timeout: 5) { XCUIDevice.shared.press(.home) }
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirm)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 8), .completed, safari.debugDescription)
+        let spring = springboard
+        let anyIcon = spring.icons.firstMatch
+        // SpringBoard is also foreground in the app switcher, where no app icons exist.
+        if !anyIcon.waitForExistence(timeout: 5) { XCUIDevice.shared.press(.home) }
+        guard anyIcon.waitForExistence(timeout: 10) else {
+            capture("SpringBoard without home icons after Add")
+            XCTFail("Home screen grid unavailable after Add. " + spring.debugDescription)
+            return
+        }
         let icons = spring.icons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Notch' OR label BEGINSWITH '노치'"))
         func visibleIcon() -> XCUIElement? {
             icons.allElementsBoundByIndex.first(where: { $0.isHittable && !$0.frame.isEmpty })
@@ -116,7 +141,7 @@ final class GolfInstall: XCTestCase {
             found = visibleIcon()
         }
         guard let icon = found else {
-            self.add(XCTAttachment(screenshot: XCUIScreen.main.screenshot()))
+            capture("Home screen with no Notch icon")
             XCTFail("No hittable installed icon. " + spring.debugDescription)
             return
         }

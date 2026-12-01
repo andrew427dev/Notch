@@ -14,34 +14,69 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Match Xcode to an installed iPhone runtime
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, pathlib, subprocess
+          devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
+          pairs = []
+          for app in pathlib.Path('/Applications').glob('Xcode*.app'):
+              developer = str(app.resolve() / 'Contents/Developer')
+              sdk = subprocess.run(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version'],
+                                   env={**os.environ, 'DEVELOPER_DIR': developer}, capture_output=True, text=True)
+              if sdk.returncode:
+                  continue
+              version = tuple(map(int, sdk.stdout.strip().split('.')[:2]))
+              for runtime, entries in devices.items():
+                  if '.iOS-' not in runtime:
+                      continue
+                  if tuple(map(int, runtime.rsplit('.iOS-', 1)[1].split('-')[:2])) != version:
+                      continue
+                  for device in entries:
+                      if 'iPhone' in device['name']:
+                          pairs.append((version, developer, device['name'], device['udid']))
+                          break
+          if not pairs:
+              raise SystemExit('No installed iPhone runtime matches an installed Xcode simulator SDK.')
+          version, developer, name, udid = max(pairs)
+          print(f'Using {developer}, iOS {version[0]}.{version[1]}, {name}')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print(f'DEVELOPER_DIR={developer}\nSIMULATOR_ID={udid}', file=env)
+          PYCODE
       - name: Boot available iPhone
         run: |
           set -euo pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if ".iOS-" in runtime for d in devices if "iPhone" in d["name"]))')
-          echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
-          xcrun simctl bootstatus "$id" -b
+          xcodebuild -version
+          xcrun simctl boot "$SIMULATOR_ID"
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Generate UI test host
         working-directory: e2e/install
         run: |
           command -v xcodegen || brew install xcodegen
           xcodegen generate
       - name: Install and launch the published site from SpringBoard
+        id: install_ui
         working-directory: e2e/install
         run: |
           xcrun simctl openurl "$SIMULATOR_ID" https://notch-ave.pages.dev/
           xcodebuild test -project GolfInstallCheck.xcodeproj -scheme Install -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Install.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Inspect simulator web clips
-        if: always()
+        if: ${{ always() && env.SIMULATOR_ID != '' }}
+        env:
+          INSTALL_RESULT: ${{ steps.install_ui.outcome }}
         run: |
           python3 - <<'PYCODE'
           import os, pathlib, plistlib
+          from urllib.parse import urlsplit
           root = pathlib.Path.home() / "Library/Developer/CoreSimulator/Devices" / os.environ["SIMULATOR_ID"] / "data/Library/WebClips"
           clips = []
           for path in root.glob("*/Info.plist"):
               info = plistlib.loads(path.read_bytes())
-              if "notch-ave.pages.dev" in str(info.get("URL", "")):
+              url = urlsplit(info.get('URL', ''))
+              if (url.scheme, url.netloc, url.path or '/') == ('https', 'notch-ave.pages.dev', '/'):
                   clips.append((info.get("Title"), info.get("URL"), info.get("FullScreen")))
           print("Installed Notch web clips:", clips)
+          if os.environ['INSTALL_RESULT'] == 'success' and not any(fullscreen is True for _, _, fullscreen in clips):
+              raise SystemExit('Expected a full-screen WebClip for the Notch production origin after standalone launch.')
           PYCODE

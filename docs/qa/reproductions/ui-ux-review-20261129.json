@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "dateKst": "2026-11-29",
+  "purpose": "Manual UI/UX audit; not an automated acceptance report",
+  "production": {
+    "url": "https://notch-ave.pages.dev/",
+    "observedAppVersion": "0.2.0",
+    "releaseRecordedSource": "c0012746e6f48d5091a0684c133cee064181b913",
+    "releaseRecordedDeploymentId": "8a510a76-8f82-4085-a489-6706f0686855",
+    "assetHashesReverified": false
+  },
+  "candidate": {
+    "source": "1303938c5cc43a556cf0a712208e2d5f760116bb",
+    "version": "0.2.1",
+    "engine": "2.1.0",
+    "deployed": false,
+    "inspection": "source review"
+  },
+  "method": {
+    "browser": "separate ChatGPT in-app browser",
+    "viewports": [
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 320,
+        "height": 568
+      },
+      {
+        "width": 1360,
+        "height": 830
+      }
+    ],
+    "physicalDevice": false,
+    "personalChromeTouched": false
+  },
+  "syntheticData": [
+    {
+      "title": "UX QA 2026-11-29",
+      "environment": "field",
+      "players": 4,
+      "holes": 9,
+      "finalized": true,
+      "observedGrossTotals": [
+        37,
+        36,
+        36,
+        36
+      ],
+      "observedPointTotals": [
+        -3,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "title": "UX QA 8인 스크린",
+      "environment": "screen",
+      "players": 8,
+      "holes": 9,
+      "finalized": false,
+      "saved": "Only first player at first hole, Gross 5 (+1). The +3 and abc edits were reverted to saved +1."
+    },
+    {
+      "preset": "UX QA 기본 룰",
+      "games": [
+        "stroke"
+      ],
+      "version": 1
+    }
+  ],
+  "observations": [
+    {
+      "id": "U29-01",
+      "kind": "browser-and-code",
+      "input": "+3",
+      "dirtyAttribute": "true",
+      "neighborText": "선수 1 / 오버파 +1 · 저장됨",
+      "actualInputFontSizePx": 16
+    },
+    {
+      "id": "U29-02",
+      "kind": "browser-geometry",
+      "errorTop": 443.921875,
+      "errorBottom": 479.421875,
+      "nextNameTop": 468.421875,
+      "nextNameBottom": 537.421875,
+      "verticalOverlapPx": 11
+    },
+    {
+      "id": "U29-03",
+      "kind": "browser",
+      "state": "9/9홀 입력 완료 · 확정 전",
+      "primary": "스코어카드 계속",
+      "secondary": "결과 확정",
+      "finalizationSucceeded": true
+    },
+    {
+      "id": "U29-04",
+      "kind": "browser-geometry",
+      "viewportWidth": 390,
+      "viewportHeight": 844,
+      "players": 8,
+      "scoreInputY": [
+        426,
+        507,
+        588,
+        669,
+        750,
+        831,
+        912,
+        993
+      ],
+      "documentHeight": 1668
+    },
+    {
+      "id": "U29-05",
+      "kind": "browser-and-code",
+      "viewportWidth": 320,
+      "viewportHeight": 568,
+      "documentScrollWidth": 320,
+      "saveCtaInitiallyVisible": false,
+      "css": "@media(max-height:600px): .screen-nav,.page-cta position:static"
+    },
+    {
+      "id": "U29-06",
+      "kind": "browser-geometry",
+      "parShortcut": {
+        "width": 44,
+        "height": 32
+      },
+      "scoreIncrement": {
+        "width": 44,
+        "height": 44
+      }
+    },
+    {
+      "id": "U29-09",
+      "kind": "browser",
+      "games": [
+        "stroke"
+      ],
+      "visibleFields": [
+        "스킨스 동점",
+        "마지막 홀 동점"
+      ]
+    },
+    {
+      "id": "U29-11",
+      "kind": "browser",
+      "presetActions": [
+        "이 룰로 시작",
+        "수정",
+        "복제",
+        "즐겨찾기",
+        "공유 파일",
+        "삭제"
+      ]
+    },
+    {
+      "id": "U29-12",
+      "kind": "browser-geometry",
+      "setupDocumentHeight2Players9Holes": 1626,
+      "setupDocumentHeight8Players9Holes": 2184
+    },
+    {
+      "id": "U29-14",
+      "kind": "browser",
+      "auditText": "총타 5 / 4 / 4 / 4 · 보정 5 / 4 / 4 / 4 · 1배",
+      "namesInScoreArray": false
+    },
+    {
+      "id": "U29-17",
+      "kind": "browser",
+      "escapeClosedMenu": false,
+      "outsideHeadingClickClosedMenu": false,
+      "summaryToggleClosedMenu": true
+    },
+    {
+      "id": "positive-mobile-table",
+      "kind": "browser-style",
+      "playerHeaderPosition": "sticky"
+    },
+    {
+      "id": "mobile-table-empty-subtotal",
+      "kind": "browser",
+      "playersWithNoEnteredScore": "0 입력분",
+      "desktopEmptySubtotal": "—"
+    },
+    {
+      "id": "console",
+      "kind": "browser-log-snapshot",
+      "capturedErrorEntries": 0,
+      "notEquivalentTo": "complete runtime or end-to-end verification"
+    }
+  ],
+  "contrastTokenRatios": [
+    {
+      "name": "light-body",
+      "fg": "#202334",
+      "bg": "#ffffff",
+      "ratio": 15.539272622016881
+    },
+    {
+      "name": "light-muted",
+      "fg": "#535972",
+      "bg": "#ffffff",
+      "ratio": 6.908502895760728
+    },
+    {
+      "name": "primary",
+      "fg": "#ffffff",
+      "bg": "#4b55ce",
+      "ratio": 6.017507094779338
+    },
+    {
+      "name": "light-border",
+      "fg": "#c9cddf",
+      "bg": "#ffffff",
+      "ratio": 1.5811380520762917
+    },
+    {
+      "name": "dark-body",
+      "fg": "#f4f5ff",
+      "bg": "#202335",
+      "ratio": 14.300224956708293
+    },
+    {
+      "name": "dark-muted",
+      "fg": "#b9bfd6",
+      "bg": "#202335",
+      "ratio": 8.487938717283717
+    },
+    {
+      "name": "dark-primary",
+      "fg": "#181d40",
+      "bg": "#aeb6ff",
+      "ratio": 8.485774416232772
+    },
+    {
+      "name": "dark-border",
+      "fg": "#464d69",
+      "bg": "#202335",
+      "ratio": 1.8666018922104821
+    }
+  ],
+  "figma": {
+    "fileKey": "lnxy0SuEb4FUmj7i4HYW22",
+    "pageId": "28:890",
+    "topLevelFrames": 66,
+    "componentSets": 2,
+    "components": 5,
+    "instances": 158,
+    "selectedFrames": {
+      "frames": [
+        {
+          "id": "29:890",
+          "name": "home · 라운드 홈",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 12,
+          "boundNodeCount": 54,
+          "instanceCount": 2
+        },
+        {
+          "id": "29:952",
+          "name": "live · 홀 입력 5",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 31,
+          "boundNodeCount": 74,
+          "instanceCount": 9
+        },
+        {
+          "id": "30:936",
+          "name": "setup · 새 라운드",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 12,
+          "boundNodeCount": 27,
+          "instanceCount": 1
+        },
+        {
+          "id": "30:1002",
+          "name": "presets · 프리셋 라이브러리",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 9,
+          "boundNodeCount": 33,
+          "instanceCount": 0
+        },
+        {
+          "id": "30:1047",
+          "name": "builder · 룰 빌더 · 간편",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 9,
+          "boundNodeCount": 30,
+          "instanceCount": 1
+        },
+        {
+          "id": "31:944",
+          "name": "ocr · OCR · 충돌 교정",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 8,
+          "boundNodeCount": 36,
+          "instanceCount": 1
+        },
+        {
+          "id": "31:1036",
+          "name": "result · 포인트 순위 · 확정",
+          "width": 390,
+          "height": 844,
+          "layoutMode": "NONE",
+          "children": 29,
+          "boundNodeCount": 39,
+          "instanceCount": 1
+        },
+        {
+          "id": "32:1061",
+          "name": "dlive · 18홀 표와 선택 홀 입력",
+          "width": 1360,
+          "height": 830,
+          "layoutMode": "NONE",
+          "children": 11,
+          "boundNodeCount": 192,
+          "instanceCount": 11
+        }
+      ],
+      "buttonVariants": {
+        "Label#28:0": {
+          "type": "TEXT",
+          "defaultValue": "계속"
+        },
+        "Kind": {
+          "type": "VARIANT",
+          "defaultValue": "Primary",
+          "variantOptions": [
+            "Primary",
+            "Disabled",
+            "Secondary"
+          ]
+        }
+      },
+      "stepperVariants": {
+        "Direction": {
+          "type": "VARIANT",
+          "defaultValue": "Minus",
+          "variantOptions": [
+            "Minus",
+            "Plus"
+          ]
+        }
+      }
+    },
+    "mutated": false,
+    "pixelComparisonComplete": false
+  },
+  "notExecuted": [
+    "automated E2E in this audit",
+    "real scorecard OCR",
+    "backup import/restore execution",
+    "offline switching",
+    "physical iOS/Android install",
+    "physical mobile keyboard",
+    "VoiceOver/TalkBack",
+    "200/400 percent browser zoom",
+    "dark-mode rendered screens",
+    "all Figma prototype paths",
+    "all production asset hashes"
+  ]
+}

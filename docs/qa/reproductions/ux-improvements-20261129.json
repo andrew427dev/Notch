@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-29",
+  "appVersion": "0.2.2",
+  "engineVersion": "2.1.0",
+  "base": "bc6ef6dc795a9db4e355e4d30ec05e513c0d696e",
+  "productionChanged": false,
+  "unit": {
+    "passed": 69,
+    "failed": 0
+  },
+  "browser": {
+    "collected": 112,
+    "automatedPassed": 0,
+    "blockedReason": "Chromium bootstrap_check_in MachPortRendezvous Permission denied1100 before scenario",
+    "manualOnly": true
+  },
+  "figma": {
+    "file": "lnxy0SuEb4FUmj7i4HYW22",
+    "page": "72:223",
+    "screenReferences": 23,
+    "prototypeConnections": 6
+  },
+  "manual": {
+    "firstBundle": "index-YwOvGTWj.js",
+    "reviewBundle": "index-DrVE2R3J.js",
+    "errorBottom": 510.109375,
+    "nextRowTop": 533.109375,
+    "scoreFontPx": 28,
+    "scoreParTouchPx": [
+      44,
+      44
+    ],
+    "courseParTouchPx": [
+      51.625,
+      44
+    ],
+    "viewports": [
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        568
+      ],
+      [
+        1360,
+        830
+      ]
+    ],
+    "finalEightPlayers": true,
+    "undoInvalidThenNextHole": true,
+    "photoCandidateCells": 18,
+    "photoApprovedCells": 1,
+    "photoAccuracyMeasured": false,
+    "backupMerge": {
+      "added": 0,
+      "skipped": 1,
+      "conflicts": 0
+    },
+    "finalDesktop": {
+      "tableWidth": 660,
+      "nameWidth": 118,
+      "pageOverflow": false
+    },
+    "behaviorVerifiedBundle": "index-C7Yk-Vm5.js"
+  },
+  "unverified": [
+    "automatedChromiumWebKit",
+    "actualPhoneKeyboardInstallOffline",
+    "realCardAccuracy",
+    "screenReader",
+    "productionUpgradeCache",
+    "publishedOrigin44HeaderAssetsOffline"
+  ],
+  "buildOnlyBundle": "index-DHNR06I4.js",
+  "lastChangeAfterManual": "Help disclosure moved in DOM to match visual and keyboard order; build passed, full browser rerun not executed."
+}

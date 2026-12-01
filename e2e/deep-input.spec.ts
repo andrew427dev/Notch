@@ -42,9 +42,12 @@ test('invalid input blocks confirmation and cannot silently become default par',
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   const input=page.getByLabel('선수 1 타수',{exact:true})
   await input.fill('0');await input.press('Enter')
-  await expect(page.getByRole('alert')).toContainText('1~99')
   await expect(page.locator('.score-error')).toBeInViewport()
-  await expect(input).toBeFocused()
+  await expect(page.locator('.score-error')).toContainText('1~99')
+  if (test.info().project.metadata.hasDataFixes !== false) {
+    await expect(page.getByRole('alert')).toContainText('1~99')
+    await expect(input).toBeFocused()
+  }
   await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
   await expect(page.getByRole('heading',{name:'01번 홀',exact:true})).toBeVisible()
   expect((await saved(page)).scores[0]).toEqual([null,null])
@@ -54,6 +57,7 @@ test('invalid input blocks confirmation and cannot silently become default par',
 })
 test('Net default represents gross par even with a handicap and last-hole confirmation saves before results',async({page})=>{
   await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('Net 기본 파')
+  await page.locator('.player-handicap summary').first().click()
   await page.getByLabel('1번 선수 플레이 핸디',{exact:true}).fill('9')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('net')
@@ -80,6 +84,7 @@ test('failed score save preserves the draft and blocks default confirmation unti
   const input=page.getByLabel('선수 1 타수',{exact:true})
   await input.fill('+2');await input.press('Enter')
   await expect(page.getByRole('alert')).toContainText('저장 공간')
+  await expect(page.locator('.score-row').first().locator('.score-error')).toContainText('저장 공간')
   await expect(input).toHaveValue('+2')
   expect((await saved(page)).scores[0]).toEqual([null,null])
   for(let n=0;n<2;n++)await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()

@@ -2,6 +2,8 @@
 
 **[Notch 웹앱 바로 열기 ↗](https://notch-ave.pages.dev/)**
 
+업데이트 후 홈이 열리지 않으면 기록을 저장한 브라우저에서 새 탭으로 [기록 백업 바로 열기](https://notch-ave.pages.dev/#/backup)를 열어 **백업 내려받기**를 선택하세요. 작성 중인 점수나 사진이 열린 탭은 먼저 저장하세요. [버전 복구 안내](docs/qa/rollback-recovery.md)
+
 Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직전 주소](https://notch.golf-ledger-498.pages.dev/) 또는 [최초 주소](https://golf-ledger-498.pages.dev/)에 남는다. 실제 사용하던 주소에서 JSON 백업을 내려받아 새 주소에서 복원한다. [주소 변경·기록 이전 안내](docs/qa/notch-address-20261128.md)를 참고한다.
 
 골프 모임에서 한 사람이 스코어를 기록하고, 모두가 홀별 계산을 검산하는 한국어 로컬 우선 PWA. 기본 단위는 포인트(P)다. 환산 계수는 표시 전용이다. 결제, 예치, 송금 기능은 범위 밖이다.
@@ -16,7 +18,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 |[ROADMAP](docs/ROADMAP.md)|단계별 작업과 통과 조건|
 |[DEPLOY](docs/DEPLOY.md)|무료 배포 및 복구 절차|
 
-설계 기준일 2026-11-22. 단계 통과는 ROADMAP의 증거로 확인한다. 테스트 표의 정답은 명세 예시이며 실행 결과는 별도로 기록한다.
+운영 v015는 앱 0.2.0 / 엔진 2.1.0입니다. PR #3의 앱 0.2.5 / 엔진 2.1.1은 백업 전체 교체 후 라운드 초안을 재개하는 경우와 동시 편집을 보완합니다. [수정 전 재현과 버전별 검증](https://github.com/andrew427dev/Notch/blob/88b41e4b017ae90603456dbdef8277d1656b3d71/docs/qa/development-readiness-20261201.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
 ## 1차 확정 디자인
 

@@ -20,7 +20,10 @@ export function CourseTable({round,hole,select,disabled=false}:{round:Saved;hole
     })}<small>— 미입력 · 소계는 입력된 타수의 합계</small></section>
 }
 export function Standings({round,totals,entries,stable={}}:{round:Saved;totals:number[];entries:Entry[];stable?:Record<string,number[]>}){
-  const order=round.players.map((player,seat)=>({player,seat,points:totals[seat]})).sort((a,b)=>b.points-a.points)
+  const order=round.players.map((player,seat)=>{
+    const scores=round.scores.map(row=>row[seat])
+    return {player,seat,points:totals[seat],gross:subtotal(scores),played:scores.filter(score=>score!==null).length}
+  }).sort((a,b)=>b.points-a.points)
   const [picked,pick]=useState<string>()
   const selected=order.find(row=>row.player.id===picked)??order[0]
   const pairs=new Map<number,number>()
@@ -42,9 +45,9 @@ export function Standings({round,totals,entries,stable={}}:{round:Saved;totals:n
     </section>
   })}<div className="result-grid"><section className="rank-panel"><h2>선수별 정산포인트 (P)</h2>
     <table className="ranking"><thead><tr><th>순위</th><th>선수</th><th>총타수</th><th>포인트</th></tr></thead><tbody>
-      {order.map(({player,seat,points})=><tr key={player.id} data-selected={selected.seat===seat}><td>{order.findIndex(x=>x.points===points)+1}</td>
+      {order.map(({player,seat,points,gross,played})=><tr key={player.id} data-selected={selected.seat===seat}><td>{order.findIndex(x=>x.points===points)+1}</td>
         <th scope="row"><button onClick={()=>pick(player.id)} aria-label={player.name+' 상대별 장부'} aria-pressed={selected.seat===seat}>{player.name}</button></th>
-        <td>{subtotal(round.scores.map(row=>row[seat]))}{!round.final&&<small>입력분 {round.scores.filter(row=>row[seat]!==null).length}/{round.holes.length}홀</small>}</td><td><b>{signed(points)}</b>{round.rules.rate!==1&&<small>환산 {signed(points*round.rules.rate)}</small>}</td></tr>)}
+        <td>{gross}{(!round.final||played<round.holes.length)&&<small>입력분 {played}/{round.holes.length}홀</small>}</td><td><b>{signed(points)}</b>{round.rules.rate!==1&&<small>환산 {signed(points*round.rules.rate)}</small>}</td></tr>)}
     </tbody></table></section><section className="ledger-box" aria-label="선택한 선수의 상대별 장부"><small>선수쌍별 장부</small><h2>{selected.player.name}</h2>
     <strong>{signed(selected.points)} P</strong>
     {pairs.size?Array.from(pairs,([other,value])=><details className="ledger-line" key={other}><summary><span>{round.players[other].name} 상대</span><b>{signed(value)} P</b></summary>

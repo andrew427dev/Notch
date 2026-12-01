@@ -1,12 +1,24 @@
-import type {Saved,Library,Preset} from './records.ts'
-import {calculate,type Rules} from './engine.ts'
+import {sameJson,type Saved,type Library,type Preset} from './records.ts'
+import type {Rules} from './engine.ts'
+import {storedRoundReport} from './range-recovery.ts'
+export {roundFamilies} from './statistics.ts'
 
-export const APP_VERSION='0.2.0 · UX 개선'
+export const APP_VERSION='0.2.5 · 백업 복원과 편집 충돌 보호'
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
 export const firstMissing=(r:Saved)=>r.scores.findIndex(row=>row.includes(null))
-export const roundComplete=(r:Saved)=>!!r.final||calculate(r).complete
-export const roundStatus=(r:Saved)=>r.final?'확정':roundComplete(r)?(r.previous?'정정 완료 · 확정 전':'입력 완료 · 확정 전'):r.previous?'정정 중':'입력 중'
+export function currentHole(round:Saved,positions:Record<string,number>){
+  const saved=Object.hasOwn(positions,round.id)?positions[round.id]:undefined
+  const hole=Number.isInteger(saved)&&Number(saved)>=0?Number(saved):Math.max(0,firstMissing(round))
+  return Math.max(0,Math.min(hole,round.holes.length-1))
+}
+export const roundComplete=(r:Saved)=>!!r.final||storedRoundReport(r)?.complete===true
+export function roundStatus(r:Saved){
+  if(r.final)return '확정'
+  const result=storedRoundReport(r)
+  if(!result)return '환산 범위 확인 필요'
+  return result.complete?(r.previous?'정정 완료 · 확정 전':'입력 완료 · 확정 전'):r.previous?'정정 중':'입력 중'
+}
 export const completedHoles=(r:Saved)=>r.scores.filter(row=>row.every(v=>v!==null)).length
 
 // Reserve the removed half in the setup draft, never silently reset a retained hole.
@@ -29,25 +41,25 @@ export function setupErrors(round:Saved){
   })
   return errors
 }
-export function roundFamilies(rounds:Saved[]){
-  const lookup=new Map(rounds.map(r=>[r.id,r])),groups=new Map<string,Saved[]>()
-  for(const r of rounds){let root=r;const seen=new Set<string>()
-    while(root.previous&&lookup.has(root.previous)&&!seen.has(root.id)){seen.add(root.id);root=lookup.get(root.previous)!}
-    groups.set(root.id,[...(groups.get(root.id)??[]),r])
-  }
-  return [...groups.values()].reverse().map(group=>group.slice().reverse())
-}
 export function replacementImpact(current:Library,incoming:Library){
+  const rounds=new Map(incoming.rounds.map(r=>[r.id,r]))
+  const presets=new Map(incoming.presets.map(p=>[p.id,p]))
   return {
-    removedRounds:current.rounds.filter(r=>!incoming.rounds.some(n=>n.id===r.id)),
-    changedRounds:current.rounds.filter(r=>incoming.rounds.some(n=>n.id===r.id&&JSON.stringify(n)!==JSON.stringify(r))),
-    removedPresets:current.presets.filter(p=>!incoming.presets.some(n=>n.id===p.id)),
-    changedPresets:current.presets.filter(p=>incoming.presets.some(n=>n.id===p.id&&JSON.stringify(n)!==JSON.stringify(p)))
+    removedRounds:current.rounds.filter(r=>!rounds.has(r.id)),
+    changedRounds:current.rounds.filter(r=>rounds.has(r.id)&&!sameJson(rounds.get(r.id),r)),
+    removedPresets:current.presets.filter(p=>!presets.has(p.id)),
+    changedPresets:current.presets.filter(p=>presets.has(p.id)&&!sameJson(presets.get(p.id),p))
   }
 }
-export function readableReason(text:string,rules:Rules){
+export function readableReason(text:string,rules:Rules,kind:'entry'|'note'='entry'){
   let result=text
-  for(const [i,g] of rules.games.entries())result=result.split(g.id).join(`${gameNames[g.type]} ${i+1}`)
+  // Engine notes prefix a game ID with ' · '. Operands in ordinary ledger
+  // reasons are never IDs; replacing arbitrary substrings corrupts numbers.
+  const game=kind==='note'?rules.games.map((g,i)=>({g,i})).sort((a,b)=>b.g.id.length-a.g.id.length).find(({g})=>text.startsWith(g.id+' · ')):undefined
+  if(game)result=`${gameNames[game.g.type]} ${game.i+1} · `+text.slice(game.g.id.length+3)
+  const bonus=/^파 대비 -?\d+ · 보너스 \d+ · (.+)$/.exec(text)
+  const owner=kind==='entry'&&bonus?rules.games.findIndex(g=>g.id===bonus[1]):-1
+  if(owner>=0)result=text.slice(0,-rules.games[owner].id.length)+`${gameNames[rules.games[owner].type]} ${owner+1}`
   for(const [key,label] of Object.entries(triggerNames))result=result.replace(new RegExp('\\b'+key+'\\b','g'),label)
   for(const [key,label] of Object.entries({carry:'다음 홀 이월',void:'소멸',split:'분배'}))result=result.replace(new RegExp('\\b'+key+'\\b','g'),label)
   return result

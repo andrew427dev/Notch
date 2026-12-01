@@ -18,6 +18,6 @@ Par 4를 3타로 마치면 버디(−1)다. 노치의 심볼은 스코어카드�
 - [편집 가능한 설치 아이콘](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=46-927)
 - [필드 시작 프로토타입](https://www.figma.com/proto/lnxy0SuEb4FUmj7i4HYW22/Notch?node-id=39-1071&starting-point-node-id=39%3A1071)
 - [스크린 시작 프로토타입](https://www.figma.com/proto/lnxy0SuEb4FUmj7i4HYW22/Notch?node-id=39-1075&starting-point-node-id=39%3A1075)
-- [웹 SVG](../public/notch.svg) · [운영 PWA](https://golf-ledger-498.pages.dev/)
+- [웹 SVG](../public/notch.svg) · [운영 PWA](https://notch-ave.pages.dev/)
 
 웹은 한 SVG의 원과 깃발을 각각 참조해 테마 색과 애니메이션을 적용한다. 설치용 아이콘을 갱신할 때 Figma의 512px 아이콘 프레임을 public/icon-512.png로 내보낸 뒤 Pillow가 설치된 Python으로 scripts/icons.py를 실행하면 180·192px를 생성한다.

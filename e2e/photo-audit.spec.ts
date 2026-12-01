@@ -76,7 +76,7 @@ test('photo correction keeps source images and reopens review after another tab 
   await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
   await expect(first).toContainText('기존 기록 5');await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
   await first.getByRole('button',{name:'4타 선택',exact:true}).click()
-  await page.getByRole('button',{name:'1셀 확인 · 스コアカードに適用',exact:true}).count().then(()=>{})
+  await expect(page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})).toBeEnabled()
   await page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true}).click()
   await expect(page).toHaveURL(/#\/live\//);await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('E')
   await other.close()

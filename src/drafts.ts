@@ -1,7 +1,8 @@
 import type {Saved} from './records'
 import type {Rules} from './engine'
+import type {PresetBase} from './edit-conflicts'
 export type SetupDraft={round:Saved,reserve:Saved['holes'],next:string}
-export type RuleDraft={rules:Rules,name:string,presetId:string,fromSetup:boolean,returnTo:string}
+export type RuleDraft={rules:Rules,name:string,presetId:string,presetBase?:PresetBase,fromSetup:boolean,returnTo:string}
 // Session-only drafts stay in this tab. The durable round library remains IndexedDB.
 export function loadDraft<T>(key:string,valid:(v:any)=>boolean):T|undefined{
   try{const raw=sessionStorage.getItem('notch-'+key);if(!raw)return

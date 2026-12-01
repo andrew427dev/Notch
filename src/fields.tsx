@@ -1,5 +1,5 @@
 import {cloneElement,useId,type ReactElement,type ReactNode} from 'react'
-export const games={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
+export {games} from './game-labels'
 export function Field({label,children,error,hint}:{label:string,children:ReactElement<{id?:string,'aria-invalid'?:boolean,'aria-describedby'?:string}>,error?:string,hint?:string}){
   const id=useId()
   return <div className="field"><label htmlFor={id}>{label}</label>{cloneElement(children,{id,'aria-invalid':!!error||undefined,'aria-describedby':[children.props['aria-describedby'],error?id+'-error':hint?id+'-hint':''].filter(Boolean).join(' ')||undefined})}{error?<small id={id+'-error'} className="field-error">{error}</small>:hint?<small id={id+'-hint'} className="field-hint">{hint}</small>:null}</div>

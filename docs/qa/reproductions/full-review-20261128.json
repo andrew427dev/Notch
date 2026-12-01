@@ -1,0 +1,71 @@
+{
+  "auditedHead": "7ff43ac21f88a737a9da67709ab031cfce926737",
+  "purpose": "Observed counterexamples; these are defects or gaps, not application acceptance tests.",
+  "reservedIds": [
+    {
+      "id": "safe-round",
+      "accepted": true,
+      "h": "0",
+      "renderError": null
+    },
+    {
+      "id": "constructor",
+      "accepted": true,
+      "h": "NaN",
+      "renderError": "Cannot read properties of undefined (reading 'par')"
+    },
+    {
+      "id": "__proto__",
+      "accepted": true,
+      "h": "NaN",
+      "renderError": "Cannot read properties of undefined (reading 'par')"
+    },
+    {
+      "id": "toString",
+      "accepted": true,
+      "h": "NaN",
+      "renderError": "Cannot read properties of undefined (reading 'par')"
+    }
+  ],
+  "reason": {
+    "gameId": "1",
+    "raw": "타차 1 × 10 × 1",
+    "display": "타차 스트로크 1 × 스트로크 10 × 스트로크 1",
+    "points": 10
+  },
+  "invalidMime": [
+    {
+      "mime": "application/not-javascript",
+      "accepted": [
+        "sw.js",
+        "assets/app.js"
+      ]
+    },
+    {
+      "mime": "text/plain; note=javascript",
+      "accepted": [
+        "sw.js",
+        "assets/app.js"
+      ]
+    }
+  ],
+  "omittedAsset": {
+    "referencedBy": [
+      "index.html",
+      "sw.js"
+    ],
+    "missing": "assets/app.js",
+    "acceptedPaths": [
+      "index.html",
+      "sw.js"
+    ]
+  },
+  "releaseSelection": {
+    "syntheticNames": [
+      "v015-notch-address.json",
+      "z-audit.json"
+    ],
+    "http": "v015-notch-address.json",
+    "browser": "z-audit.json"
+  }
+}

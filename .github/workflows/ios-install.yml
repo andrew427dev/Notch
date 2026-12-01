@@ -2,42 +2,106 @@ name: Install published PWA on iOS Simulator
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['e2e/install/**','.github/workflows/ios-install.yml']
 permissions:
   contents: read
+concurrency:
+  group: ios-install-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   install:
     runs-on: macos-15
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Match Xcode to an installed iPhone runtime
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, pathlib, subprocess
+          pairs, available = [], set()
+          for developer in sorted({str(app.resolve() / 'Contents/Developer')
+                                   for app in pathlib.Path('/Applications').glob('Xcode*.app')}):
+              env = {**os.environ, 'DEVELOPER_DIR': developer}
+              sdk = subprocess.run(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version'],
+                                   env=env, capture_output=True, text=True)
+              devices = subprocess.run(['xcrun', 'simctl', 'list', 'devices', 'available', '-j'],
+                                       env=env, capture_output=True, text=True)
+              if sdk.returncode or devices.returncode:
+                  continue
+              sdk_version = tuple(map(int, sdk.stdout.strip().split('.')[:2]))
+              for runtime, entries in json.loads(devices.stdout)['devices'].items():
+                  if '.iOS-' not in runtime:
+                      continue
+                  version = tuple(map(int, runtime.rsplit('.iOS-', 1)[1].split('-')[:2]))
+                  phone = next((item for item in entries if 'iPhone' in item['name']), None)
+                  if phone is None:
+                      continue
+                  available.add(version)
+                  if sdk_version[0] == version[0] and sdk_version >= version:
+                      pairs.append((version, sdk_version, developer, phone['name'], phone['udid']))
+          if not pairs:
+              raise SystemExit(f'No supported Xcode/iPhone pair. Available runtimes: {sorted(available)}')
+          newest = max(runtime for runtime, *_ in pairs)
+          version, sdk, developer, name, udid = min(pair for pair in pairs if pair[0] == newest)
+          print(f'Available iOS runtimes {sorted(available)}. Selected {name}, iOS {version}, SDK {sdk}, {developer}.')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print(f'DEVELOPER_DIR={developer}\nSIMULATOR_ID={udid}', file=env)
+          PYCODE
       - name: Boot available iPhone
         run: |
           set -euo pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if ".iOS-" in runtime for d in devices if "iPhone" in d["name"]))')
-          echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
-          xcrun simctl bootstatus "$id" -b
+          xcodebuild -version
+          xcrun simctl boot "$SIMULATOR_ID"
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Generate UI test host
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         working-directory: e2e/install
         run: |
           command -v xcodegen || brew install xcodegen
           xcodegen generate
       - name: Install and launch the published site from SpringBoard
+        id: install_ui
         working-directory: e2e/install
         run: |
           xcrun simctl openurl "$SIMULATOR_ID" https://notch-ave.pages.dev/
           xcodebuild test -project GolfInstallCheck.xcodeproj -scheme Install -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Install.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Inspect simulator web clips
-        if: always()
+        if: ${{ always() && env.SIMULATOR_ID != '' }}
+        env:
+          INSTALL_RESULT: ${{ steps.install_ui.outcome }}
         run: |
           python3 - <<'PYCODE'
           import os, pathlib, plistlib
+          from urllib.parse import urlsplit
           root = pathlib.Path.home() / "Library/Developer/CoreSimulator/Devices" / os.environ["SIMULATOR_ID"] / "data/Library/WebClips"
           clips = []
-          for path in root.glob("*/Info.plist"):
+          paths = list(root.glob("*/Info.plist"))
+          print(f"WebClip directory exists: {root.is_dir()}; plist count: {len(paths)}")
+          for path in paths:
               info = plistlib.loads(path.read_bytes())
-              if "notch-ave.pages.dev" in str(info.get("URL", "")):
+              url = urlsplit(info.get('URL', ''))
+              if (url.scheme, url.netloc, url.path or '/') == ('https', 'notch-ave.pages.dev', '/'):
                   clips.append((info.get("Title"), info.get("URL"), info.get("FullScreen")))
           print("Installed Notch web clips:", clips)
+          if os.environ['INSTALL_RESULT'] == 'success' and not any(fullscreen is True for _, _, fullscreen in clips):
+              raise SystemExit('Expected a full-screen WebClip for the Notch production origin after standalone launch.')
           PYCODE
+      - name: Recover installation screenshots on failure
+        if: ${{ failure() && env.SIMULATOR_ID != '' }}
+        run: |
+          evidence="$RUNNER_TEMP/notch-ios-install"
+          mkdir -p "$evidence"
+          if [ -d "$RUNNER_TEMP/Install.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Install.xcresult" --output-path "$evidence/attachments" || echo "::warning::XCTest screenshots could not be exported."
+          fi
+          xcrun simctl io "$SIMULATOR_ID" screenshot "$evidence/simulator.png" || echo "::warning::Final simulator screenshot unavailable."
+      - name: Preserve installation failure evidence
+        if: ${{ failure() && env.SIMULATOR_ID != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-install-failure
+          path: ${{ runner.temp }}/notch-ios-install/
+          retention-days: 1
+          if-no-files-found: warn

@@ -44,7 +44,7 @@ test('version2.0 frozen and in-progress records retain their original calculatio
   assert.deepEqual(oldReport.totals,[30,-30])
   assert.deepEqual(calculate(old),oldReport)
   assert.deepEqual(calculate(current).totals,[10,-10])
-  assert.equal(calculate(current).engine,'2.1.0')
+  assert.equal(calculate(current).engine,ENGINE)
   finalize(old)
   const db=empty();db.rounds.push(old,correction(old))
   const restored=parseBackup(exportBackup(db))
@@ -108,11 +108,74 @@ test('manual current and next-hole match factors resolve from conceded closing h
 })
 
 test('reserved rule IDs are rejected before both current and historical dispatch',()=>{
-  for(const engine of ['1.0.0','1.1.0','2.0.0',ENGINE])for(const id of ['__proto__','prototype','constructor']){
+  for(const engine of ['1.0.0','1.1.0','2.0.0','2.1.0',ENGINE])for(const id of ['__proto__','prototype','constructor']){
     const r=scopedBonusRound();r.engine=engine;r.rules=defaults();r.rules.games[0].id=id
     assert.throws(()=>validateRules(r.rules),/룰 ID/)
     assert.throws(()=>calculate(r),/룰 ID/)
   }
   const r=scopedBonusRound();r.rules.factors[0].id='__proto__'
   assert.throws(()=>validateRules(r.rules),/룰 ID/)
+})
+
+
+function concededNine() {
+  const r = scopedBonusRound()
+  r.rules = defaults()
+  r.rules.games = [{id:'m',type:'match',pair:[0,1],unit:7}]
+  r.scores = r.holes.map(() => [null,null])
+  r.concessions = {m:{1:0,2:0,3:0,4:0,5:0}}
+  return r
+}
+
+test('closing a won match checks active payouts; empty bonus targets keep stored amounts without blocking', () => {
+  const r = concededNine()
+  r.rules.bonus = {...r.rules.bonus,targets:[],birdie:1,eagle:2,better:3}
+  const report = calculate(r)
+  assert.equal(report.engine,'2.1.1')
+  assert.equal(report.complete,true)
+  assert.equal(report.through,0)
+  assert.deepEqual(report.totals,[7,-7])
+  assert.deepEqual(report.entries.map(e=>[e.game,e.hole,e.points]),[['m',5,7]])
+  assert.equal(r.rules.bonus.birdie,1)
+  assert.ok(r.scores.every(row=>row.every(score=>score===null)))
+  for (const targets of [undefined,['m']]) {
+    r.rules.bonus.targets=targets
+    assert.equal(calculate(r).complete,false)
+  }
+})
+
+test('only score factors that can change a match payment require stroke scores', () => {
+  const r = concededNine()
+  const factor = {id:'double',trigger:'double',timing:'current',basis:'gross',factor:2,targets:['m']}
+  r.rules.factors=[{...factor,factor:1}]
+  assert.deepEqual(calculate(r).totals,[7,-7])
+  r.rules.factors=[factor]
+  r.rules.maxFactor=1
+  assert.equal(calculate(r).complete,true)
+  r.rules.maxFactor=2
+  assert.equal(calculate(r).complete,false)
+  r.rules.games.push({id:'unpaid',type:'match',pair:[0,1],unit:0})
+  r.concessions.unpaid=r.concessions.m
+  r.rules.factors=[{...factor,targets:['unpaid']}]
+  assert.deepEqual(calculate(r).totals,[7,-7])
+  assert.equal(calculate(r).complete,true)
+})
+
+test('2.1.0 incomplete, finalized and correction records retain historical engine and settlement', () => {
+  const r = concededNine()
+  r.engine='2.1.0'
+  r.rules.bonus.targets=[]
+  r.rules.bonus.birdie=1
+  const pending=structuredClone(r)
+  pending.id='old-pending'
+  r.scores=r.holes.map(()=>[4,4])
+  finalize(r)
+  const db=empty()
+  db.rounds.push(r,correction(r),pending)
+  const [original,copy,oldPending]=parseBackup(exportBackup(db)).rounds
+  assert.ok([original,copy,oldPending].every(item=>item.engine==='2.1.0'))
+  assert.deepEqual(original.final.totals,[7,-7])
+  assert.equal(JSON.stringify(calculate(copy)),JSON.stringify(original.final))
+  assert.equal(calculate(oldPending).complete,false)
+  assert.deepEqual(calculate(oldPending).totals,[0,0])
 })

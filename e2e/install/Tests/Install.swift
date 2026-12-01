@@ -84,20 +84,23 @@ final class GolfInstall: XCTestCase {
         _ = sheet.waitForExistence(timeout: 8)
         // Some Safari share popovers expose only their remote container to XCTest.
         // Read real visible labels inside that container when accessibility has no action.
-        func visibleLabel(_ labels: [String]) throws -> XCUICoordinate? {
-            guard sheet.exists, !sheet.frame.isEmpty, safari.frame.contains(sheet.frame),
-                  let image = sheet.screenshot().image.cgImage else { return nil }
+        func normalizedLabel(_ label: String) -> String {
+            label.filter { !$0.isWhitespace }.precomposedStringWithCanonicalMapping.lowercased()
+        }
+        func visibleLabel(_ labels: [String], in target: XCUIElement, languages: [String]) throws -> XCUICoordinate? {
+            guard target.exists, !target.frame.isEmpty,
+                  let image = target.screenshot().image.cgImage else { return nil }
             let recognition = VNRecognizeTextRequest()
             recognition.recognitionLevel = .accurate
-            recognition.recognitionLanguages = ["en-US"]
+            recognition.recognitionLanguages = languages
             try VNImageRequestHandler(cgImage: image, options: [:]).perform([recognition])
             for observation in recognition.results ?? [] {
                 guard let phrase = observation.topCandidates(1).first,
                       phrase.confidence >= 0.8,
-                      labels.contains(where: { phrase.string.caseInsensitiveCompare($0) == .orderedSame })
+                      labels.contains(where: { normalizedLabel(phrase.string) == normalizedLabel($0) })
                 else { continue }
                 let box = observation.boundingBox
-                return sheet.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
+                return target.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
             }
             return nil
         }
@@ -106,7 +109,8 @@ final class GolfInstall: XCTestCase {
                 element.tap()
                 return true
             }
-            if let coordinate = try visibleLabel(labels) {
+            if sheet.exists, safari.frame.contains(sheet.frame),
+               let coordinate = try visibleLabel(labels, in: sheet, languages: ["en-US"]) {
                 coordinate.tap()
                 return true
             }
@@ -184,10 +188,41 @@ final class GolfInstall: XCTestCase {
         }
         icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let standalone = XCUIApplication(bundleIdentifier: "com.apple.webapp")
-        let start = standalone.buttons["새 라운드"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 25), standalone.debugDescription)
+        XCTAssertTrue(standalone.wait(for: .runningForeground, timeout: 20), "WebClip did not enter the foreground")
         XCTAssertFalse(standalone.buttons["ShareButton"].exists)
+
+        // A launched WebClip can render before WebKit exposes its accessibility subtree.
+        // Tap the actual label in this foreground app using either AX or its rendered pixels.
+        func standaloneLabel(_ label: String, button: Bool, timeout: TimeInterval) -> XCUICoordinate? {
+            let deadline = Date(timeIntervalSinceNow: timeout)
+            repeat {
+                guard standalone.state == .runningForeground else { return nil }
+                let controls = button ? standalone.buttons : standalone.descendants(matching: .any)
+                let item = controls.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                if item.exists, item.isHittable {
+                    return item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                }
+                if let coordinate = try? visibleLabel([label], in: standalone, languages: ["ko-KR", "en-US"]) {
+                    return coordinate
+                }
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+            } while Date() < deadline
+            return nil
+        }
+        guard let start = standaloneLabel("새 라운드", button: true, timeout: 90) else {
+            capture("Standalone app waiting for New Round")
+            XCTFail("New Round did not appear. " + standalone.debugDescription)
+            return
+        }
+        capture("Standalone home before New Round")
         start.tap()
-        XCTAssertTrue(standalone.buttons["라운드 시작"].waitForExistence(timeout: 10))
+        guard standaloneLabel("어디서 플레이하나요?", button: false, timeout: 35) != nil else {
+            capture("Standalone screen after New Round tap")
+            XCTFail("Expected the setup form heading after tapping New Round. " + standalone.debugDescription)
+            return
+        }
+        XCTAssertEqual(standalone.state, .runningForeground)
+        capture("Standalone new round setup")
+        print("Verified standalone New Round tap and setup heading: 어디서 플레이하나요?")
     }
 }

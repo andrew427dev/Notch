@@ -9,7 +9,7 @@
 | 운영 앱 소스 | 658b8d6725bfe59e8b278df4bb878f80c880870c |
 | 현재 배포 ID | 1cff4d57-e25e-4459-a11b-6edd293cfaaf |
 | 배포 문서 작성 전 확인한 main | 8457697212574154ebd27bbacbb12a83a2ec523e |
-| 검증 근거 | [운영 QA 기록](qa/release-0.2.5.md) |
+| 운영 검증 | 정식·고정 두 주소 188/188, 오프라인 재방문 4조합, 정식 주소의 2홀 점수·백업 복원 확인. Android 런처의 독립 실행 성공. iOS는 설치·독립 홈 표시 확인, 첫 라운드 조작 미확인. [운영 QA 기록](qa/release-0.2.5.md) |
 | 병합 및 배포 | [PR #3](https://github.com/andrew427dev/Notch/pull/3) 병합. 2026-12-01 v016 배포 |
 
 [v016 릴리스](releases/v016-notch-025.json) · [직전 v015](releases/v015-notch-address.json)

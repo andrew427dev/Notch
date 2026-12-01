@@ -1,6 +1,6 @@
 # Notch 검증 상태
 
-현재 v016의 소스 검사·공개 검증과 남은 실물 시험은 [운영 QA 기록](qa/release-0.2.5.md)에 기록한다. 직전 운영 v015 및 0.2.4 후보는 [12월 1일 검증 이력](https://github.com/andrew427dev/Notch/blob/aa37867c13f136a51a7ccebb8b7774af6342e7b6/docs/qa/verification-after-fixes-20261201.md)을 따른다.
+운영 v016 공개 회귀는 정식·고정 주소별 Chromium·WebKit 각각 47/47, 총 188/188을 통과했다. 오프라인 재방문은 4조합, 점수 입력·결과 계산·독립 백업 복원은 정식 주소 Chromium에서 확인했다. 별도 소스 검사는 단위·통합 99/99, 브라우저 144/144, 롤백 2/2였다. 설치·실물 검증 범위는 [운영 QA 기록](qa/release-0.2.5.md)를 따른다. [두 주소 운영 검사](https://github.com/andrew427dev/Notch/actions/runs/46642341758/job/142624464398)
 
 ## 0.2.5 회귀 범위
 

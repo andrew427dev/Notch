@@ -1,6 +1,10 @@
 # Notch 검증 상태
 
-운영 v015와 0.2.4 후보의 최신 결과는 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)에 기록한다. 이전 후보 0.2.3은 Ubuntu 단위 87/87, E2E 119/124였고, 같은 시점 v015는 40/44였다. [12월 1일 운영·후보 감사](https://github.com/andrew427dev/Notch/blob/9c419221891376146d534150906f8d3ac11b645b/docs/qa/actions-and-development-status-20261201.md) · [실물 검증 절차](qa/device-photo-checklist.md).
+운영 v015와 이전 0.2.4 후보의 결과는 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)에 기록한다. 이전 후보 0.2.3은 Ubuntu 단위 87/87, E2E 119/124였고, 같은 시점 v015는 40/44였다. [12월 1일 운영·후보 감사](https://github.com/andrew427dev/Notch/blob/9c419221891376146d534150906f8d3ac11b645b/docs/qa/actions-and-development-status-20261201.md) · [실물 검증 절차](qa/device-photo-checklist.md).
+
+## 0.2.5 회귀 범위
+
+프리셋 출처가 사라진 초안의 저장 및 이전 백업 복원, 프리셋·코스 동시 편집, 사진 두 장의 홀 파 충돌, 기기별 설치 도움말, 혼합 엔진 기록의 롤백 시 JSON 확보를 검사한다. 이 빌드의 통과 여부는 실행 소스와 함께 기록한다. [출발점의 재현 결과](https://github.com/andrew427dev/Notch/blob/88b41e4b017ae90603456dbdef8277d1656b3d71/docs/qa/development-readiness-20261201.md)
 
 ## 2026-11-28 검증 이력
 

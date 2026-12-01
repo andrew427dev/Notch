@@ -9,7 +9,7 @@ on:
         options: [ubuntu-24.04, macos-15]
   push:
     branches: [main]
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts', 'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts']
 permissions:
   contents: read
 concurrency:

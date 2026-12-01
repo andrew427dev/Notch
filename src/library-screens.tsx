@@ -1,7 +1,7 @@
 import {storedRoundReport} from './range-recovery'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {defaults,type Rules,type GameType} from './engine'
-import {type Library,type Saved,type Preset,mergeBackup,applyBackup,repairDuplicateRounds,sameJson,copyPresetName,exportBackup,presetFile,savePreset} from './records'
+import {type Library,type Saved,type Preset,mergeBackup,applyBackup,repairDuplicateRounds,repairPresetLinks,validateBackup,sameJson,copyPresetName,exportBackup,presetFile,savePreset} from './records'
 import {download,readRestorePoint,type RestorePoint} from './storage'
 import {Btn,Field,Row,games} from './fields'
 import {RuleGuide,explanations} from './round-tools'
@@ -71,22 +71,24 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
   const [reading,setReading]=useState(''),[sourceName,setSourceName]=useState('')
   const [restore,setRestore]=useState<Library>(),[mode,setMode]=useState<'merge'|'replace'>('merge'),[point,setPoint]=useState<RestorePoint>(),[busy,setBusy]=useState(false),[fromPoint,setFromPoint]=useState(false)
   const [repairedCount,setRepairedCount]=useState(0)
+  const [detachedCount,setDetachedCount]=useState(0)
   const localRecovery=useMemo(()=>{
-    try{return {count:repairDuplicateRounds(db.rounds).count,problem:''}}
-    catch(e){return {count:0,problem:friendlyError(e)}}
-  },[db.rounds])
+    try{return {count:repairDuplicateRounds(db.rounds).count,links:repairPresetLinks(db.rounds,db.presets).count,problem:''}}
+    catch(e){return {count:0,links:0,problem:friendlyError(e)}}
+  },[db.rounds,db.presets])
   const refreshPoint=()=>readRestorePoint().then(value=>{if(mounted.current)setPoint(value)}).catch(e=>{if(mounted.current)error(friendlyError(e))})
   useEffect(()=>{mounted.current=true;void refreshPoint();return()=>{mounted.current=false;generation.current++}},[])
-  function cancelRead(){generation.current++;setReading('');setRestore(undefined);setSourceName('');setRepairedCount(0)}
+  function showRepairs(duplicates:number,links:number){setRepairedCount(duplicates);setDetachedCount(links)}
+  function cancelRead(){generation.current++;setReading('');setRestore(undefined);setSourceName('');showRepairs(0,0)}
   async function importFile(file:File){
     const selected=++generation.current,current=()=>mounted.current&&generation.current===selected
-    error('');setRestore(undefined);setFromPoint(false);setSourceName('');setReading(file.name);setRepairedCount(0)
-    try{const v=await readBackupSelection(file,db,current,count=>{if(current())setRepairedCount(count)});if(current()){setRestore(v);setSourceName(file.name);setMode('merge')}}
+    error('');setRestore(undefined);setFromPoint(false);setSourceName('');setReading(file.name);showRepairs(0,0)
+    try{const v=await readBackupSelection(file,db,current,(duplicates,links)=>{if(current())showRepairs(duplicates,links)});if(current()){setRestore(v);setSourceName(file.name);setMode('merge')}}
     catch(e){if(current()&&(e as Error).name!=='AbortError')error(friendlyError(e))}
     finally{if(current())setReading('')}
   }
   const merged=useMemo(()=>restore?mergeBackup(db,restore):undefined,[db,restore]),impact=useMemo(()=>restore?replacementImpact(db,restore):undefined,[db,restore])
-  const needsLocalRepair=mode==='merge'&&(localRecovery.count>0||!!localRecovery.problem)
+  const needsLocalRepair=mode==='merge'&&(localRecovery.count>0||localRecovery.links>0||!!localRecovery.problem)
   const noChange=!!restore&&(mode==='merge'?merged?.added===0:sameJson(db.rounds,restore.rounds)&&sameJson(db.presets,restore.presets))
   async function repairLocal(){
     if(busy)return
@@ -94,13 +96,22 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
     try{
       if(await commit(d=>{
         const fixed=repairDuplicateRounds(d.rounds)
-        if(!fixed.count)return false
-        d.rounds=fixed.rounds
+        const links=repairPresetLinks(fixed.rounds,d.presets)
+        if(!fixed.count&&!links.count)return false
+        d.rounds=links.rounds
         return true
-      },'중복 라운드를 별도 기록으로 복구했습니다.',true))await refreshPoint()
+      },'라운드 기록을 복구했습니다.',true))await refreshPoint()
     }finally{setBusy(false)}
   }
   const exportCurrent=()=>{try{download('Notch-'+new Date().toISOString().slice(0,10)+'.json',exportBackup(db));recordBackupActivity('exportRequested')}catch(e){error(friendlyError(e))}}
+  function previewRestorePoint(){
+    cancelRead();error('')
+    if(!point)return
+    try{
+      const data=validateBackup({format:'golf-ledger',schemaVersion:1,data:point.data},showRepairs)
+      setRestore(data);setMode('replace');setFromPoint(true);setSourceName('복원 전 보관본')
+    }catch(e){error(friendlyError(e))}
+  }
   const archivedRangeCount=useMemo(()=>restore?.rounds.filter(r=>!r.final&&storedRoundReport(r)===null).length??0,[restore])
   async function apply(){
     if(!restore||busy||noChange||needsLocalRepair)return
@@ -114,19 +125,20 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
     }finally{setBusy(false)}
   }
   return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary onClick={exportCurrent}>백업 내려받기</Btn><BackupActivity/>
-    {localRecovery.count>0&&<section><h3>중복 라운드 복구</h3><p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개가 있습니다. 각 기록의 타수와 장부를 보존하고 새 ID로 구분합니다. 복구 전 보관본도 남깁니다.</p><Btn disabled={busy} onClick={repairLocal}>중복 라운드 분리하기</Btn></section>}
+    {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
     {localRecovery.problem&&<p role="alert">{localRecovery.problem}</p>}
-    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={()=>{cancelRead();setRestore(point.data);setMode('replace');setFromPoint(true);setSourceName('복원 전 보관본')}}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
+    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={previewRestorePoint}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
   </section><section className="form-panel"><h2>백업 복원</h2><input hidden ref={input} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])void importFile(e.target.files[0]);e.target.value=''}}/><Btn disabled={busy} onClick={()=>input.current?.click()}>백업 파일 열기</Btn>
     {reading&&<div role="status"><p>{reading} 읽는 중…</p><Btn onClick={cancelRead}>파일 선택 취소</Btn></div>}
     {restore&&<fieldset disabled={busy} className="restore-preview"><legend>{fromPoint?'복원 전 기록 복구':'복원 미리보기'}</legend><p>선택한 자료: {sourceName}</p>{archivedRangeCount>0&&<p>환산 범위 확인이 필요한 미확정 기록 {archivedRangeCount}개를 원본으로 보존합니다. 복원 후 기록을 열면 점수 확인과 복구 사본 만들기가 가능합니다.</p>}{repairedCount>0&&<p>백업의 중복 라운드 {repairedCount}개를 각각 별도 ID로 복원합니다. 기존 점수와 확정 장부는 그대로 유지합니다.</p>}<Field label="복원 방식"><select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field>
+      {detachedCount>0&&<p>라운드 {detachedCount}개의 원래 프리셋 버전을 확인할 수 없어 연결을 해제합니다. 라운드에 저장된 룰과 타수, 확정 장부로 복원합니다.</p>}
       <Row label="현재 보관함" value={`${db.rounds.length} 라운드 · ${db.presets.length} 프리셋`}/><Row label="파일 내용" value={`${restore.rounds.length} 라운드 · ${restore.presets.length} 프리셋`}/>
       {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다.</p></>:<>
         <p className="error">현재 기록 전체를 파일 내용으로 교체합니다. 복원 전에 현재 기록의 보관본을 자동 저장합니다.</p>
         <Row label="빠지는 라운드" value={impact!.removedRounds.length}/><Row label="내용이 바뀌는 라운드" value={impact!.changedRounds.length}/><Row label="빠지는 프리셋" value={impact!.removedPresets.length}/><Row label="내용이 바뀌는 프리셋" value={impact!.changedPresets.length}/>
         <details><summary>영향받는 항목 보기</summary>{[...impact!.removedRounds,...impact!.changedRounds].map(r=><p key={r.id}>{backupDisplayText(r.title,'이름을 읽을 수 없는 라운드')} · {backupDisplayText(r.date,'날짜 확인 필요')}</p>)}{[...impact!.removedPresets,...impact!.changedPresets].map(p=><p key={p.id}>프리셋 · {backupDisplayText(p.name,'이름 확인 필요')}</p>)}</details><Btn onClick={exportCurrent}>현재 기록 먼저 내려받기</Btn>
       </>}
-      {needsLocalRepair&&<p role="status">병합 전에 현재 보관함의 중복 ID를 복구하세요. 전체 교체는 영향 미리보기에서 따로 선택할 수 있습니다.</p>}
+      {needsLocalRepair&&<p role="status">병합 전에 현재 보관함의 라운드 기록을 복구하세요. 전체 교체는 영향 미리보기에서 따로 선택할 수 있습니다.</p>}
       {noChange&&<p role="status">이미 같은 기록입니다. 이전 복구 지점이 유지됩니다.</p>}
       <Btn onClick={cancelRead}>취소</Btn><Btn primary disabled={noChange||needsLocalRepair} onClick={apply}>{busy?'복원 중…':mode==='replace'?'현재 기록 전체 교체 확인':'병합 확인'}</Btn>
     </fieldset>}
@@ -154,10 +166,23 @@ export function Stats({rounds,openRound}:{rounds:Saved[],openRound:(r:Saved)=>vo
 }
 
 export function Help({backup,reload}:{backup:()=>void,reload:()=>void}){
-  const [device,setDevice]=useState('ios'),[online,setOnline]=useState(navigator.onLine),[offline,setOffline]=useState('확인 중')
-  useEffect(()=>{const update=()=>setOnline(navigator.onLine);addEventListener('online',update);addEventListener('offline',update)
-    navigator.serviceWorker?.getRegistration().then(r=>setOffline(r?.active?'이 브라우저에 오프라인 실행 파일이 설치되어 있습니다.':'온라인에서 한 번 더 열어 설치를 준비하세요.')).catch(()=>setOffline('오프라인 실행 상태를 확인하지 못했습니다.'))
-    return()=>{removeEventListener('online',update);removeEventListener('offline',update)}
+  const [device,setDevice]=useState(()=>/Android/i.test(navigator.userAgent)?'android':'ios')
+  const [online,setOnline]=useState(navigator.onLine),[offline,setOffline]=useState('확인 중')
+  useEffect(()=>{
+    let mounted=true
+    const update=()=>setOnline(navigator.onLine)
+    const report=(value:string)=>{if(mounted)setOffline(value)}
+    async function checkOffline(){
+      try{
+        const worker=navigator.serviceWorker
+        if(!worker){report('이 브라우저에서는 오프라인 실행을 지원하지 않습니다.');return}
+        const registration=await worker.getRegistration()
+        report(registration?.active?'이 브라우저에 오프라인 실행 파일이 설치되어 있습니다.':'온라인에서 한 번 더 열어 설치를 준비하세요.')
+      }catch{report('오프라인 실행 상태를 확인하지 못했습니다.')}
+    }
+    addEventListener('online',update);addEventListener('offline',update)
+    void checkOffline()
+    return()=>{mounted=false;removeEventListener('online',update);removeEventListener('offline',update)}
   },[])
   return <section className="form-panel"><h2>설치와 데이터 보관</h2><p>앱 버전 {APP_VERSION}</p><LocalStorageNote/><Btn onClick={backup}>기록 백업·복원 열기</Btn><details open><summary>홈 화면에 설치</summary><div className="mode-tabs" aria-label="설치 기기"><button aria-pressed={device==='ios'} onClick={()=>setDevice('ios')}>iPhone·iPad</button><button aria-pressed={device==='android'} onClick={()=>setDevice('android')}>Android</button></div>{device==='ios'?<p>Safari에서 앱 주소를 열고 공유 메뉴의 ‘홈 화면에 추가’를 선택하세요. 앱 안의 브라우저에서는 Safari로 열기가 필요할 수 있습니다.</p>:<p>Chrome 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 브라우저 버전에 따라 메뉴 이름이 다를 수 있습니다.</p>}<p>설치한 앱을 온라인에서 한 번 연 뒤 오프라인 사용을 확인하세요. 설치 메뉴가 보이지 않으면 브라우저에서 계속 사용할 수 있습니다.</p></details><details><summary>E·총타·Net과 저장 방법</summary><p>E와 상대타 0은 파입니다. 총타 0은 사용할 수 없습니다. Net은 플레이 핸디를 차감한 표기이며, 룰의 Gross/Net 계산 기준과 별개입니다.</p><p>직접 바꾼 타수는 입력을 마치면 저장합니다. 저장 버튼은 현재 홀의 미입력 선수만 파로 확정하며 미래 홀은 채우지 않습니다. 입력 오류를 고친 뒤 이동하세요.</p></details><details><summary>사진 교정과 승인</summary><p>사진 선택 → 카드 양식·선수·표기 확인 → 후보 읽기 → 원본 대조 → 선택한 셀 적용 순서로 진행하세요. 0·+1·−1 표는 파 대비, 4·5·3 표는 총타인지 먼저 확인하세요.</p><p>후보는 자동 저장되지 않습니다. 다른 홀·필터에서 선택한 셀도 적용되므로 적용 전 요약을 확인하세요. 사진·교정 초안은 백업에 포함되지 않습니다.</p></details><details><summary>기기·주소를 바꿀 때</summary><p>미저장 타수와 사진 교정을 먼저 저장하고, 기존 주소에서 JSON 백업을 내려받아 새 주소의 백업·복원에서 여세요. 병합 미리보기를 확인한 뒤 복원하세요. 기존 기록을 지울 필요는 없습니다.</p><Btn onClick={backup}>백업·복원으로 이동</Btn></details><details><summary>연결·오프라인·업데이트</summary><p>브라우저 연결 표시: {online?'온라인':'오프라인'} · 인터넷 접근 성공을 보장하는 표시는 아닙니다.</p><p>{offline}</p><p>열려 있는 입력 화면은 새 배포가 있어도 강제로 새로고침하지 않습니다. 입력을 저장한 뒤 새로고침하면 설치된 최신 화면을 엽니다.</p><Btn onClick={reload}>입력 확인 후 새로고침</Btn></details><p>사이트 데이터를 지우거나 비공개 브라우징을 종료하면 기록이 사라질 수 있습니다. 중요한 라운드는 백업 파일로 보관하세요.</p></section>
 }

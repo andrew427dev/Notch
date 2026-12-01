@@ -109,3 +109,37 @@ test('a deep reverse-ordered correction history merges in parent order without r
   assert.equal(m.data.rounds[0].id,'r0')
   assert.equal(m.data.rounds.at(-1).previous,'r9998')
 })
+test('legacy backups detach only unverified preset links and preserve frozen ledgers, events, rules and lineage',async()=>{
+  const lib=empty(),original=round('old')
+  const preset=savePreset(lib,'원래 버전',original.rules)
+  original.preset={id:preset.id,version:1}
+  for(let h=0;h<9;h++){setScore(original,h,0,4);setScore(original,h,1,5)}
+  finalize(original)
+  const amended={...structuredClone(original),id:'corrected',previous:'old',preset:{id:'absent',version:1}}
+  const missingVersion={...structuredClone(original),id:'missing-version',preset:{id:preset.id,version:2}}
+  lib.rounds=[original,amended,missingVersion]
+  const raw=exportBackup(lib)
+  for(const large of [false,true]){
+    const file=large?{size:20_000_001,stream:()=>new Blob([raw]).stream(),text(){throw Error('unexpected text read')}}:new Blob([raw])
+    let notice
+    const restored=await readBackupSelection(file,empty(),()=>true,(ids,links)=>{notice=[ids,links]})
+    assert.deepEqual(notice,[0,2])
+    assert.deepEqual(restored.rounds[0],original)
+    for(const [index,source] of [amended,missingVersion].entries()){
+      const expected=structuredClone(source)
+      delete expected.preset
+      assert.deepEqual(restored.rounds[index+1],expected)
+    }
+    assert.deepEqual(parseBackup(exportBackup(restored)),restored)
+  }
+  assert.equal(exportBackup(lib),raw)
+  lib.presets[0].revisions[0].rules.games[0].unit=20
+  assert.equal(parseBackup(exportBackup(lib)).rounds[0].preset,undefined)
+  original.final.totals=[100,-100]
+  assert.throws(()=>parseBackup(exportBackup(lib)),/검산/)
+  delete original.final
+  for(const ref of [{id:'absent',version:0},null,{id:'bad/path',version:1}]){
+    original.preset=ref
+    assert.throws(()=>parseBackup(exportBackup(lib)),/프리셋 참조 형식/)
+  }
+})

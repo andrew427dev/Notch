@@ -2,7 +2,7 @@
 
 ## 현재 운영과 비용
 
-Cloudflare Pages 정적 Direct Upload, 프로젝트 notch, https://notch-ave.pages.dev/ . 운영 앱0.2.0 / 엔진2.1.0이며 개발 후보 앱0.2.3은 미배포 상태다. notch-legacy는 기존 기록 내보내기용으로 보존한다.
+Cloudflare Pages 프로젝트 `notch`에 정적 ZIP을 직접 업로드한다. 앱 0.2.5와 엔진 2.1.1이 이번 검증 대상이다. 이 작업에 착수할 당시 운영 v015는 앱 0.2.0과 엔진 2.1.0이었다. 운영 여부와 실제 배포 소스는 릴리스 명세와 공개 자산으로 확인한다. `notch-legacy`는 구주소의 기록을 내보낼 때 사용한다. [운영 앱](https://notch-ave.pages.dev/) · [릴리스 명세](releases/)
 
 새 유료 API, 결제 연결·한도 상향·저장소 공개 전환·한도 우회용 자체 러너는 추가하지 않는다. Actions 제한 중에도 로컬 시험/문서/검토를 수행하되 실행하지 않은 검증은 보류한다. 무료 할당량은 실제 계정과 공식 정책을 배포 직전에 확인한다. 이 문서는 계정의 남은 무료량을 보증하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/) · [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
@@ -30,6 +30,10 @@ CI도 이 순서로 실행한다. advisory 단계에서 오류가 발생해도 �
 ### main 필수 검사 도입 시 확인할 점
 
 비공개 개인 저장소의 보호 브랜치는 GitHub Pro에서 지원된다. 12월 1일 `87374f7`의 GitHub check 이름은 소스와 운영 검사가 모두 `verify`였다. 같은 이름은 어떤 검증이 성공했는지 구분할 수 없고, 워크플로 전체에 경로 필터가 있으면 문서 전용 PR 등에서 필수 검사가 대기로 남는다. 필수 검사를 설정할 때는 소스 검사의 고유한 이름을 사용하고, 모든 대상 PR에서 그 이름으로 검증 결과가 보고되는지 먼저 확인한다. [보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [필수 검사와 경로 필터](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## 2.1.1 기록이 있는 기기의 롤백
+
+v015는 2.1.1로 진행 중인 라운드를 열면 홈 렌더가 중단될 수 있다. 이때 같은 주소의 `/#/backup`을 새 탭에서 직접 열면 원본 JSON을 내려받을 수 있다. 2.1.1을 읽을 수 있는 검증 빌드에서 복원하고 확정 장부·타수를 대조한다. 공개 주소와 기존 기록 저장 영역을 유지한 채 진행한다. v015 ZIP의 해시, 브라우저별 백업 왕복 및 실물 기기 확인 범위는 [롤백 복구 절차](qa/rollback-recovery.md)를 따른다.
 
 ## 데이터·업데이트
 
@@ -60,7 +64,7 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 
 [main 병합 빌드 6880119](https://github.com/andrew427dev/Notch/actions/runs/46044944210)를 기존 Production과 Preview notch에 동일하게 Direct Upload했다. 두 origin과 기존 IndexedDB 저장 영역을 유지했다. [릴리스·자산 해시](releases/v013-default-par-security.json) · [공개 배포 검증 상세](qa/published-release-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46099283421).
 
-현재 캐시 버전은 `golf-ledger-2f5ea950a2c9b4c5`이다. 기본 상대타 E, 현재 홀 파 확정, 계산 엔진2.1, 백업 검증·사진 교정·통계 수정과 CSP 등 응답 헤더가 포함된다. `_headers`는 업로드에 포함하되 서비스 워커 캐시/HTTP 자산 해시 목록에서 제외한다. 두 주소의 자산·헤더·캐시·오프라인과 공개 기능 시험을 별도로 확인한다.
+v013의 캐시 버전은 `golf-ledger-2f5ea950a2c9b4c5`이다. 기본 상대타 E, 현재 홀 파 확정, 계산 엔진2.1, 백업 검증·사진 교정·통계 수정과 CSP 등 응답 헤더가 포함된다. `_headers`는 업로드에 포함하되 서비스 워커 캐시/HTTP 자산 해시 목록에서 제외한다. 두 주소의 자산·헤더·캐시·오프라인과 공개 기능 시험을 별도로 확인한다.
 
 - Production 배포: `84f67a46-27a1-4bc3-bb0f-1b52679e18da`.
 - Preview notch 배포: `f599fd85-af5d-4110-ac6f-d21abc6a382a`.
@@ -80,9 +84,11 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 [24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)에 당시 후보의 변경을 기록했다. 당시 운영은 앱0.2.0이었다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
 로컬 공유 의존성의 Vite 설정 임시파일 권한 제한에는 `npm run build -- --configLoader native`를 사용한다. Playwright preview도 native 설정 로더를 사용하며 `NOTCH_TEST_PORT`로 별도 포트를 지정할 수 있다. 이는 브라우저 실행 권한이나 Actions 한도를 해제하지 않는다.
 
-## 2026-12-01 후보 검증
+## 2026-12-01 후보별 검증과 보관
 
-운영 소스와 후보 버전, 보존 조건 및 실제 시험 범위는 [0.2.3 수정 기록](qa/reliability-fixes-20261201.md)을 따른다. 운영 0.2.0 검증에는 해당 버전의 테스트를 사용한다.
+0.2.3의 저장·복원 수정과 당시 시험 결과는 [0.2.3 수정 기록](qa/reliability-fixes-20261201.md)에 보존했다. v015 공개 주소 검증은 그 버전의 시험을 사용해 44/44를 통과했다. [운영 실행](https://github.com/andrew427dev/Notch/actions/runs/46613662841)
+
+0.2.4 커밋 `06d5d35`의 수정을 비교할 수 있도록 비공개 GitHub 릴리스 초안에 `notch-pages.zip`과 `build-manifest.json`을 보관했다. 두 첨부를 다시 다운로드해 바이트와 해시를 대조했다. 안쪽 앱 ZIP은 149,633바이트, SHA-256은 `10738c3be44a62d68c9c7c06bd5445102c9dafe8f84d97fde0770f4df6cb51fd`다. 0.2.5의 운영 배포에는 해당 버전의 검증 커밋에서 포장한 ZIP이 필요하다. [0.2.4 보관본](https://github.com/andrew427dev/Notch/releases/tag/untagged-6a4bda0c731b380d1353) · [0.2.4 검사](https://github.com/andrew427dev/Notch/actions/runs/46613600395)
 
 ## 12월 1일 운영 보관과 PR 검증
 

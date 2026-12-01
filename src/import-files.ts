@@ -1,9 +1,9 @@
-import {parseBackup,validateBackup,type Library} from './records.ts'
+import {parseBackup,validateBackup,type BackupRepairNotice,type Library} from './records.ts'
 
 import {readLargeBackup} from './backup-reader.ts'
 
 function check(current:()=>boolean){if(!current())throw new DOMException('선택이 취소되거나 바뀌었습니다.','AbortError')}
-export async function readBackupSelection(file:Pick<File,'size'|'text'>&Partial<Pick<Blob,'stream'>>, _db:Library,current:()=>boolean,onRepair?:(count:number)=>void){
+export async function readBackupSelection(file:Pick<File,'size'|'text'>&Partial<Pick<Blob,'stream'>>, _db:Library,current:()=>boolean,onRepair?:BackupRepairNotice){
   check(current)
   if(file.size>20_000_000&&typeof file.stream==='function'){
     const envelope=await readLargeBackup({stream:()=>file.stream!()},current)

@@ -1,6 +1,6 @@
 # Notch 구조와 검증 경계
 
-React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0은 엔진 2.1.0을 사용한다. 후보 0.2.3에서 새 라운드는 엔진 2.1.1로 시작한다. 저장된 라운드는 자기 엔진 버전으로 계산한다.
+Notch는 React·TypeScript·Vite로 빌드하는 정적 PWA다. 이 문서의 앱 0.2.5는 새 라운드에 엔진 2.1.1을 사용한다. 기존 라운드와 정정 사본은 저장된 엔진으로 계산한다. 직전 운영 v015는 앱 0.2.0과 엔진 2.1.0을 사용했다. [배포 이력](releases/)
 
 | 경계 | 실제 구현 | 실패·보존 정책 |
 |---|---|---|
@@ -24,7 +24,7 @@ React + TypeScript + Vite 정적 PWA. 운영 앱 0.2.0은 엔진 2.1.0을 사용
 
 ## CI와 배포
 
-일반/공개 검증은 Ubuntu24.04 기본·macOS 비교 옵션, iOS Simulator는 macOS 전용으로 구성했다. 새 플랫폼 실제 실행은 아직 보류다. 경량 설정 검사는 YAML·shell·JS와 테스트 수집만 검사하며 Swift 빌드나 브라우저 실행을 대신하지 않는다.
+일반·공개 검증은 Ubuntu 24.04를 기본으로 사용하고 iOS Simulator는 macOS에서 실행한다. 12월 1일 Ubuntu가 0.2.4 후보의 단위·통합 94건과 브라우저 132건을 통과했다. v015 운영 주소에서 공개 회귀 44건과 iOS 설치 시뮬레이션 1건이 통과했다. 경량 설정 검사는 별도로 YAML·shell·JS와 테스트 수집을 확인한다. [후보 검사](https://github.com/andrew427dev/Notch/actions/runs/46613600395) · [운영 검사](https://github.com/andrew427dev/Notch/actions/runs/46613662841) · [iOS 설치](https://github.com/andrew427dev/Notch/actions/runs/46611043462)
 
 의존성 검사는 high/critical 또는 조회 미완료를 배포 포장 단계에서 차단한다. 테스트는 별도로 계속 실행해 결함 근거를 얻는다. ZIP에는 빌드 manifest를 넣지 않으며 외부 manifest가 소스·환경·lock·ZIP·파일 해시를 기록한다. 검증 전 후보를 운영 릴리스로 등록하지 않는다. [DEPLOY](DEPLOY.md) 참조.
 

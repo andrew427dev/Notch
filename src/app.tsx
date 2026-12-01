@@ -4,7 +4,8 @@ import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from '
 import {empty,finalize,correction,savePreset,setScore,setConcession,type Library,type Saved,type Preset} from './records'
 import {read,write,download} from './storage'
 import {storedRoundReport,makeRangeRecoveryCopy} from './range-recovery'
-import {exportBackup,sameJson} from './records'
+import {copyPresetName,exportBackup,sameJson} from './records'
+import {applyCourse,presetBase,presetMatchesBase,type PresetBase} from './edit-conflicts'
 import {insertRoundOnce,validateRoundChanges} from './round-write'
 import {Builder} from './builder'
 import {Btn,Field,Hero,Row,games} from './fields'
@@ -45,6 +46,8 @@ function App(){
   const [newRound,setDraft]=useState(()=>cachedSetup?.round??draft()),[setupActive,setSetupActive]=useState(!!cachedSetup)
   const [reserve,setReserve]=useState(()=>cachedSetup?.reserve??course(18)),[draftNext,setDraftNext]=useState(cachedSetup?.next??'live'),[courseNotice,setCourseNotice]=useState('')
   const [rules,setRules]=useState(()=>cachedRule?.rules??defaults()),[presetId,setPresetId]=useState(cachedRule?.presetId??''),[name,setName]=useState(cachedRule?.name??'')
+  const [editBase,setEditBase]=useState<PresetBase | undefined>(cachedRule?.presetBase)
+  const ruleSaveLock=useRef(false),[savingRule,setSavingRule]=useState(false)
   const [fromSetup,from]=useState(cachedRule?.fromSetup??false),[ruleReturn,setRuleReturn]=useState(cachedRule?.returnTo??''),[ruleActive,setRuleActive]=useState(!!cachedRule)
   const [choice,setChoice]=useState<{kind:'setup'|'rule',fresh:()=>void}>()
   const [positions,setPositions]=useState<Record<string,number>>(()=>loadDraft('positions',v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(n=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<18))??{})
@@ -80,7 +83,7 @@ function App(){
     }
     const refresh=()=>{if(!document.hidden&&!busy.current)read().then(syncDb).catch(e=>error(friendlyError(e)))}
     const links=(event:MouseEvent)=>{const a=(event.target as Element).closest?.('a[href^="#/"]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const [s,id]=a.getAttribute('href')!.slice(2).split('/');navRef.current(s as Screen,id)}
-    const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty]')){event.preventDefault();event.returnValue=''}}
+    const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||ruleSaveLock.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty]')){event.preventDefault();event.returnValue=''}}
     addEventListener('hashchange',hash);document.addEventListener('visibilitychange',refresh);document.addEventListener('click',links);addEventListener('beforeunload',unload)
     if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('오프라인 사용을 준비하지 못했습니다. 설치·도움말에서 연결 상태를 확인하세요.'))
     return()=>{removeEventListener('hashchange',hash);document.removeEventListener('visibilitychange',refresh);document.removeEventListener('click',links);removeEventListener('beforeunload',unload)}
@@ -89,7 +92,7 @@ function App(){
     const ok=saveDraft('setup-draft',setupActive?{round:newRound,reserve,next:draftNext}:undefined)
     draftStorageFailed.current.setup=!ok;if(!ok)notice('이 탭의 초안을 보관하지 못했습니다. 설정을 완료하기 전 탭을 닫지 마세요.')
   },[newRound,reserve,setupActive,draftNext])
-  useEffect(()=>{const ok=saveDraft('rule-draft',ruleActive?{rules,name,presetId,fromSetup,returnTo:ruleReturn}:undefined);draftStorageFailed.current.rule=!ok;if(!ok){notice('룰 초안을 보관하지 못했습니다. 적용 또는 저장한 뒤 탭을 닫으세요.')}},[rules,name,presetId,fromSetup,ruleReturn,ruleActive])
+  useEffect(()=>{const ok=saveDraft('rule-draft',ruleActive?{rules,name,presetId,presetBase:editBase,fromSetup,returnTo:ruleReturn}:undefined);draftStorageFailed.current.rule=!ok;if(!ok){notice('룰 초안을 보관하지 못했습니다. 적용 또는 저장한 뒤 탭을 닫으세요.')}},[rules,name,presetId,editBase,fromSetup,ruleReturn,ruleActive])
   useEffect(()=>{saveDraft('positions',positions)},[positions])
   useLayoutEffect(()=>{if(!err)return;const input=document.querySelector<HTMLElement>('main [aria-invalid="true"]');if(input){let parent=input.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}input.focus();input.scrollIntoView({block:'center'})}else{errorBox.current?.focus();errorBox.current?.scrollIntoView({block:'center'})}},[err])
   useLayoutEffect(()=>{
@@ -171,6 +174,7 @@ function App(){
   }
   async function canLeave(){
     const active=document.activeElement;if(active instanceof HTMLInputElement&&active.matches('[data-rule-draft]'))active.blur()
+    if(ruleSaveLock.current){notice('룰을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
     if(advanceLock.current){notice('현재 홀을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
     if(!await finishScores())return false
     if(courseDirty.current&&!window.confirm('저장하지 않은 코스 변경이 사라집니다. 이 화면을 나갈까요?'))return false
@@ -205,7 +209,7 @@ function App(){
     setDraft(d);setReserve(course(18));setSetupActive(true);setDraftNext(next);setNotation('relative');setCourseNotice('');void go('setup',next==='live'?'':next)
   }
   function start(rule=defaults(),p?:Preset,next='live'){if(setupActive){setChoice({kind:'setup',fresh:()=>freshStart(rule,p,next)})}else freshStart(rule,p,next)}
-  function freshEdit(p?:Preset,setup=false){setPresetId(p?.id??'');setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);setRuleReturn(setup?(draftNext==='live'?'':draftNext):'');setRuleActive(true);void go('builder')}
+  function freshEdit(p?:Preset,setup=false){setPresetId(p?.id??'');setEditBase(p?presetBase(p):undefined);setName(p?.name??'');setRules(structuredClone(p?.revisions.at(-1)?.rules??(setup?newRound.rules:defaults())));from(setup);setRuleReturn(setup?(draftNext==='live'?'':draftNext):'');setRuleActive(true);void go('builder')}
   function edit(p?:Preset,setup=false){if(ruleActive)setChoice({kind:'rule',fresh:()=>freshEdit(p,setup)});else freshEdit(p,setup)}
   async function create(){
     if(createLock.current)return
@@ -261,14 +265,29 @@ function App(){
     if(await commit(d=>{const r=d.rounds.find(r=>r.id===undo.roundId);if(!r||r.final||r.revision!==undo.revision)throw Error('저장 이후 기록이 변경되었습니다. 스코어카드에서 직접 확인하세요.');undo.seats.forEach(seat=>setScore(r,undo.hole,seat,null,'undo-default-par'))},`${undo.hole+1}번 홀의 기본 파 저장을 취소했습니다.`)){setPositions(old=>({...old,[undo.roundId]:undo.hole}));setParUndo(undefined);void go('live',undo.roundId,true)}
   }
   async function importPreset(file:File){try{if(file.size>100000)throw Error('프리셋 파일이 너무 큽니다.');const v=JSON.parse(await file.text());if(v.format!=='golf-ledger-preset'||v.schemaVersion!==1||typeof v.name!=='string')throw Error('프리셋 형식을 확인하세요.');validateRules(v.rules)
-    const apply=()=>{setPresetId('');setName(v.name);setRules(v.rules);from(false);setRuleReturn('');setRuleActive(true);void go('builder')};if(ruleActive)setChoice({kind:'rule',fresh:apply});else apply()
+    const apply=()=>{setPresetId('');setEditBase(undefined);setName(v.name);setRules(v.rules);from(false);setRuleReturn('');setRuleActive(true);void go('builder')};if(ruleActive)setChoice({kind:'rule',fresh:apply});else apply()
   }catch(e){error(friendlyError(e))}}
-  async function applyRule(save:boolean){
-    try{validateRules(rules,fromSetup?newRound.players.length:8,fromSetup?newRound.holes.length:18)}catch(e){error(friendlyError(e));return}
-    let saved:Preset|undefined
-    if(save&&!await commit(d=>{saved=savePreset(d,name,rules,presetId||undefined)}))return
-    if(fromSetup)updateDraft(d=>{d.rules=structuredClone(rules);if(saved)d.preset={id:saved.id,version:saved.revisions.length};else delete d.preset})
-    setRuleActive(false);void go(fromSetup?'setup':'presets',fromSetup?ruleReturn:'',true)
+  const currentPreset=presetId?db.presets.find(p=>p.id===presetId&&!p.deleted):undefined
+  const presetConflict=ready && !!presetId && !presetMatchesBase(currentPreset,editBase)
+  async function applyRule(save:boolean,asCopy=false){
+    if(ruleSaveLock.current||location.hash!==route)return
+    ruleSaveLock.current=true
+    setSavingRule(true)
+    try{
+      validateRules(rules,fromSetup?newRound.players.length:8,fromSetup?newRound.holes.length:18)
+      let saved:Preset|undefined
+      if(save&&!await commit(library=>{
+        const stored=library.presets.find(p=>p.id===presetId && !p.deleted)
+        if(presetId && !asCopy && !presetMatchesBase(stored,editBase))
+          throw Error('프리셋이 바뀌었습니다. 내 초안을 사본으로 저장하거나 최신 설정을 여세요.')
+        const copyName=asCopy && (name===stored?.name || name===editBase?.name) ? copyPresetName(name) : name
+        saved=savePreset(library,copyName,rules,asCopy?undefined:presetId||undefined)
+      }))return
+      if(fromSetup)updateDraft(d=>{d.rules=structuredClone(rules);if(saved)d.preset={id:saved.id,version:saved.revisions.length};else delete d.preset})
+      setRuleActive(false)
+      await go(fromSetup?'setup':'presets',fromSetup?ruleReturn:'',true)
+    }catch(e){error(friendlyError(e))}
+    finally{ruleSaveLock.current=false;setSavingRule(false)}
   }
   const dialog=choice&&<ResumeDialog kind={choice.kind==='setup'?'라운드 설정':'모임 룰'} title={choice.kind==='setup'?newRound.title:name} cancel={()=>setChoice(undefined)} resume={()=>{const kind=choice.kind;setChoice(undefined);void go(kind==='setup'?'setup':'builder',kind==='setup'&&draftNext!=='live'?draftNext:'')}} fresh={()=>{const action=choice.fresh;setChoice(undefined);action()}}/>
   const target=round??current??db.rounds.at(-1)
@@ -281,7 +300,11 @@ function App(){
     body=<section className="form-panel"><h2>이미 시작한 라운드입니다</h2><p>기록한 타수에서 이어서 입력하거나 새 라운드를 만드세요.</p>
       <Btn primary onClick={()=>openRound(startedRound)}>라운드 열기</Btn><Btn onClick={()=>freshStart()}>새 라운드 만들기</Btn></section>
   }else if(screen==='setup'){hero=<Hero label="코스와 선수" title={newRound.title||'라운드 준비'} detail={`${newRound.players.length}인 · ${newRound.holes.length}홀`}/>;body=<Setup round={newRound} db={db} update={updateDraft} resize={count=>{const next=resizeCourse(newRound.holes,reserve,count);setReserve(next.reserve);updateDraft(d=>{d.holes=next.holes});setCourseNotice(count===9?'후반 9홀은 초안에 보관했습니다. 다시 18홀로 바꾸면 복구됩니다.':'기존 홀의 파·난도를 유지했습니다. 추가한 홀과 난도 범위를 확인하세요.')}} edit={()=>edit(undefined,true)} start={create} creating={creating} courseNotice={courseNotice}/>}
-  if(screen==='builder'){hero=<Hero label={fromSetup?`${newRound.players.length}명 · ${newRound.holes.length}홀에 적용`:'선수 자리로 보관하는 프리셋'} title={name||'모임 룰 만들기'} detail={nameRules(rules)}/>;body=<><p className="save-hint">편집 초안은 이 탭에 보관합니다. {fromSetup?'적용 전까지 라운드 룰은 바뀌지 않습니다.':'기존 라운드의 룰은 바뀌지 않습니다.'}</p><div className="builder-grid"><section className="form-panel"><Builder rules={rules} set={r=>{setRuleActive(true);setRules(r)}} context={fromSetup?newRound:undefined}/></section><section className="form-panel rule-preview"><h2>계산 예시</h2><RuleGuide rules={rules} expanded context={fromSetup?newRound:undefined}/><Field label="프리셋 이름" hint={fromSetup?'이번 라운드에만 적용하면 이름이 없어도 됩니다.':undefined}><input value={name} maxLength={80} onChange={e=>{setRuleActive(true);setName(e.target.value)}}/></Field><Btn onClick={()=>applyRule(true)}>프리셋 저장</Btn></section></div>{fromSetup&&<div className="page-cta"><Btn primary onClick={()=>applyRule(false)}>이번 라운드에만 적용</Btn></div>}</>}
+  if(screen==='builder'){hero=<Hero label={fromSetup?`${newRound.players.length}명 · ${newRound.holes.length}홀에 적용`:'선수 자리로 보관하는 프리셋'} title={name||'모임 룰 만들기'} detail={nameRules(rules)}/>;body=<><p className="save-hint">편집 초안은 이 탭에 보관합니다. {fromSetup?'적용 전까지 라운드 룰은 바뀌지 않습니다.':'기존 라운드의 룰은 바뀌지 않습니다.'}</p><div className="builder-grid" inert={savingRule}><section className="form-panel"><Builder rules={rules} set={r=>{setRuleActive(true);setRules(r)}} context={fromSetup?newRound:undefined}/></section><section className="form-panel rule-preview"><h2>계산 예시</h2><RuleGuide rules={rules} expanded context={fromSetup?newRound:undefined}/><Field label="프리셋 이름" hint={fromSetup?'이번 라운드에만 적용하면 이름이 없어도 됩니다.':undefined}><input value={name} maxLength={80} onChange={e=>{setRuleActive(true);setName(e.target.value)}}/></Field>{presetConflict?<section aria-label="프리셋 편집 충돌">
+      <p role="status">{currentPreset?`현재 저장된 프리셋은 ${currentPreset.name} v${currentPreset.revisions.at(-1)!.version}입니다. 이 초안은 사본으로 보관할 수 있습니다.`:'원래 프리셋을 찾을 수 없습니다. 이 초안을 새 프리셋으로 보관할 수 있습니다.'}</p>
+      <Btn onClick={()=>applyRule(true,true)}>내 초안을 사본으로 저장</Btn>
+      {currentPreset&&<Btn onClick={()=>freshEdit(currentPreset,fromSetup)}>내 초안 버리고 최신 설정 열기</Btn>}
+    </section>:<Btn disabled={savingRule||!ready} onClick={()=>applyRule(true)}>프리셋 저장</Btn>}</section></div>{fromSetup&&<div className="page-cta"><Btn primary disabled={savingRule} onClick={()=>applyRule(false)}>이번 라운드에만 적용</Btn></div>}</>}
   if(screen==='presets'){hero=<Hero label="저장한 룰" title="나의 게임 룰" detail={`개인 프리셋 ${db.presets.filter(p=>!p.deleted).length}개`}/>;body=<><Presets db={db} commit={commit} start={start} edit={edit} importPreset={importPreset}/>{ruleActive&&<Btn onClick={()=>go('builder')}>작성 중인 룰 이어서 편집</Btn>}</>}
   const rangeRecovery=!!round&&report===null
   if(rangeRecovery && (screen==='live'||screen==='result'||screen==='photo')){
@@ -313,7 +336,11 @@ function App(){
     <div className="mobile-score-table"><ScoreTable round={round}/></div>
     {round.environment==='screen'&&<AssistPanel round={round} hole={h} update={(key,data)=>commit(d=>{const r=d.rounds.find(v=>v.id===round.id)!;if(r.final)throw Error('확정된 라운드입니다.');const record=r.assists??={};record[key]={...(record[key]??{mulligans:0,gimme:false,autoHoleOut:false}),...data};r.revision++},'스크린 보조 기록을 저장했습니다.')}/>}
     {round.rules.games.filter(g=>g.type==='match').map(g=><Field key={g.id} label={games.match+' 홀 컨시드'}><select value={round.concessions?.[g.id]?.[h+1]??''} onChange={e=>{const v=e.target.value;void commit(d=>setConcession(d.rounds.find(x=>x.id===round.id)!,g.id,h+1,v===''?null:+v))}}><option value="">타수로 판정</option>{g.pair!.map(i=><option key={i} value={i}>{round.players[i].name} 홀 승리</option>)}</select></Field>)}
-    <CourseEditor key={round.id+':'+JSON.stringify(round.holes)} round={round} onDirty={dirty=>{courseDirty.current=dirty}} save={holes=>commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.final)throw Error('확정본은 정정 사본으로 수정하세요.');r.holes=structuredClone(holes);calculate(r);r.revision++},'코스를 저장했습니다. 기존 총타는 유지하고 결과를 다시 계산했습니다.')}/>
+    <CourseEditor key={round.id} round={round} onDirty={dirty=>{courseDirty.current=dirty}} save={draft=>commit(d=>{
+      const r=d.rounds.find(x=>x.id===round.id)
+      if(!r||r.final)throw Error('코스를 수정할 수 없습니다. 최신 라운드를 확인하세요.')
+      r.holes=applyCourse(r.holes,draft);calculate(r);r.revision++
+    },'코스를 저장했습니다. 기존 총타는 유지하고 결과를 다시 계산했습니다.')}/>
     <div className="pair">{h+1<round.holes.length&&<Btn onClick={()=>advanceHole(true)}>현재 홀 저장·결과 보기</Btn>}<Btn onClick={()=>go('photo',round.id)}>사진에서 가져오기</Btn></div>
     <Btn onClick={()=>h+1<round.holes.length?selectHole(h+1):go('result',round.id)}>저장 전 E 건너뛰기</Btn>
     <details className="compact-help"><summary>저장·건너뛰기 안내</summary><p>직접 바꾼 타수는 입력을 마치면 저장됩니다. 홀 번호나 ‘저장 전 E 건너뛰기’로 이동하면 변경하지 않은 E는 미입력으로 남습니다. 홈의 결과 장부는 저장된 값만 조회합니다.</p></details>

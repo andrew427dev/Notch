@@ -8,6 +8,18 @@ import {Select,Btn,Field,Num} from './fields'
 import {readPhotoSelection} from './import-files'
 type Page={file:File,hash:string,grid:Grid,cells?:Cell[],notes?:string[],originalUrl:string,url:string,width:number,height:number}
 type Applied={hole:number,seat:number,value:number,source:string,par?:number}
+type PhotoCandidate={p:Page,c:Cell}
+
+function parsByHole(groups:Iterable<PhotoCandidate[]>) {
+  const pars=new Map<number,Set<number>>()
+  for(const items of groups)for(const {c} of items){
+    if(c.par===undefined)continue
+    const options=pars.get(c.hole)??new Set<number>()
+    options.add(c.par)
+    pars.set(c.hole,options)
+  }
+  return pars
+}
 export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRound:Saved,latest:Saved|undefined,onApply:(cells:Applied[],expected:string)=>Promise<boolean>,onDirty:(dirty:boolean)=>void,onCancel:()=>void}){
   const [pages,setPages]=useState<Page[]>([]),[values,choose]=useState<Record<string,string>>({}),[message,say]=useState(''),[working,busy]=useState(false)
   const [source,setSource]=useState(0)
@@ -77,18 +89,25 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
       pages.forEach(p=>{if(p.url!==p.originalUrl)release(p.url)})
       setPages(next);say('후보를 원본과 대조하세요. 선택·입력한 셀만 적용합니다.')
     }catch(e){created.forEach(release);if(mounted.current)say((e as Error).name==='AbortError'?'판독을 취소했습니다. 사진은 유지됩니다.':(e as Error).message+' 사진 양식·영역을 확인하거나 스코어카드에서 직접 입력하세요.')}finally{if(mounted.current){busy(false);setProgress(0)}}}
-  const groups=new Map<string,{p:Page,c:Cell}[]>()
+  const groups=new Map<string,PhotoCandidate[]>()
   for(const p of pages)for(const c of p.cells??[]){if(!round.holes[c.hole]||!round.players[c.seat])continue;const key=c.hole+'-'+c.seat;groups.set(key,[...(groups.get(key)??[]),{p,c}])}
   const [usePars,setUsePars]=useState(false)
-  const parChoices=new Map<number,Set<number>>()
-  for(const [key,items] of groups)if(values[key])for(const {c} of items)if(c.par!==undefined){const options=parChoices.get(c.hole)??new Set();options.add(c.par);parChoices.set(c.hole,options)}
+  const sourcePars=parsByHole(groups.values())
+  const parChoices=parsByHole([...groups].filter(([key])=>values[key]).map(([,items])=>items))
   const ambiguous=[...parChoices.values()].some(v=>v.size!==1)
   const differs=[...parChoices].filter(([h,v])=>v.size!==1||!v.has(round.holes[h].par)).length
   const allReady=pages.length>0&&pages.every(p=>p.cells)
   const accepted=Object.entries(values).filter(([,v])=>/^[1-9]\d?$/.test(v))
   const impact=photoImpact(round,values,parChoices,usePars)
   const preview=pages[source]
-  function conflictFor(items:{p:Page,c:Cell}[]){const c=items[0].c,manual=round.scores[c.hole][c.seat];return new Set([...items.map(it=>it.c.value).filter(n=>n!==null),...(manual===null?[]:[manual])]).size>1}
+  function parConflictFor(items:PhotoCandidate[]){
+    return (sourcePars.get(items[0].c.hole)?.size??0)>1&&items.some(({c})=>c.par!==undefined)
+  }
+  function conflictFor(items:PhotoCandidate[]){
+    if(parConflictFor(items))return true
+    const c=items[0].c,manual=round.scores[c.hole][c.seat]
+    return new Set([...items.map(it=>it.c.value).filter(n=>n!==null),...(manual===null?[]:[manual])]).size>1
+  }
   const reviewEntries=[...groups.entries()].filter(([key,items])=>filter==='all'?true:filter==='pending'?!/^[1-9]\d?$/.test(values[key]??''):filter==='conflict'?conflictFor(items):items.some(it=>it.c.confidence<.82||it.c.value===null))
   const availableHoles=[...new Set(reviewEntries.map(([,items])=>items[0].c.hole))].sort((a,b)=>a-b)
   const activeHole=availableHoles.includes(reviewHole)?reviewHole:availableHoles[0]??reviewHole
@@ -115,6 +134,7 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
     {allReady&&!visibleEntries.length&&<p>이 조건에서 검토할 셀이 없습니다. 필터를 바꿔 다른 셀을 확인하세요.</p>}
     {allReady&&visibleEntries.map(([key,items])=>{const {c}=items[0],manual=round.scores[c.hole][c.seat],opts=[...new Set(items.map(it=>it.c.value).filter(n=>n!==null))],conflict=conflictFor(items)
       return <section className="card" id={'photo-cell-'+key} tabIndex={-1} key={key}><h3>{c.hole+1}번 홀 · {round.players[c.seat].name}{conflict?' · 충돌':''}</h3><p>{stale?'검토 당시 기록':'기존 기록'} {manual??'미입력'}{values[key]&&/^[1-9]\d?$/.test(values[key])?' → '+values[key]+'타 · 적용 선택됨':''}</p>
+      {parConflictFor(items)&&<p className="field-hint">이 홀의 사진에 서로 다른 파가 있습니다 ({[...sourcePars.get(c.hole)!].sort((a,b)=>a-b).map(par=>'PAR '+par).join(' / ')}). 원본을 대조한 뒤 잘못 읽은 사진을 제거하거나 해당 셀을 건너뛰세요.</p>}
       {stale&&latest&&latest.holes[c.hole]&&latest.players[c.seat]?.id===round.players[c.seat].id&&<p>보관함의 기존 기록 {latest.scores[c.hole][c.seat]??'미입력'}</p>}
       {items.map(({p,c})=>{const [x,y,w,h]=c.bbox;return <div className="ocr-option" key={p.hash}><button aria-label={p.file.name+' 카드 전체 보기'} onClick={()=>showSource(pages.indexOf(p),key)}><svg width="70" height="42" viewBox={[x,y,w,h].join(' ')} role="img" aria-label={p.file.name+' 원본 셀'}><image href={p.url} width={p.width} height={p.height}/></svg></button><span>{p.file.name} · 원문 {c.raw??'—'}{c.par?' · PAR '+c.par:''} · 총타 {c.value??'판독 보류'}{c.confidence<.82?' · 확인 필요':''}</span></div>})}
       <div className="actions">{opts.map(n=><Btn key={n} onClick={()=>choose({...values,[key]:String(n)})}>{n}타 선택</Btn>)}</div><Field label="적용할 타수 (빈칸은 건너뜀)" error={values[key]&&!/^[1-9]\d?$/.test(values[key])?`${c.hole+1}번 홀: 1~99 사이 정수로 입력하세요.`:undefined}><input type="number" min={1} max={99} value={values[key]??''} onChange={e=>choose({...values,[key]:e.target.value})}/></Field></section>})}

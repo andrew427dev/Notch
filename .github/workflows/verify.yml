@@ -37,6 +37,13 @@ jobs:
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run e2e
+      - name: Verify backup recovery through the archived v015 app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTCH_ROLLBACK_ZIP: ${{ runner.temp }}/v015/notch-pages.zip
+        run: |
+          gh release download v015-notch-address --pattern notch-pages.zip --dir "$RUNNER_TEMP/v015"
+          npx --no-install playwright test --config=playwright.rollback.config.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

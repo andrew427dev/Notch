@@ -60,6 +60,28 @@ const text=(v:unknown,max:number):v is string=>typeof v==='string'&&v.trim().len
 const recordId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9._~-]{1,200}$/.test(v)
 const revision=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>=0
 function unique(ids:unknown[]){return ids.every(recordId)&&new Set(ids).size===ids.length}
+// A round's own rule snapshot remains authoritative after replacing a library.
+export function roundWithVerifiedPreset(round:Saved,preset:Preset|undefined):Saved{
+  const ref=round.preset
+  if(ref===undefined)return round
+  if(!object(ref)||!recordId(ref.id)||!Number.isSafeInteger(ref.version)||ref.version<1)throw Error('프리셋 참조 형식')
+  const version=preset?.revisions[ref.version-1]
+  if(preset?.id===ref.id&&version?.version===ref.version&&sameJson(version.rules,round.rules))return round
+  const copy={...round}
+  delete copy.preset
+  return copy
+}
+export function repairPresetLinks(rounds:Saved[],presets:Preset[]){
+  const byId=new Map(presets.map(p=>[p.id,p]))
+  let count=0
+  const repaired=rounds.map(round=>{
+    if(round.preset===undefined)return round
+    const checked=roundWithVerifiedPreset(round,byId.get(round.preset?.id))
+    if(checked!==round)count++
+    return checked
+  })
+  return {rounds:count?repaired:rounds,count}
+}
 // JSON object field order has no meaning. Array order, numbers and missing keys do.
 export function sameJson(a:unknown,b:unknown):boolean{
   if(a===b)return true
@@ -99,10 +121,11 @@ function validDate(v:unknown):v is string{
   const date=new Date(v+'T00:00:00Z')
   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===v
 }
-export function parseBackup(raw:string,onRepair?:(count:number)=>void):Library{
+export type BackupRepairNotice=(duplicateRounds:number,detachedPresets:number)=>void
+export function parseBackup(raw:string,onRepair?:BackupRepairNotice):Library{
   return validateBackup(JSON.parse(raw),onRepair)
 }
-export function validateBackup(o:unknown,onRepair?:(count:number)=>void):Library{
+export function validateBackup(o:unknown,onRepair?:BackupRepairNotice):Library{
   if(!object(o)||o.format!=='golf-ledger'||o.schemaVersion!==1||!object(o.data)||o.data.version!==1||!Array.isArray(o.data.presets)||!Array.isArray(o.data.rounds)||!revision(o.data.revision))throw Error('지원하지 않는 백업 형식입니다.')
   const d={...o.data} as unknown as Library
   if(!d.presets.every(object)||!d.rounds.every(object))throw Error('기록 형식을 확인하세요.')
@@ -110,13 +133,11 @@ export function validateBackup(o:unknown,onRepair?:(count:number)=>void):Library
   const repaired=repairDuplicateRounds(d.rounds)
   d.rounds=repaired.rounds
   const roundIndex=new Map(d.rounds.map(r=>[r.id,r]))
-  const presetIndex=new Map(d.presets.map(p=>[p.id,p]))
   for(const p of d.presets){if(!text(p.name,80)||!Array.isArray(p.revisions)||!p.revisions.length||typeof p.deleted!=='boolean'||(p.favorite!==undefined&&typeof p.favorite!=='boolean'))throw Error('프리셋 형식')
     p.revisions.forEach((v,i)=>{if(!object(v)||v.version!==i+1)throw Error('프리셋 버전');validateRules(v.rules as Rules)})}
   for(const r of d.rounds){
     if(!text(r.title,80)||!validDate(r.date)||!Array.isArray(r.events)||!revision(r.revision))throw Error('라운드 이름·날짜·변경 기록 형식을 확인하세요.')
     if(r.previous!==undefined&&!recordId(r.previous))throw Error('정정 원본 ID 형식')
-    if(r.preset!==undefined&&(!object(r.preset)||!recordId(r.preset.id)||!Number.isSafeInteger(r.preset.version)||r.preset.version<1))throw Error('프리셋 참조 형식')
     if(r.environment!==undefined&&!['field','screen'].includes(r.environment))throw Error('환경 값')
     if(r.assists!==undefined&&!object(r.assists))throw Error('스크린 기록 형식')
     if(r.concessions!==undefined&&(!object(r.concessions)||Object.values(r.concessions).some(v=>!object(v))))throw Error('컨시드 기록 형식')
@@ -133,7 +154,6 @@ export function validateBackup(o:unknown,onRepair?:(count:number)=>void):Library
       for(const value of [event.before,event.after])if(value!==null&&(!Number.isInteger(value)||Number(value)<1||Number(value)>99))throw Error('점수 변경 기록 타수')
     }
     if(r.previous&&!roundIndex.has(r.previous))throw Error('원본 라운드 누락')
-    if(r.preset&&!presetIndex.get(r.preset.id)?.revisions.some(v=>v.version===r.preset!.version))throw Error('프리셋 버전 누락')
     if(r.final){if(!checked||!r.final.complete||!checked.complete||r.final.totals.length!==r.players.length||r.final.totals.reduce((a,b)=>a+b,0)!==0)throw Error('확정 장부 손상')
       if(!sameJson(r.final,checked))throw Error('확정 장부 검산 오류')}
   }
@@ -147,9 +167,10 @@ export function validateBackup(o:unknown,onRepair?:(count:number)=>void):Library
     }
     for(const id of path)verified.add(id)
   }
-  if(repaired.count)onRepair?.(repaired.count)
+  const links=repairPresetLinks(d.rounds,d.presets)
+  if(repaired.count||links.count)onRepair?.(repaired.count,links.count)
   // Only the schema's envelope fields may be copied into the live library.
-  return {version:1,revision:d.revision,presets:d.presets,rounds:d.rounds}
+  return {version:1,revision:d.revision,presets:d.presets,rounds:links.rounds}
 }
 export function mergeBackup(base:Library,incoming:Library){
   const next=structuredClone(base),presetIds=new Map<string,string>(),roundIds=new Map<string,string>()

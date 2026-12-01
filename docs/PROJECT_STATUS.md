@@ -9,10 +9,16 @@
 | 운영 앱 소스 | c0012746e6f48d5091a0684c133cee064181b913 |
 | 현재 배포 ID | 8a510a76-8f82-4085-a489-6706f0686855 |
 | 마지막 대조 main | c9f417a2ddb99314734726da42c5c4d51bbcc4de · 앱 배포 이후 문서/주소/검증 변경 포함 |
-| 이번 수정 후보 | 앱 0.2.4 / 엔진 2.1.1. [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md) |
+| 이번 수정 후보 | 앱 0.2.5 / 엔진 2.1.1, PR #3. [출발점과 재현 조건](https://github.com/andrew427dev/Notch/blob/88b41e4b017ae90603456dbdef8277d1656b3d71/docs/qa/development-readiness-20261201.md) |
 | 병합/배포 | PR #1·#2 완료. 이번 후보는 검토 브랜치이며 미병합·미배포 |
 
 [운영 릴리스 v015](releases/v015-notch-address.json) · [이번 수정과 시험](qa/audit-fixes-20261128.md) · [감사 원문](qa/full-review-20261128.md)
+
+## 0.2.5 수정과 직접 확인
+
+백업 교체 뒤 재개한 초안은 보관된 프리셋 출처를 다시 확인한다. 파일과 기기 내 과거 기록에서 잘못 연결된 출처는 사용자 확인 후 복구할 수 있다. 프리셋과 코스의 동시 편집, 사진끼리 어긋나는 홀 파, 설치 도움말의 기기 선택을 보완했다. [혼합 엔진 기록 백업 경로](qa/rollback-recovery.md)
+
+후속 UX 페이지는 화면·상태 50개, 반응이 연결된 요소 105개이며 이번에 설정한 이동 71개의 목적지를 대조했다. Mac Chrome의 실제 재생에서 두 탭 충돌 화면이 표시되는 것을 확인했다. [Figma 후속 UX](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
 ## 11월 28일 후보 검증 이력
 

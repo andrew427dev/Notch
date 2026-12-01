@@ -1,8 +1,9 @@
-import {useEffect,useLayoutEffect,useState} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import type {Library,Saved} from './records'
 import {Btn,Field,Num,Row,games} from './fields'
 import {removeSetupPlayer,nextPlayerName} from './ux-improvements'
 import {setupErrors} from './ux'
+import {editCourse,reviewCourse,type CourseDraft,type CourseEdit} from './edit-conflicts'
 
 export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:number,key:'par'|'si',value:number)=>void}){
   return <><p className="course-totals">전반 {holes.slice(0,9).reduce((sum,h)=>sum+(Number.isFinite(h.par)?h.par:0),0)}타{holes.length>9&&` · 후반 ${holes.slice(9).reduce((sum,h)=>sum+(Number.isFinite(h.par)?h.par:0),0)}타`}</p><div className="course-fields">{holes.map((h,i)=><div className="pair" key={i}>
@@ -48,15 +49,43 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
     <div className="page-cta"><Btn primary disabled={creating} onClick={()=>{attempt(true);start()}}>{creating?'라운드 여는 중…':'라운드 시작'}</Btn></div>
   </>
 }
-export function CourseEditor({round,save,onDirty}:{round:Saved,onDirty:(dirty:boolean)=>void,save:(holes:Saved['holes'])=>Promise<boolean>}){
-  const [holes,setHoles]=useState(()=>structuredClone(round.holes)),[saving,setSaving]=useState(false)
-  const dirty=JSON.stringify(holes)!==JSON.stringify(round.holes)
-  useLayoutEffect(()=>{onDirty(dirty)},[dirty])
-  useEffect(()=>()=>onDirty(false),[])
+export function CourseEditor({round,save,onDirty}:{round:Saved,onDirty:(dirty:boolean)=>void,save:(draft:CourseDraft)=>Promise<boolean>}){
+  const [draft,setDraft]=useState<CourseDraft>(),[saving,setSaving]=useState(false)
+  const saveLock=useRef(false)
+  const {holes,conflicts,resized}=reviewCourse(round.holes,draft)
+  const dirty=!!draft
+  useLayoutEffect(()=>{onDirty(dirty);return()=>onDirty(false)},[dirty,onDirty])
   const invalid=Object.keys(setupErrors({...round,holes})).some(k=>k.startsWith('par-')||k.startsWith('si-'))
+
+  function resolve(edit:CourseEdit,keepDraft:boolean){
+    setDraft(old=>{
+      if(!old)return
+      const stored=round.holes[edit.index][edit.field]
+      const edits=old.edits.flatMap(item=>{
+        if(item.index!==edit.index || item.field!==edit.field)return [item]
+        return keepDraft ? [{...item,base:stored}] : []
+      })
+      return edits.length?{...old,edits}:undefined
+    })
+  }
+  async function saveDraft(){
+    if(!draft||saveLock.current)return
+    saveLock.current=true;setSaving(true)
+    try{if(await save(draft))setDraft(undefined)}
+    finally{saveLock.current=false;setSaving(false)}
+  }
   return <details className="course-editor"><summary>코스 파·난도 수정</summary>
     <p>미확정 라운드의 코스를 수정합니다. 이미 저장한 총타는 유지하고 파 대비·핸디·게임 결과를 다시 계산합니다.</p>
-    <fieldset disabled={saving}><CourseFields holes={holes} onChange={(i,key,n)=>setHoles(old=>old.map((h,j)=>j===i?{...h,[key]:n}:h))}/>
-    <Btn disabled={invalid} onClick={async()=>{setSaving(true);try{await save(holes)}finally{setSaving(false)}}}>코스 변경 저장</Btn>{dirty&&<Btn onClick={()=>setHoles(structuredClone(round.holes))}>코스 변경 취소</Btn>}</fieldset>
+    <fieldset disabled={saving}><CourseFields holes={holes} onChange={(i,key,n)=>setDraft(old=>editCourse(old,round.holes,i,key,n))}/>
+    {resized?<p role="alert">다른 탭에서 홀 수가 바뀌었습니다. 코스 변경을 취소하고 최신 홀 구성을 확인하세요.</p>:conflicts.map(edit=>{
+      const label=`${edit.index+1}번 홀 ${edit.field==='par'?'파':'난도'}`
+      return <div key={edit.index+'-'+edit.field} role="group" aria-label={label+' 충돌'}>
+        <p>{label} · 저장된 값 {round.holes[edit.index][edit.field]} · 내 입력 {Number.isNaN(edit.value)?'빈 값':edit.value}</p>
+        <Btn onClick={()=>resolve(edit,false)}>저장된 값 사용</Btn>
+        <Btn onClick={()=>resolve(edit,true)}>내 입력 유지</Btn>
+      </div>
+    })}
+    <Btn disabled={!dirty||invalid||resized||conflicts.length>0} onClick={saveDraft}>코스 변경 저장</Btn>
+    {dirty&&<Btn onClick={()=>setDraft(undefined)}>코스 변경 취소</Btn>}</fieldset>
   </details>
 }

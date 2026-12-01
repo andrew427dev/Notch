@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {calculate, defaults, ENGINE} from '../src/engine.ts'
-import {empty, setScore, exportBackup, parseBackup} from '../src/records.ts'
+import {empty, setScore, exportBackup, parseBackup, savePreset, applyBackup} from '../src/records.ts'
 import {validateRoundChanges, insertRoundOnce} from '../src/round-write.ts'
 
 function round() {
@@ -15,6 +15,29 @@ test('reusing a consumed draft preserves scores and round identity',()=>{
   validateRoundChanges(lib,d=>setScore(d.rounds[0],0,1,5))
   assert.equal(validateRoundChanges(lib, d=>insertRoundOnce(d, structuredClone(draft))),false)
   assert.deepEqual(parseBackup(exportBackup(lib)).rounds.map(r=>[r.id,r.scores[0]]),[['round-test',[null,5]]])
+})
+test('a setup draft resumes with its own rule after a replacement removes or reuses the preset ID',()=>{
+  const draft=round(),start=empty()
+  draft.rules.games[0].unit=10
+  const preset=savePreset(start,'10P 모임',draft.rules)
+  draft.preset={id:preset.id,version:1}
+  for(const state of ['missing','different','matching-history']){
+    const library=structuredClone(start),replacement=empty()
+    if(state!=='missing'){
+      const saved=savePreset(replacement,'교체한 룰',state==='different'?defaults():draft.rules)
+      saved.id=preset.id
+      if(state==='matching-history'){
+        savePreset(replacement,'새 버전',defaults(),saved.id)
+        saved.deleted=true
+      }
+    }
+    applyBackup(library,replacement,'replace')
+    validateRoundChanges(library,d=>insertRoundOnce(d,draft))
+    const [saved]=parseBackup(exportBackup(library)).rounds
+    assert.deepEqual(saved.rules,draft.rules)
+    assert.deepEqual(saved.preset,state==='matching-history'?draft.preset:undefined)
+    assert.equal(draft.preset.id,preset.id)
+  }
 })
 test('an overflowing grouped score write cannot commit a round that no longer calculates or restores',()=>{
   const r=round()

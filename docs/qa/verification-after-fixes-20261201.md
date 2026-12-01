@@ -39,6 +39,6 @@
 
 1. Mac 연결 복구 시 PR HEAD와 0.2.4 로컬 Git 객체부터 대조한다. 동일 커밋 또는 진행 중인 실행을 다시 생성하지 않는다.
 2. 실제 계정 잔액과 중복 실행을 확인하고 Ubuntu에서 v015 공개 44건, 후보 130건을 실행한다. 실제 테스트 결과와 검증 ZIP 해시를 기록한다.
-3. iOS 자동화 수정은 [별도 브랜치의 단일 커밋](https://github.com/andrew427dev/Notch/commit/54c122aad195be5b362822d9933f475e5a7d8b1a)에 보존했다. 해당 커밋은 성공한 과거 Safari 공유 메뉴 제스처를 복원하고, SDK와 시뮬레이터 버전을 맞추며 운영 HTTPS 주소의 전체 화면 WebClip을 검사한다. [변경 근거](https://github.com/andrew427dev/Notch/blob/54c122aad195be5b362822d9933f475e5a7d8b1a/e2e/install/README.md). 로컬 후보 반영 시 iOS 워크플로의 공통 checkout SHA와 겹치는 부분을 확인한다. Swift 빌드와 시뮬레이터 재실행은 보류 상태다. 설치된 WebClip의 주소·SpringBoard 실행을 확인한다. 시뮬레이터와 별도로 실물 iPhone·Android에서 설치, 완전 종료 후 오프라인 저장·재열기, 키보드·터치·화면읽기와 백업 복원을 검증한다.
+3. iOS 자동화 수정 3개 커밋을 [별도 브랜치](https://github.com/andrew427dev/Notch/compare/87374f760978f5c6dba81f9b4d02afbe90448948...8ff87233f720f0ec37d663040d4134f4fae3a2af)에 보존했다. 최종 `8ff8723`은 성공한 과거 Safari 공유 메뉴 제스처를 복원한다. Xcode별 사용 가능한 iPhone을 조회해 맞는 SDK를 우선하고, 공유 영역 안의 실제 문구로만 설치 동작을 선택한 뒤 운영 HTTPS 주소의 전체 화면 WebClip을 검사한다. [변경 근거](https://github.com/andrew427dev/Notch/blob/8ff87233f720f0ec37d663040d4134f4fae3a2af/e2e/install/README.md). 로컬 후보 반영 시 iOS 워크플로의 공통 checkout SHA와 겹치는 부분을 확인한다. Swift 빌드와 시뮬레이터 재실행은 보류 상태다. 설치된 WebClip의 주소·SpringBoard 실행을 확인한다. 시뮬레이터와 별도로 실물 iPhone·Android에서 설치, 완전 종료 후 오프라인 저장·재열기, 키보드·터치·화면읽기와 백업 복원을 검증한다.
 4. 기본 브랜치 보호 및 단일 필수 검사 연동은 대기 중이다. 12월 1일 조회 시 main 보호가 꺼져 있고 규칙 집합이 0개였다. 필수 검사 도입 시 문서 전용 PR도 완료 상태를 반환해야 한다.
 5. 개인 기록의 주소 이전은 사용자 데이터 작업이다. 테스트는 격리한 가상 데이터로 수행한다. 실물 필드 카드, 추가 스크린 양식·저메모리 시험 및 팀·멀티룸·동기화 확장은 별도 후속 범위다.

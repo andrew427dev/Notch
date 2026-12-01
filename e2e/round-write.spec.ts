@@ -65,7 +65,10 @@ test.describe('score transition guard', () => {
   for (const move of ['hole', 'notation', 'results'] as const) {
     test(`${move} waits for an edited score and locks the other player until the transition finishes`, async ({page}) => {
       await startRound(page)
-      if (move === 'results') await page.getByRole('button', {name:'9번 홀', exact:true}).click()
+      if (move === 'results') {
+        await page.getByRole('button', {name:'9번 홀', exact:true}).click()
+        await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+      }
       const hole = move === 'results' ? 8 : 0
       const first = page.getByLabel('선수 1 타수', {exact:true})
       const second = page.getByLabel('선수 2 타수', {exact:true})

@@ -58,7 +58,7 @@ function App(){
   const [parUndo,setParUndo]=useState<{roundId:string,hole:number,seats:number[],revision:number}>()
   const createLock=useRef(false),[creating,setCreating]=useState(false)
   const scoreInputs=useRef<HTMLFieldSetElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
-  const scoreTransitionLock=useRef(false),[scoreTransitioning,setScoreTransitioning]=useState(false)
+  const focusFailedScore=useRef(false),scoreTransitionLock=useRef(false),[scoreTransitioning,setScoreTransitioning]=useState(false)
   const rejectedScoreWrite=useRef<Promise<unknown> | undefined>(undefined)
   const errorBox=useRef<HTMLParagraphElement>(null),introStarted=useRef(performance.now()),photoDirty=useRef(false),courseDirty=useRef(false),draftStorageFailed=useRef({setup:false,rule:false})
   const routeRef=useRef(route),approvedHash=useRef<string|undefined>(undefined),trail=useRef<{route:string,y:number,focus?:string}[]>([]),returnPosition=useRef<{y:number,focus?:string}|undefined>(undefined)
@@ -183,18 +183,25 @@ function App(){
   useLayoutEffect(()=>{
     if(scoreTransitionLock.current)releaseScoreTransition()
   },[route])
+  function claimScoreErrorFocus(input:HTMLInputElement) {
+    if(!focusFailedScore.current||input.matches(':disabled'))return
+    focusFailedScore.current=false
+    input.focus()
+  }
   async function holdScoreInputs() {
     if(!scoreInputs.current)return true
     if(advanceLock.current||scoreTransitionLock.current)return false
     scoreTransitionLock.current=true
+    focusFailedScore.current=false
     // Blur enqueues the active edit before disabling its field.
     const pending=finishScores()
     flushSync(()=>setScoreTransitioning(true))
     try { if(await pending)return true }
     catch(e){error(friendlyError(e))}
+    focusFailedScore.current=true
     flushSync(releaseScoreTransition)
     const invalid=scoreInputs.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"],input:invalid')
-    invalid?.focus()
+    if(invalid)claimScoreErrorFocus(invalid)
     return false
   }
   async function changeScoreView(change:()=>void) {
@@ -364,7 +371,7 @@ function App(){
   }
   if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing||scoreTransitioning}><h3>선수별 타수</h3><NotationSelect value={notation} set={value=>{if(value!==notation)void changeScoreView(()=>setNotation(value))}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
     <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
-    <fieldset ref={scoreInputs} className="score-rows" aria-label="선수별 타수" disabled={scoreTransitioning}>{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} discardFailure={discardScoreFailure}
+    <fieldset ref={scoreInputs} className="score-rows" aria-label="선수별 타수" disabled={scoreTransitioning}>{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} focusError={claimScoreErrorFocus} discardFailure={discardScoreFailure}
       appliedUndo={appliedUndo?.roundId===round.id&&appliedUndo.hole===h&&appliedUndo.seat===i?appliedUndo:undefined}
       save={(n,onFailure)=>changeScore(i,n,undefined,round.scores[h][i],onFailure)} change={(n,prerequisite,onFailure)=>changeScore(i,n,prerequisite,undefined,onFailure)}/>)}</fieldset>
     <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setAppliedUndo(undo);setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}

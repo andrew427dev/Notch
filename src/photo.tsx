@@ -10,6 +10,18 @@ type Page={file:File,hash:string,grid:Grid,cells?:Cell[],notes?:string[],origina
 type Applied={hole:number,seat:number,value:number,source:string,par?:number}
 type PhotoCandidate={p:Page,c:Cell}
 
+async function canPreviewPhoto(file:File):Promise<boolean>{
+  // File pickers can give genuine camera images a blank or generic MIME type.
+  const url=URL.createObjectURL(file)
+  try{
+    const image=new Image()
+    image.src=url
+    await image.decode()
+    return image.naturalWidth>0&&image.naturalHeight>0
+  }catch{return false}
+  finally{URL.revokeObjectURL(url)}
+}
+
 function parsByHole(groups:Iterable<PhotoCandidate[]>) {
   const pars=new Map<number,Set<number>>()
   for(const items of groups)for(const {c} of items){
@@ -52,14 +64,21 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
   }
   async function files(list:File[]){if(stale||working)return;if(!pages.length){setReviewRound(round);setNeedsMapping(false)}busy(true);const generation=++scanGeneration.current,created:string[]=[]
     const current=()=>mounted.current&&scanGeneration.current===generation
-    try{const next=pages.slice(),{selected,duplicates}=await readPhotoSelection(list,pages.map(p=>p.hash),current)
+    try{const next=pages.slice(),{selected,duplicates,unreadable}=await readPhotoSelection(list,pages.map(p=>p.hash),current,canPreviewPhoto)
     if(!current())return
+    const notes:string[]=[]
+    if(unreadable.length)notes.push('열 수 없는 파일 '+unreadable.length+'개 제외: '+unreadable.slice(0,3).map(index=>list[index].name).join(', ')+(unreadable.length>3?' 외':''))
+    if(duplicates)notes.push('중복 사진 '+duplicates+'장 제외')
+    if(!selected.length){if(notes.length)say(notes.join(' · '));return}
     for(const {index,hash} of selected){
       const file=list[index]
       const grid:Grid={layout:round.environment==='screen'?'auto':'grid',seat:0,polarity:'light',pars:round.holes.map(h=>h.par),allowances:round.holes.map(h=>round.players.map(p=>allowance(p.handicap,h.si,round.holes.length))),rows:round.players.length,cols:9,firstRow:0,firstCol:0,firstHole:0,order:round.players.map((_,i)=>i),crop:[0,0,100,100],rotate:0,auto:true,header:true}
       const originalUrl=url(file);created.push(originalUrl)
       next.push({file,hash,grid,originalUrl,url:originalUrl,width:0,height:0})
-    }setPages(next);choose({});setUsePars(false);say(duplicates?'중복 사진 '+duplicates+'장 제외':'사진마다 양식과 인식할 영역을 확인하세요.')
+    }
+    setPages(next);choose({});setUsePars(false)
+    notes.push(Object.values(values).some(Boolean)?'새 사진을 추가했습니다. 점수 후보를 다시 읽고 선택하세요.':'사진마다 양식과 인식할 영역을 확인하세요.')
+    say(notes.join(' · '))
   }catch(e){created.forEach(release);if(current()&&(e as Error).name!=='AbortError')say((e as Error).message)}finally{if(current())busy(false)}}
   function edit(i:number,fn:(g:Grid)=>void){setPages(rows=>rows.map((p,k)=>{if(i!==k)return p;const grid=structuredClone(p.grid);fn(grid);return {...p,grid,cells:undefined}}));choose({});setUsePars(false)}
   function reviewLatest(){

@@ -1,5 +1,37 @@
 # Notch 수정 후 검증 기록 · 2026-12-01 KST
 
+## 재연결 후 최종 판정 · 18:19 KST 검증 종료
+
+| 대상 | 확인 결과 |
+|---|---|
+| [운영 v015](https://notch-ave.pages.dev/) | 앱 0.2.0 / 엔진 2.1.0 · 운영 소스 `c0012746e6f48d5091a0684c133cee064181b913` · Pages 배포 ID `8a510a76-8f82-4085-a489-6706f0686855`. 운영 배포 변경 없음. |
+| [PR #3](https://github.com/andrew427dev/Notch/pull/3) | 검토 가능(Ready for review), 미병합. 앱 0.2.4 / 엔진 2.1.1. 최종 검사 소스 [`06d5d3506660ea1c5e5d05e4072306c454fd3f9b`](https://github.com/andrew427dev/Notch/commit/06d5d3506660ea1c5e5d05e4072306c454fd3f9b). main은 `c9f417a`. |
+| [후보 전체 회귀](https://github.com/andrew427dev/Notch/actions/runs/46613600395) | Ubuntu 단위·통합 **94/94**, 브라우저 **132/132**, 타입·빌드·의존성 검사·포장 통과. 적용 범위를 판단한 작업, 워크플로 설정 검사 및 최종 PR 검사 통과. [후보 job](https://github.com/andrew427dev/Notch/actions/runs/46613600395/job/142524965267) |
+| [운영 주소 전체 회귀](https://github.com/andrew427dev/Notch/actions/runs/46613662841) | **44/44**. 운영 주소 1개에서 Chromium·WebKit 각각 22건. 프리셋 10P·정산 +90P·원본/정정본·백업 복원과 이름 검색·재열기를 포함한다. 자산 10개 SHA-256·MIME, 헤더 4개, 서비스워커 캐시 일치. 두 브라우저 모두 실제 네트워크 차단 후 홈·새 라운드에 진입했다. [HTTP 지문](evidence/v015-production-http-20261201.json) |
+| [운영 iOS 설치](https://github.com/andrew427dev/Notch/actions/runs/46611043462/job/142516067997) | iPhone 17 Pro / iOS 26.2 시뮬레이터·Xcode 26.2. XCTest **1/1**. Safari에서 추가 → 홈 아이콘 → 독립 `com.apple.webapp` → 새 라운드 → 라운드 시작까지 도달. 실제 WebClip 1개, 제목 `Notch`, 주소 `https://notch-ave.pages.dev/`, `FullScreen=True`. 검사 소스 `c2caaf3`; 최종 PR의 추가 변경은 v015용 브라우저 시험 6파일이다. |
+| [실사진 브라우저 QA](device-photo-checklist.md) | 0.2.4 `2b3189a` 실제 Mac Chrome·격리한 localhost. 스크린 카드 원본 1장을 File/DataTransfer로 제품 파일 입력에 전달했다. 실제 Worker와 IndexedDB에서 승인 전 미입력, 승인·저장·재열기 후 파/상대타/Gross 각각 18/18, **43 + 37 = 80**을 확인했다. 다른 선수의 점수는 미입력이다. OS 파일 선택 창 완료와 실물 기기 시험은 미확인. |
+
+### 발견한 결함과 릴리스 차이
+
+- [첫 운영 재실행](https://github.com/andrew427dev/Notch/actions/runs/46607942314)은 43/44였다. WebKit에서 10P 프리셋의 첫 숫자가 기본값 1로 남아 사용자가 입력하려던 +90P 대신 +9P가 됐다. [다음 실행](https://github.com/andrew427dev/Notch/actions/runs/46610987831)에서는 프리셋을 통과했고, 기록 검색 첫 입력이 비어 43/44였다. 실제 Mac Chrome에서 화면 전환 직후 입력란에 준 포커스가 제목으로 이동하는 현상을 확인했다.
+- 0.2.4는 화면을 그리기 전에 제목 또는 돌아갈 항목의 포커스를 복원한다. Mac Chrome에서 첫 키보드 입력 유지·10P 미리보기·저장 카드를 확인했고 후보 Chromium·WebKit 회귀를 통과했다. 기존 v015의 공개 시험은 제목에 포커스가 도달한 뒤 입력하고 저장 전후 값을 확인한다. **v015에서 즉시 입력한 첫 글자가 사라질 가능성은 후보가 배포될 때까지 남는다.**
+- [첫 후보 실행](https://github.com/andrew427dev/Notch/actions/runs/46607813064)은 126/130이었다. 0.2.4 후속 수정에서 ‘직전 입력 복구’가 해당 셀의 초안·입력 오류를 초기화하도록 하고, 다른 선수의 초안은 보존한다. 실제 저장 실패 원인이 타수 입력란에 남도록 했다. [제품 수정 커밋](https://github.com/andrew427dev/Notch/commit/c2caaf3300ba53ddae431546040365dad00632e1)
+- iOS의 [첫 실패](https://github.com/andrew427dev/Notch/actions/runs/46596009266)는 공유 메뉴 설치 항목 탐색, [다음 실패](https://github.com/andrew427dev/Notch/actions/runs/46607271553)는 앱 전환기에서의 아이콘 탐색이었다. 최종 검사는 홈 화면에 실제 앱 아이콘이 나타난 후 설치된 Notch를 실행한다.
+
+### 보관·보호 및 남은 작업
+
+- [최종 후보 아티팩트](https://github.com/andrew427dev/Notch/actions/runs/46613600395/artifacts/15470925395)에는 빌드 명세와 내부 `notch-pages.zip`이 있다. 마지막 CI는 소스 상태 `committed`, ZIP 안의 11파일과 빌드 산출물을 바이트별로 대조했다. 내부 배포 ZIP SHA-256은 `10738c3be44a62d68c9c7c06bd5445102c9dafe8f84d97fde0770f4df6cb51fd`이다. Actions 외부 포장 ZIP의 별도 SHA-256은 `95e8fdf3989b7c3382048edf7300a761944a7a52f2c582dbf2460a0d73b89985`다. GitHub에서 아티팩트 다운로드는 성공했다. 최종 배포 ZIP의 독립 재해시와 비공개 장기 릴리스 보관은 Mac이 다시 오프라인이 되어 보류했다. 표시된 아티팩트 만료는 **12월 3일 18:19 KST**다.
+- [직전 통과 후보](https://github.com/andrew427dev/Notch/actions/runs/46610926716)는 같은 제품 코드의 `c2caaf3`. 그 ZIP을 별도로 내려받아 149,633바이트·11파일 CRC와 개별 해시를 대조했다. 해시는 `1061998c6400650beb8826782139eafe5d931924992b329dd21ae739853f0b0d`로 최종 ZIP과 구분한다. 기존 운영 롤백용 [v015 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v015-notch-address)는 재다운로드 검증을 마친 장기 보관본이다.
+- [main 보호 규칙](https://github.com/andrew427dev/Notch/rules/28458860)을 활성화했다. 기본 브랜치에는 PR을 거치며 삭제·강제 푸시를 제한하고 검토 대화를 해결해야 한다. `Notch PR gate`의 실패와 성공 전달을 관찰했다. 이 워크플로가 main에 들어간 뒤 필수 상태 검사로 지정해야 이후 독립 PR도 같은 검사를 생성할 수 있다.
+- 12월 청구 화면 확인 시 사용액은 재개 직전 $1.11 / $18, 후속 검사 전 $2.16 / $18(잔여 $15.84)이었다. 저장공간 표시는 0 / 2 GB였다. 마지막 실행들 반영 후 청구 화면은 재조회하지 못했다. 플랜·예산·공개 설정은 그대로다.
+- 실물 iPhone·Android의 오프라인 입력·재열기·키보드·터치·VoiceOver/TalkBack, 필드 종이 카드 및 다른 스크린 양식, 대형 사진의 메모리 한계는 남아 있다. 실제 사용자 기록의 주소 이전은 수행하지 않았다.
+
+---
+
+## 이전 점검 이력 · Mac 재연결 전 상태
+
+아래는 12월 1일 앞선 점검 시점의 기록이다. 현재 상태는 위 최종 판정을 따른다.
+
 ## 운영과 PR 기준
 
 | 대상 | 소스 및 결과 |

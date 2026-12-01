@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 evidence = Path(os.environ['EVIDENCE'])
 origin = 'https://notch-ave.pages.dev/'
 summary = {'origin': origin, 'browserDocumentLoaded': False, 'browserHome': False, 'installAction': None,
-           'newWebApk': None, 'launcherEntry': None, 'shortcutOpened': False, 'standaloneHome': False}
+           'confirmations': [], 'newWebApk': None, 'launcherEntry': None, 'shortcutOpened': False, 'standaloneHome': False}
 
 
 def run(*args, check=True, seconds=12):
@@ -73,6 +73,33 @@ def webapks():
             if line.startswith('package:org.chromium.webapk.')}
 
 
+def install_confirmation(ui):
+    labels = {'install', 'install app', 'add to home screen', 'add automatically', 'add'}
+    candidates = []
+    for node in ui.iter('node'):
+        a = node.attrib
+        if a.get('clickable') != 'true' or a.get('enabled') != 'true':
+            continue
+        if not any(a.get(key, '').strip().casefold() in labels for key in ('text', 'content-desc')):
+            continue
+        if a.get('resource-id', '').split('/')[-1] in ('positive_button', 'button1'):
+            return node
+        candidates.append(node)
+    return candidates[0] if candidates else None
+
+
+def record_install_diagnostics(initial_packages):
+    # Capture evidence before HOME clears any external installer failure dialog.
+    save('03-post-confirmation')
+    current = set(shell('pm', 'list', 'packages', '-3').splitlines())
+    summary['newThirdPartyPackages'] = sorted(current - initial_packages)
+    logs = run('adb', 'logcat', '-d', '-t', '5000', check=False, seconds=15)
+    interesting = [line for line in logs.splitlines()
+                   if re.search(r'webapk|webapp|packageinstaller|installservice|install.*fail|install.*denied',
+                                line, re.IGNORECASE)]
+    (evidence / 'android-install.log').write_text('\n'.join(interesting[-350:]) + '\n')
+
+
 def onboarding_action(ui):
     return find(ui, ('use without an account', 'continue without an account', 'use without account',
                      'accept & continue', 'no thanks', 'not now', "don’t allow", "don't allow", 'dismiss',
@@ -107,6 +134,7 @@ def inspect_launcher_shortcut():
 
 def check():
     initial_packages = webapks()
+    initial_third_party = set(shell('pm', 'list', 'packages', '-3').splitlines())
     run('adb', 'forward', 'tcp:9222', 'localabstract:chrome_devtools_remote')
     shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', origin, '-p', 'com.android.chrome')
     deadline = time.monotonic() + 80
@@ -159,11 +187,15 @@ def check():
         if new:
             break
         ui = tree()
-        action = find(ui, ('install', 'install app', 'add to home screen', 'add automatically', 'add'))
+        action = install_confirmation(ui)
         if action is not None and dialogs < 4:
             dialogs += 1
             save(f'03-install-prompt-{dialogs}', ui)
             tap(action)
+            summary['confirmations'].append({
+                'label': action.get('text') or action.get('content-desc'),
+                'id': action.get('resource-id'), 'class': action.get('class')
+            })
         else:
             shortcut = find(ui, ('create shortcut',))
             if shortcut is not None and not summary.get('shortcutAction'):
@@ -172,6 +204,7 @@ def check():
                 tap(shortcut)
         time.sleep(2)
     else:
+        record_install_diagnostics(initial_third_party)
         (evidence / 'shortcut-service.txt').write_text(shell('dumpsys', 'shortcut'))
         inspect_launcher_shortcut()
         raise RuntimeError('No new Android WebAPK appeared; launcher shortcut evidence is reported separately.')

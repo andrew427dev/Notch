@@ -7,6 +7,7 @@
 | CI 원본 | GitHub Actions artifact 15479381764의 SHA-256은 `4320083a2ae928e5eae4bdb9b93c3be3b7e43b7420a83dc5ceef0a782b3c1d3e`이다. [후보 원본 검사](https://github.com/andrew427dev/Notch/actions/runs/46628252124/attempts/1) |
 | 업로드 ZIP | SHA-256 `0108aef3c4d70ce482a636fc7f3ef40ee791faded3c052fb79db2cd1bbc43baf` · ZIP의 공개 자산 10개와 설정 파일 1개의 해시를 재확인했다. [릴리스 명세](../releases/v016-notch-025.json) |
 | 소스 검사 | 후보 검사 성공. [빌드 검증](https://github.com/andrew427dev/Notch/actions/runs/46628252124) 단위·통합 99/99, Chromium·WebKit 144/144, 혼합 버전 롤백 2/2. |
+| main의 별도 브라우저 재검사 | v016 제품 코드 **143/144**, WebKit 1건 실패. 총타(Gross) 전환 직후 6 입력을 시도했지만 이전 파 기본값(E·4타)에서 한 타 증가한 5가 저장돼 기대값 7과 달랐고, 직전 입력 복구 단계에 도달하기 전에 종료됐다. [재검사·실패 근거](https://github.com/andrew427dev/Notch/actions/runs/46642341887/job/142624473919) |
 | 공개 HTTP | 2026-12-01T11:22:01.637Z 운영 주소와 [고정 배포 주소](https://1cff4d57.notch-ave.pages.dev/)에서 각각 공개 자산 10개의 SHA-256·MIME, 보안 헤더 4개, 서비스워커 캐시 버전을 확인했다. [두 주소의 응답 지문](evidence/v016-production-http.json) |
 | 선행 정식 주소 시험 | Chromium 47/47, WebKit 47/47로 94/94 통과. 두 엔진의 통신 차단 후 홈 재방문과 새 라운드 화면 진입도 확인했다. [정식 주소 회귀](https://github.com/andrew427dev/Notch/actions/runs/46636605494/job/142604641909) |
 | 두 주소의 전체 회귀 | 정식·고정 배포 주소 각각 Chromium 47/47 + WebKit 47/47. **188/188 통과**. 두 주소의 WebKit에서 사진 교정과 결과 장부가 각각 `#/photo`와 `#/result`로 열렸다. 두 주소 × 두 엔진 모두 네트워크 차단을 확인한 뒤 홈 재방문과 새 라운드 화면 진입에 성공했다. [두 주소 운영 검사](https://github.com/andrew427dev/Notch/actions/runs/46642341758/job/142624464398) |

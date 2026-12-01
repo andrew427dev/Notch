@@ -1,16 +1,24 @@
-name: Install published PWA on iOS Simulator
+name: Install published PWA on mobile simulators
+run-name: Install published PWA on ${{ inputs.platform || 'ios' }}
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Simulator to run
+        type: choice
+        options: [ios, android]
+        default: ios
   push:
     branches: [main]
-    paths: ['e2e/install/**','.github/workflows/ios-install.yml']
+    paths: ['e2e/install/**','!e2e/install/android/**','.github/workflows/ios-install.yml']
 permissions:
   contents: read
 concurrency:
-  group: ios-install-${{ github.ref }}
+  group: ${{ inputs.platform == 'android' && 'android-install' || 'ios-install' }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   install:
+    if: inputs.platform != 'android'
     runs-on: macos-15
     timeout-minutes: 18
     steps:
@@ -115,3 +123,32 @@ jobs:
           path: ${{ runner.temp }}/notch-ios-install/
           retention-days: 1
           if-no-files-found: warn
+
+  android:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      EVIDENCE: ${{ github.workspace }}/android-install-evidence
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fingerprint published app before opening Chrome
+        run: python3 e2e/install/android/fingerprint.py before
+      - name: Boot official Android 15 Google Play image
+        timeout-minutes: 12
+        run: bash e2e/install/android/boot.sh
+      - name: Open Chrome, install and reopen from Android launcher
+        timeout-minutes: 8
+        run: python3 e2e/install/android/install.py
+      - name: Compare the public release after the attempt
+        if: always()
+        run: python3 e2e/install/android/fingerprint.py after
+      - name: Preserve Android evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-install-${{ github.run_id }}
+          path: android-install-evidence/
+          retention-days: 3
+          if-no-files-found: error

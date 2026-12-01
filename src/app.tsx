@@ -50,6 +50,7 @@ function App(){
   const [positions,setPositions]=useState<Record<string,number>>(()=>loadDraft('positions',v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(n=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<18))??{})
   const [notation,setNotation]=useState<Notation>('relative'),[route,setRoute]=useState(location.hash)
   const [undo,setUndo]=useState<(Saved['events'][number]&{roundId:string})>()
+  const [appliedUndo,setAppliedUndo]=useState<typeof undo>()
   const [parUndo,setParUndo]=useState<{roundId:string,hole:number,seats:number[],revision:number}>()
   const createLock=useRef(false),[creating,setCreating]=useState(false)
   const scoreInputs=useRef<HTMLDivElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
@@ -91,12 +92,16 @@ function App(){
   useEffect(()=>{const ok=saveDraft('rule-draft',ruleActive?{rules,name,presetId,fromSetup,returnTo:ruleReturn}:undefined);draftStorageFailed.current.rule=!ok;if(!ok){notice('룰 초안을 보관하지 못했습니다. 적용 또는 저장한 뒤 탭을 닫으세요.')}},[rules,name,presetId,fromSetup,ruleReturn,ruleActive])
   useEffect(()=>{saveDraft('positions',positions)},[positions])
   useLayoutEffect(()=>{if(!err)return;const input=document.querySelector<HTMLElement>('main [aria-invalid="true"]');if(input){let parent=input.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}input.focus();input.scrollIntoView({block:'center'})}else{errorBox.current?.focus();errorBox.current?.scrollIntoView({block:'center'})}},[err])
-  useEffect(()=>{document.title=pageTitle+' · Notch';if(!ready)return
-    const handle=requestAnimationFrame(()=>{const destination=returnPosition.current;returnPosition.current=undefined
-      const focus=(destination?.focus?document.getElementById(destination.focus):null)??document.querySelector<HTMLElement>('main h1')
-      if(destination?.focus&&focus){let parent=focus.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}}
-      focus?.focus({preventScroll:true});window.scrollTo(0,destination?.y??0)
-    });return()=>cancelAnimationFrame(handle)
+  useLayoutEffect(()=>{
+    document.title=pageTitle+' · Notch'
+    if(!ready)return
+    // Restore route focus before the new page accepts its first keystroke.
+    const destination=returnPosition.current
+    returnPosition.current=undefined
+    const focus=(destination?.focus?document.getElementById(destination.focus):null)??document.querySelector<HTMLElement>('main h1')
+    if(destination?.focus&&focus){let parent=focus.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}}
+    focus?.focus({preventScroll:true})
+    window.scrollTo(0,destination?.y??0)
   },[route,ready,pageTitle])
   useEffect(()=>{if(screen!=='live'||!ready)return;const handle=requestAnimationFrame(()=>{
     document.querySelector<HTMLElement>('.live-position')?.scrollIntoView({block:'start'})
@@ -111,7 +116,8 @@ function App(){
     mutate: (library: Library) => unknown,
     message = '저장했습니다.',
     checkpoint = false,
-    prerequisite?: Promise<boolean>
+    prerequisite?: Promise<boolean>,
+    onFailure?: (reason: string) => void
   ) {
     if (!ready) return false
     const op = queue.current.then(async () => {
@@ -124,7 +130,9 @@ function App(){
         notice(message)
         return true
       } catch (cause) {
-        error(friendlyError(cause))
+        const reason=friendlyError(cause)
+        onFailure?.(reason)
+        error(reason)
         try { syncDb(await read()) } catch { /* The last loaded library remains available. */ }
         return false
       } finally {
@@ -216,7 +224,7 @@ function App(){
     if(queue.current===rejectedScoreWrite.current)queue.current=Promise.resolve()
     error('')
   }
-  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),prerequisite?:Promise<boolean>,expected?:number|null){
+  async function changeScore(seat:number,value:number|null|((current:number|null)=>number|null),prerequisite?:Promise<boolean>,expected?:number|null,onFailure?:(reason:string)=>void){
     if(!round)return false;const source='manual';let event:Saved['events'][number]|undefined
     const write=commit(lib=>{
       const r=lib.rounds.find(r=>r.id===round.id)
@@ -225,7 +233,7 @@ function App(){
       if(expected!==undefined&&before!==expected)throw Error('다른 탭에서 타수가 바뀌었습니다. 내 입력과 저장된 값을 확인하세요.')
       const after=typeof value==='function'?value(before):value
       setScore(r,h,seat,after,source);event={hole:h,seat,before,after,source}
-    },`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`,false,prerequisite)
+    },`${h+1}번 홀 · ${round.players[seat].name} 타수를 저장했습니다.`,false,prerequisite,onFailure)
     const operation=queue.current
     const ok=await write
     if(!ok)rejectedScoreWrite.current=operation
@@ -298,8 +306,10 @@ function App(){
   }
   if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing}><h3>선수별 타수</h3><NotationSelect value={notation} set={async value=>{if(await finishScores())setNotation(value)}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
     <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
-    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} discardFailure={discardScoreFailure} save={n=>changeScore(i,n,undefined,round.scores[h][i])} change={(n,prerequisite)=>changeScore(i,n,prerequisite)}/>)}</div>
-    <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}
+    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} discardFailure={discardScoreFailure}
+      appliedUndo={appliedUndo?.roundId===round.id&&appliedUndo.hole===h&&appliedUndo.seat===i?appliedUndo:undefined}
+      save={(n,onFailure)=>changeScore(i,n,undefined,round.scores[h][i],onFailure)} change={(n,prerequisite,onFailure)=>changeScore(i,n,prerequisite,undefined,onFailure)}/>)}</div>
+    <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setAppliedUndo(undo);setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}
     <div className="mobile-score-table"><ScoreTable round={round}/></div>
     {round.environment==='screen'&&<AssistPanel round={round} hole={h} update={(key,data)=>commit(d=>{const r=d.rounds.find(v=>v.id===round.id)!;if(r.final)throw Error('확정된 라운드입니다.');const record=r.assists??={};record[key]={...(record[key]??{mulligans:0,gimme:false,autoHoleOut:false}),...data};r.revision++},'스크린 보조 기록을 저장했습니다.')}/>}
     {round.rules.games.filter(g=>g.type==='match').map(g=><Field key={g.id} label={games.match+' 홀 컨시드'}><select value={round.concessions?.[g.id]?.[h+1]??''} onChange={e=>{const v=e.target.value;void commit(d=>setConcession(d.rounds.find(x=>x.id===round.id)!,g.id,h+1,v===''?null:+v))}}><option value="">타수로 판정</option>{g.pair!.map(i=><option key={i} value={i}>{round.players[i].name} 홀 승리</option>)}</select></Field>)}

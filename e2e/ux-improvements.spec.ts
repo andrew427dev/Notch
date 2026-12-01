@@ -50,7 +50,22 @@ test('basic calculation basis is visible and irrelevant skins options stay hidde
 })
 
 test('undo clears native validation after an invalid draft',async({page})=>{
- await start(page);const input=page.getByLabel('선수 1 타수',{exact:true});await input.fill('+1');await input.press('Enter');await expect(input).toHaveValue('+1');await input.fill('abc');await page.getByRole('button',{name:'직전 입력 복구',exact:true}).click();await expect(input).toHaveValue('E');await expect(input).not.toHaveAttribute('aria-invalid','true');expect(await input.evaluate((el:HTMLInputElement)=>el.validity.valid)).toBe(true);await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click();await expect(page.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
+ await start(page)
+ const input=page.getByLabel('선수 1 타수',{exact:true})
+ const other=page.getByLabel('선수 2 타수',{exact:true})
+ await input.fill('+1');await input.press('Enter')
+ await expect(page.locator('.score-row').first()).toContainText('저장됨')
+ await other.fill('invalid')
+ await input.fill('abc')
+ await page.getByRole('button',{name:'직전 입력 복구',exact:true}).click()
+ await expect(input).toHaveValue('E')
+ await expect(input).not.toHaveAttribute('aria-invalid','true')
+ expect(await input.evaluate((el:HTMLInputElement)=>el.validity.valid)).toBe(true)
+ await expect(other).toHaveValue('invalid')
+ await expect(other).toHaveAttribute('aria-invalid','true')
+ await other.fill('E');await other.press('Enter')
+ await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
 })
 
 test('failed stepper write remains unsaved until an explicit edit retries it',async({page})=>{

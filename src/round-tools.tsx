@@ -30,18 +30,20 @@ export function ScoreTable({round}:{round:Saved}){
  return <details className="score-table"><summary>전체 스코어카드 · {round.holes.length}홀</summary><div tabIndex={0} role="region" aria-label="홀별 총타 표"><table><thead><tr><th>선수</th>{round.holes.map((_,h)=><th key={h}>{h+1}</th>)}<th>합계</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{p.name}</th>{round.scores.map((row,h)=><td key={h}>{row[s]??'—'}</td>)}<td>{scoreSubtotal(round.scores,s)??'—'}{round.scores.some(row=>row[s]===null)&&<small>입력분</small>}</td></tr>)}</tbody></table></div></details>
 }
 type ScoreChange = number | null | ((current: number | null) => number | null)
+type ScoreFailure = (reason: string) => void
 type ScoreRowProps = {
   round: Saved
   hole: number
   seat: number
   notation: Notation
-  save: (value: number | null) => Promise<boolean>
-  change: (value: ScoreChange, prerequisite?: Promise<boolean>) => Promise<boolean>
+  appliedUndo?: Saved['events'][number]
+  save: (value: number | null, onFailure: ScoreFailure) => Promise<boolean>
+  change: (value: ScoreChange, prerequisite: Promise<boolean> | undefined, onFailure: ScoreFailure) => Promise<boolean>
   discardFailure: () => void
   error: (message: string) => void
 }
 
-export function ScoreRow({round, hole, seat, notation, save, change, discardFailure, error}: ScoreRowProps) {
+export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change, discardFailure, error}: ScoreRowProps) {
   const player = round.players[seat], courseHole = round.holes[hole], stored = round.scores[hole][seat]
   const handicap = allowance(player.handicap, courseHole.si, round.holes.length)
   const display = (gross: number | null) => displayScore(gross ?? courseHole.par, notation, courseHole.par, handicap)
@@ -68,6 +70,15 @@ export function ScoreRow({round, hole, seat, notation, save, change, discardFail
     setValidation('')
   }, [initial, stored])
 
+  // Only a successful undo requested in this tab discards this cell's draft.
+  useEffect(() => {
+    if (!appliedUndo) return
+    failedWrite.current = false
+    setProblem('')
+    setInput(initial)
+    setDirty(false)
+  }, [appliedUndo])
+
   function setProblem(message: string) {
     inputRef.current?.setCustomValidity(message)
     setValidation(message)
@@ -76,6 +87,9 @@ export function ScoreRow({round, hole, seat, notation, save, change, discardFail
     failedWrite.current = true
     setProblem(message)
     setDirty(true)
+  }
+  function markWriteFailure(reason: string) {
+    markFailed(['타수 저장에 실패했습니다.', reason, '내 입력과 저장된 값을 확인하세요.'].filter(Boolean).join(' '))
   }
   function keepStored() {
     failedWrite.current = false
@@ -92,14 +106,15 @@ export function ScoreRow({round, hole, seat, notation, save, change, discardFail
     const target = typeof value === 'function' ? value(base) : value
     setPendingSteps(n => n + 1)
     // Queue immediately so a concurrent "next hole" waits for this step too.
-    const write = change(value, prerequisite)
+    let failureReason = ''
+    const write = change(value, prerequisite, reason => { failureReason = reason })
     pendingStep.current = {write, target}
     try {
       if (!await write && inputRef.current && (!prerequisite || await prerequisite)) {
         // A failed prerequisite already retained its draft. A failed step
         // retains the absolute value the player intended from the visible score.
         setInput(display(target))
-        markFailed('타수 저장에 실패했습니다. 내 입력과 저장된 값을 확인하세요.')
+        markWriteFailure(failureReason)
       }
     } finally {
       if (pendingStep.current?.write === write) pendingStep.current = undefined
@@ -115,7 +130,8 @@ export function ScoreRow({round, hole, seat, notation, save, change, discardFail
     setProblem('')
     error('')
     setSaving(true)
-    const write = save(value)
+    let failureReason = ''
+    const write = save(value, reason => { failureReason = reason })
     pendingText.current = write
     try {
       const ok = await write
@@ -125,7 +141,7 @@ export function ScoreRow({round, hole, seat, notation, save, change, discardFail
         setInput(display(value))
         setDirty(false)
       } else {
-        markFailed('타수 저장에 실패했습니다. 내 입력과 저장된 값을 확인하세요.')
+        markWriteFailure(failureReason)
       }
     } finally {
       pendingText.current = undefined

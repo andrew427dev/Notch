@@ -1,13 +1,31 @@
 import {readFile} from 'node:fs/promises'
 import {expect} from '@playwright/test'
 
-async function saveScores(page, scores, action) {
-  await page.getByLabel('점수 표기', {exact:true}).selectOption('gross')
+async function saveScores(page, hole, scores, action) {
+  const current = page.getByRole('button', {name:`${hole}번 홀`, exact:true})
+  await expect(current).toHaveAttribute('aria-current', 'step')
+  const notation = page.getByLabel('점수 표기', {exact:true})
+  await notation.selectOption('gross')
+  await expect(notation).toHaveValue('gross')
   for (const [seat, score] of scores.entries()) {
-    const field = page.getByLabel(`선수 ${seat + 1} 타수`, {exact:true})
+    // Changing hole or notation remounts these rows. Match the rendered Gross
+    // control for this hole before typing, then read its persisted table cell.
+    const field = page.getByRole('spinbutton', {name:`선수 ${seat + 1} 타수`, exact:true})
+    const row = page.locator('.score-row').filter({has:field})
+    const stored = page.locator('.mobile-score-table tbody tr').nth(seat).locator('td').nth(hole - 1)
+    const label = `H${hole} P${seat+1} Gross ${score}`
+    await expect(field, label).toHaveAccessibleDescription(new RegExp(`${hole}번 홀, 파 \\d+`))
+    await expect(row, label).toHaveAttribute('data-state', 'empty')
+    await expect(stored, label).toHaveText('—')
+    // A default equal to par stays empty until the explicit hole-save button.
+    if (await field.inputValue() === String(score)) continue
     await field.fill(String(score))
+    await expect(row, label).toHaveAttribute('data-state', 'editing')
+    await expect(field, label).toHaveValue(String(score))
     await field.press('Enter')
-    await expect(field).toHaveValue(String(score))
+    await expect(row, label).toHaveAttribute('data-state', 'saved')
+    await expect(stored, label).toHaveText(String(score))
+    await expect(field, label).toHaveValue(String(score))
   }
   await page.getByRole('button', {name:action, exact:true}).click()
 }
@@ -54,7 +72,7 @@ export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
     await page.getByRole('button', {name:'라운드 시작', exact:true}).click()
     await expect(page.getByRole('heading', {name:'실시간 스코어카드'})).toBeVisible()
     const ledger = page.url().replace('/live/', '/result/')
-    await saveScores(page, [4,5], '저장하고 다음 홀')
+    await saveScores(page, 1, [4,5], '저장하고 다음 홀')
     await expect(page.getByRole('button', {name:'2번 홀', exact:true})).toHaveAttribute('aria-current', 'step')
 
     await live.setOffline(true)
@@ -62,7 +80,7 @@ export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
     await page.reload({waitUntil:'domcontentloaded'})
     await page.setViewportSize({width:844, height:390})
     await page.getByRole('button', {name:'2번 홀', exact:true}).click()
-    await saveScores(page, [3,4], '현재 홀 저장·결과 보기')
+    await saveScores(page, 2, [3,4], '현재 홀 저장·결과 보기')
     await expectTwoHoleResult(page)
     await page.close()
 

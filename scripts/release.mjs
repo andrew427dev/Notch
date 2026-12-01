@@ -35,13 +35,23 @@ export function validateRelease(release){
     if(!/^[a-zA-Z0-9_./-]+$/.test(path)||path.startsWith('/')||path.split('/').some(v=>!v||v==='.'||v==='..')||['_headers','_redirects'].includes(path))throw Error('Invalid public asset path: '+path)
     if(typeof release.assets[path]!=='string'||!/^[a-f0-9]{64}$/.test(release.assets[path]))throw Error('Invalid expected SHA-256: '+path)
   }
-  const origins=[...new Set([release.appUrl,release.deployment].map(address=>{
-    if(typeof address!=='string')throw Error('Missing release URL')
-    const url=new URL(address)
-    if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Expected a root HTTPS release URL')
-    return url.origin
-  }))]
-  return {paths,origins}
+  return {paths,origins:releaseOrigins(release)}
+}
+
+export function releaseOrigins(release) {
+  const fields = ['appUrl', 'deployment']
+  if (Object.hasOwn(release, 'fixedDeploymentUrl')) fields.push('fixedDeploymentUrl')
+  const origins = new Set()
+  for (const field of fields) {
+    const address = release[field]
+    if (typeof address !== 'string') throw Error('Missing release URL: ' + field)
+    const url = new URL(address)
+    if (url.protocol !== 'https:' || url.href !== url.origin + '/') {
+      throw Error('Expected a root HTTPS release URL: ' + field)
+    }
+    origins.add(url.origin)
+  }
+  return [...origins]
 }
 
 export function selectReleaseFile(names){

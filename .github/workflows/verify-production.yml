@@ -9,7 +9,7 @@ on:
         options: [ubuntu-24.04, macos-15]
   push:
     branches: [main]
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts', 'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/verify-offline-roundtrip.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts', 'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts']
 permissions:
   contents: read
 concurrency:
@@ -36,13 +36,15 @@ jobs:
           node --input-type=module <<'JS'
           import {chromium,webkit} from 'playwright'
           import {networkGate} from './scripts/verify-network.mjs'
-          import {latestRelease} from './scripts/release.mjs'
+          import {latestRelease,releaseOrigins} from './scripts/release.mjs'
+          import {verifyOfflineRoundtrip} from './scripts/verify-offline-roundtrip.mjs'
           const {release}=latestRelease()
+          const origins=releaseOrigins(release)
+          const [major,minor,patch]=release.version.split('.').map(Number)
+          const supportsScoreRoundtrip=major>0 || minor>2 || (minor===2 && patch>=5)
           const browser=await webkit.launch()
           try {
-            const origins=new Set([release.appUrl,release.deployment].filter(Boolean))
-            for(const address of origins){
-              const origin=new URL(address).origin
+            for(const origin of origins){
               const ctx=await browser.newContext({serviceWorkers:'block'})
               const page=await ctx.newPage()
               const home=await page.goto(origin)
@@ -56,15 +58,15 @@ jobs:
               await page.getByRole('heading',{name:'아직 결과 장부가 없습니다'}).waitFor()
               if(new URL(page.url()).hash!=='#/result')throw Error('Ledger menu destination')
               await page.goto(origin)
-              if(address===release.appUrl)await page.screenshot({path:'production-home.png'})
+              if(origin===origins[0])await page.screenshot({path:'production-home.png'})
               await ctx.close()
             }
           } finally {await browser.close()}
           for(const engine of [chromium,webkit]){
-            const gate=engine===webkit ? await networkGate([release.appUrl,release.deployment]) : null
+            const gate=engine===webkit ? await networkGate(origins) : null
             const offlineBrowser=await engine.launch(gate ? {proxy:{server:gate.url}} : {})
             try {
-              for(const address of new Set([release.appUrl,release.deployment])){
+              for(const address of origins){
                 gate?.resume()
                 const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
                 const app=await live.newPage()
@@ -90,6 +92,10 @@ jobs:
                 await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
                 console.log('Returning and offline visits passed',engine.name(),address)
                 await live.close()
+              }
+              if(engine===chromium && supportsScoreRoundtrip){
+                const result=await verifyOfflineRoundtrip(offlineBrowser,origins[0],release.cacheVersion)
+                console.log('Published offline score and backup',JSON.stringify(result))
               }
             } finally {await offlineBrowser.close();await gate?.close()}
           }

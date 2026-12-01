@@ -19,6 +19,15 @@ test('public asset verification checks every byte and deduplicates the same prod
  assert.deepEqual(f.calls,['https://notch.example/','https://notch.example/sw.js','https://notch.example/assets/app.js'])
  assert.equal(result.origins.length,1);assert.equal(result.origins[0].assets.length,3)
 })
+test('a fixed deployment is checked even when the two other release fields refer to the production origin',async()=>{
+ const fixed='https://fixed.notch.example'
+ const manifest={...release,fixedDeploymentUrl:fixed+'/'}, f=fixture()
+ const result=await verifyPublishedAssets(manifest,f)
+ assert.deepEqual(result.origins.map(o=>o.origin),['https://notch.example',fixed])
+ assert.deepEqual(f.calls.filter(url=>new URL(url).origin===fixed),[fixed+'/',fixed+'/sw.js',fixed+'/assets/app.js'])
+ const bad=fixture(p=>p==='assets/app.js'?{body:'stale deployment'}:{})
+ await assert.rejects(verifyPublishedAssets(manifest,{fetcher:(url,options)=>(new URL(url).origin===fixed?bad:f).fetcher(url,options)}),/SHA-256 mismatch/)
+})
 test('an old or corrupted JS asset fails even with a successful HTTP response',async()=>{
  await assert.rejects(verifyPublishedAssets(release,fixture(p=>p==='assets/app.js'?{body:'old build'}:{})),/SHA-256 mismatch: assets\/app.js/)
 })

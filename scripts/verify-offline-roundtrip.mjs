@@ -1,0 +1,101 @@
+import {readFile} from 'node:fs/promises'
+import {expect} from '@playwright/test'
+
+async function saveScores(page, scores, action) {
+  await page.getByLabel('점수 표기', {exact:true}).selectOption('gross')
+  for (const [seat, score] of scores.entries()) {
+    const field = page.getByLabel(`선수 ${seat + 1} 타수`, {exact:true})
+    await field.fill(String(score))
+    await field.press('Enter')
+    await expect(field).toHaveValue(String(score))
+  }
+  await page.getByRole('button', {name:action, exact:true}).click()
+}
+
+async function expectTwoHoleResult(page) {
+  await expect(page.getByRole('heading', {name:'선수 1 +2 P'})).toBeVisible()
+  const second = page.getByRole('row').filter({has:page.getByRole('button', {name:'선수 2 상대별 장부', exact:true})})
+  await expect(second.getByRole('cell').last()).toHaveText('-2')
+}
+
+async function requireOffline(page) {
+  const failed = await page.evaluate(async () => {
+    try {
+      await fetch('/?offline-probe=' + crypto.randomUUID(), {cache:'no-store'})
+      return false
+    } catch {
+      return true
+    }
+  })
+  expect(failed).toBe(true)
+}
+
+async function downloadBackup(page, origin) {
+  await page.goto(origin + '/#/backup')
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', {name:'백업 내려받기', exact:true}).click()
+  const path = await (await downloading).path()
+  if (!path) throw Error('The app did not produce a downloadable backup')
+  return readFile(path)
+}
+
+// Use the already running Chromium, but isolate both libraries from smoke tests.
+export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
+  const origin = new URL(address).origin
+  const mobile = {viewport:{width:390, height:844}, isMobile:true, hasTouch:true, serviceWorkers:'allow'}
+  const live = await browser.newContext(mobile)
+  try {
+    const page = await live.newPage()
+    await page.goto(origin)
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+    expect(await page.evaluate(key => caches.has(key), cacheVersion)).toBe(true)
+    await page.getByRole('button', {name:'새 라운드', exact:true}).click()
+    await page.getByLabel('코스 이름').fill('가상 오프라인 복구 점검')
+    await page.getByRole('button', {name:'라운드 시작', exact:true}).click()
+    await expect(page.getByRole('heading', {name:'실시간 스코어카드'})).toBeVisible()
+    const ledger = page.url().replace('/live/', '/result/')
+    await saveScores(page, [4,5], '저장하고 다음 홀')
+    await expect(page.getByRole('button', {name:'2번 홀', exact:true})).toHaveAttribute('aria-current', 'step')
+
+    await live.setOffline(true)
+    await requireOffline(page)
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.setViewportSize({width:844, height:390})
+    await page.getByRole('button', {name:'2번 홀', exact:true}).click()
+    await saveScores(page, [3,4], '현재 홀 저장·결과 보기')
+    await expectTwoHoleResult(page)
+    await page.close()
+
+    const reopened = await live.newPage()
+    await reopened.goto(ledger)
+    await requireOffline(reopened)
+    await expectTwoHoleResult(reopened)
+    const file = await downloadBackup(reopened, origin)
+    const source = JSON.parse(file).data
+    const expected = [[4,5], [3,4], ...Array.from({length:7}, () => [null,null])]
+    expect(source.rounds).toHaveLength(1)
+    expect(source.rounds[0].scores).toEqual(expected)
+    expect(source.rounds[0].final).toBeUndefined()
+
+    const clean = await browser.newContext(mobile)
+    try {
+      const restored = await clean.newPage()
+      const empty = JSON.parse(await downloadBackup(restored, origin)).data
+      expect(empty.rounds).toEqual([])
+      await restored.locator('input[type=file]').setInputFiles({name:'Notch-offline.json', mimeType:'application/json', buffer:file})
+      await restored.getByRole('button', {name:'병합 확인', exact:true}).click()
+      await expect(restored.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.', {exact:true})).toBeVisible()
+      await restored.goto(ledger)
+      await expectTwoHoleResult(restored)
+      const after = JSON.parse(await downloadBackup(restored, origin)).data
+      expect(after.rounds).toEqual(source.rounds)
+      expect(after.presets).toEqual(source.presets)
+    } finally {
+      await clean.close()
+    }
+    return {origin, cacheVersion, browser:'chromium', scores:expected.slice(0,2),
+      futureNullCells:14, points:[2,-2], offlineReopen:true, landscape:[844,390], restoreMatched:true}
+  } finally {
+    await live.close()
+  }
+}

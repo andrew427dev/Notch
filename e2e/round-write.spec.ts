@@ -62,6 +62,54 @@ test.describe('score transition guard', () => {
     test.skip(testInfo.project.metadata.hasScoreTransitionGuard === false, 'The published release predates the transition guard')
   })
 
+  test('gross stepper saves seven after typing six and undo restores the typed six', async ({page}) => {
+    await startRound(page)
+    const first = page.getByLabel('선수 1 타수', {exact:true})
+    await page.getByLabel('점수 표기', {exact:true}).selectOption('gross')
+    // Exercise the very first edit after switching notation, without a blur or a settling delay.
+    await first.fill('6')
+    await page.getByRole('button', {name:'선수 1 한 타 늘리기', exact:true}).click()
+    await expect(first).toHaveValue('7')
+    await expect.poll(async () => (await storedRounds(page))[0].scores[0]).toEqual([7, null])
+    await page.getByRole('button', {name:'직전 입력 복구', exact:true}).click()
+    await expect(first).toHaveValue('6')
+    await expect.poll(async () => (await storedRounds(page))[0].scores[0]).toEqual([6, null])
+  })
+
+  test('save the last hole and open results keeps the second player locked during a delayed write', async ({page}) => {
+    await startRound(page)
+    await page.getByRole('button', {name:'9번 홀', exact:true}).click()
+    await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+    const first = page.getByLabel('선수 1 타수', {exact:true})
+    const second = page.getByLabel('선수 2 타수', {exact:true})
+    await first.fill('+3')
+    const release = await holdScoreWrites(page)
+    try {
+      await page.getByRole('button', {name:'현재 홀 저장·결과 보기', exact:true}).click()
+      await expect(second).toBeDisabled({timeout:2500})
+      await expect(second).toHaveValue('E')
+      await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+    } finally {
+      await release.evaluate(unblock => unblock())
+      await release.dispose()
+    }
+    const resume = page.getByRole('button', {name:'스코어카드 계속', exact:true})
+    await expect(resume).toBeVisible()
+    await expect(page).toHaveURL(/#\/result\//)
+    await expect(page.getByRole('button', {name:'8개 미입력 홀 확인', exact:true})).toBeVisible()
+    const scores = (await storedRounds(page))[0].scores
+    expect(scores).toHaveLength(9)
+    expect(scores[8]).toEqual([7, 4])
+    expect(scores.slice(0, 8)).toEqual(Array.from({length:8}, () => [null, null]))
+    await page.reload()
+    await resume.click()
+    await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+    await expect(first).toHaveValue('+3')
+    await expect(second).toHaveValue('E')
+    await expect(page.locator('.score-row').nth(1)).toContainText('저장됨')
+    expect((await storedRounds(page))[0].scores).toEqual(scores)
+  })
+
   for (const move of ['hole', 'notation', 'results'] as const) {
     test(`${move} waits for an edited score and locks the other player until the transition finishes`, async ({page}) => {
       await startRound(page)

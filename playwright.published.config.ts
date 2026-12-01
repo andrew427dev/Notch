@@ -7,6 +7,7 @@ const atLeastPatch=(minimum:number)=>major>0 || minor>2 || (minor===2 && patch>=
 const hasAuditFixes=atLeastPatch(1)
 const hasNewScorecard=atLeastPatch(2)
 const hasDataFixes=atLeastPatch(3)
+const hasScoreTransitionGuard=atLeastPatch(6)
 const suites=hasNewScorecard
   ? [
       'e2e/deep-input.spec.ts','e2e/photo-audit.spec.ts','e2e/ui-audit.spec.ts','e2e/ux-release.spec.ts',
@@ -27,7 +28,7 @@ export default defineConfig({
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes},workers:1,use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes},workers:1,use:{...devices['iPhone 13'],baseURL}}
+    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes,hasScoreTransitionGuard},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes,hasScoreTransitionGuard},workers:1,use:{...devices['iPhone 13'],baseURL}}
   ])
 })

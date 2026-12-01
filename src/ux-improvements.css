@@ -5,7 +5,7 @@
 .mobile-home-link,.route-menu summary{min-width:var(--touch);text-align:center}
 .route-menu>div{width:min(280px,calc(100vw - 40px));max-height:70dvh;overflow:auto}
 .menu-context{font-size:var(--text-meta);color:var(--muted);padding:8px;margin:0;overflow-wrap:anywhere}
-.score-rows{display:grid;gap:10px}
+.score-rows{display:grid;gap:10px;border:0;margin:0;padding:0;min-width:0}
 .screen-work .score-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 60px 44px;gap:8px;padding:12px;border:1px solid var(--input-line);scroll-margin-block:100px}
 .score-row .score-name{gap:2px;align-self:center}
 .score-row .score-name small{font-size:var(--text-meta);line-height:1.4}

@@ -52,18 +52,11 @@ final class GolfInstall: XCTestCase {
         // Some Safari share popovers expose only their remote container to XCTest.
         // Read real visible labels inside that container when accessibility has no action.
         func visibleLabel(_ labels: [String]) throws -> XCUICoordinate? {
-            guard sheet.exists, let image = XCUIScreen.main.screenshot().image.cgImage else { return nil }
-            let viewport = safari.frame
-            let area = sheet.frame.intersection(viewport)
-            guard !area.isEmpty, !area.isNull else { return nil }
+            guard sheet.exists, !sheet.frame.isEmpty, safari.frame.contains(sheet.frame),
+                  let image = sheet.screenshot().image.cgImage else { return nil }
             let recognition = VNRecognizeTextRequest()
             recognition.recognitionLevel = .accurate
             recognition.recognitionLanguages = ["en-US"]
-            recognition.regionOfInterest = CGRect(
-                x: (area.minX - viewport.minX) / viewport.width,
-                y: (viewport.maxY - area.maxY) / viewport.height,
-                width: area.width / viewport.width,
-                height: area.height / viewport.height)
             try VNImageRequestHandler(cgImage: image, options: [:]).perform([recognition])
             for observation in recognition.results ?? [] {
                 guard let phrase = observation.topCandidates(1).first,
@@ -71,10 +64,7 @@ final class GolfInstall: XCTestCase {
                       labels.contains(where: { phrase.string.caseInsensitiveCompare($0) == .orderedSame })
                 else { continue }
                 let box = observation.boundingBox
-                let point = CGPoint(x: viewport.minX + box.midX * viewport.width,
-                                    y: viewport.maxY - box.midY * viewport.height)
-                guard area.contains(point) else { continue }
-                return safari.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
+                return sheet.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
             }
             return nil
         }

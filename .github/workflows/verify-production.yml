@@ -9,7 +9,7 @@ on:
         options: [ubuntu-24.04, macos-15]
   push:
     branches: [main]
-    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/verify-offline-roundtrip.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts', 'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts']
+    paths: ['docs/releases/*.json', '.github/workflows/verify-production.yml', 'playwright.published.config.ts', 'published-e2e/**', 'scripts/verify-published-assets.mjs', 'scripts/verify-network.mjs', 'scripts/verify-offline-roundtrip.mjs', 'scripts/verify-published-offline.mjs', 'scripts/release*.mjs', 'e2e/deep-input.spec.ts', 'e2e/photo-audit.spec.ts', 'e2e/ui-audit.spec.ts', 'e2e/ux-release.spec.ts', 'e2e/audit-followup.spec.ts', 'e2e/ux-improvements.spec.ts', 'e2e/match-settlement.spec.ts', 'e2e/photo-preservation.spec.ts', 'e2e/round-write.spec.ts', 'e2e/history-lineage.spec.ts', 'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts']
 permissions:
   contents: read
 concurrency:
@@ -30,77 +30,64 @@ jobs:
         run: echo "NOTCH_RELEASE_MANIFEST=$(node scripts/release.mjs)" >> "$GITHUB_ENV"
       - name: Verify HTTP assets before installing browsers
         run: node scripts/verify-published-assets.mjs published-http.json
-      - run: npx --no-install playwright install --with-deps webkit chromium
-      - name: Verify menus, returning visits and offline launch
+      - name: Install browser dependencies after HTTP verification
+        id: browsers
+        run: npx --no-install playwright install --with-deps webkit chromium
+      - name: Verify published photo and ledger menus
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: |
           node --input-type=module <<'JS'
-          import {chromium,webkit} from 'playwright'
-          import {networkGate} from './scripts/verify-network.mjs'
+          import {webkit} from 'playwright'
           import {latestRelease,releaseOrigins} from './scripts/release.mjs'
-          import {verifyOfflineRoundtrip} from './scripts/verify-offline-roundtrip.mjs'
-          const {release}=latestRelease()
-          const origins=releaseOrigins(release)
-          const [major,minor,patch]=release.version.split('.').map(Number)
-          const supportsScoreRoundtrip=major>0 || minor>2 || (minor===2 && patch>=5)
+          const origins=releaseOrigins(latestRelease().release)
           const browser=await webkit.launch()
           try {
             for(const origin of origins){
               const ctx=await browser.newContext({serviceWorkers:'block'})
-              const page=await ctx.newPage()
-              const home=await page.goto(origin)
-              if(home?.status()!==200)throw Error('Home HTTP '+home?.status())
-              await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
-              await page.setViewportSize({width:1360,height:830})
-              await page.getByRole('complementary').getByRole('button',{name:'사진 교정',exact:true}).click()
-              await page.getByRole('heading',{name:'교정할 라운드가 필요합니다'}).waitFor()
-              if(new URL(page.url()).hash!=='#/photo')throw Error('Photo menu destination')
-              await page.getByRole('complementary').getByRole('button',{name:'결과 장부',exact:true}).click()
-              await page.getByRole('heading',{name:'아직 결과 장부가 없습니다'}).waitFor()
-              if(new URL(page.url()).hash!=='#/result')throw Error('Ledger menu destination')
-              await page.goto(origin)
-              if(origin===origins[0])await page.screenshot({path:'production-home.png'})
-              await ctx.close()
+              try {
+                const page=await ctx.newPage()
+                const home=await page.goto(origin)
+                if(home?.status()!==200)throw Error('Home HTTP '+home?.status())
+                await page.getByRole('heading',{name:'나의 라운드'}).waitFor()
+                await page.setViewportSize({width:1360,height:830})
+                await page.getByRole('complementary').getByRole('button',{name:'사진 교정',exact:true}).click()
+                await page.getByRole('heading',{name:'교정할 라운드가 필요합니다'}).waitFor()
+                if(new URL(page.url()).hash!=='#/photo')throw Error('Photo menu destination')
+                await page.getByRole('complementary').getByRole('button',{name:'결과 장부',exact:true}).click()
+                await page.getByRole('heading',{name:'아직 결과 장부가 없습니다'}).waitFor()
+                if(new URL(page.url()).hash!=='#/result')throw Error('Ledger menu destination')
+                await page.goto(origin)
+                if(origin===origins[0])await page.screenshot({path:'production-home.png'})
+                console.log('Published menus passed',origin)
+              } finally {await ctx.close()}
             }
           } finally {await browser.close()}
-          for(const engine of [chromium,webkit]){
-            const gate=engine===webkit ? await networkGate(origins) : null
-            const offlineBrowser=await engine.launch(gate ? {proxy:{server:gate.url}} : {})
+          JS
+      - name: Verify returning visits and offline launch (chromium)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node scripts/verify-published-offline.mjs chromium
+      - name: Verify returning visits and offline launch (webkit)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node scripts/verify-published-offline.mjs webkit
+      - name: Verify canonical offline scoring and independent backup restoration
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          import {latestRelease,releaseOrigins} from './scripts/release.mjs'
+          import {verifyOfflineRoundtrip} from './scripts/verify-offline-roundtrip.mjs'
+          const {release}=latestRelease()
+          const [major,minor,patch]=release.version.split('.').map(Number)
+          if(major>0 || minor>2 || (minor===2 && patch>=5)){
+            const browser=await chromium.launch()
             try {
-              for(const address of origins){
-                gate?.resume()
-                const live=await offlineBrowser.newContext({serviceWorkers:'allow'})
-                const app=await live.newPage()
-                await app.goto(address)
-                await app.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
-                await app.reload({waitUntil:'domcontentloaded'})
-                await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
-                if(release.cacheVersion){
-                  const cacheNames=await app.evaluate(()=>caches.keys())
-                  if(!cacheNames.includes(release.cacheVersion))throw Error('Expected offline cache not active')
-                }
-                if(gate)gate.disconnect()
-                else await live.setOffline(true)
-                const disconnected=await app.evaluate(async()=>{
-                  try{await fetch('/?offline-probe='+Date.now(),{cache:'no-store'});return false}
-                  catch{return true}
-                })
-                if(!disconnected)throw Error('Network is reachable during the offline check')
-
-                await app.reload({waitUntil:'domcontentloaded'})
-                await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
-                await app.getByRole('button',{name:'새 라운드',exact:true}).click()
-                await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
-                console.log('Returning and offline visits passed',engine.name(),address)
-                await live.close()
-              }
-              if(engine===chromium && supportsScoreRoundtrip){
-                const result=await verifyOfflineRoundtrip(offlineBrowser,origins[0],release.cacheVersion)
-                console.log('Published offline score and backup',JSON.stringify(result))
-              }
-            } finally {await offlineBrowser.close();await gate?.close()}
+              const result=await verifyOfflineRoundtrip(browser,releaseOrigins(release)[0],release.cacheVersion)
+              console.log('Published offline score and backup',JSON.stringify(result))
+            } finally {await browser.close()}
           }
           JS
       - name: Verify published input, photo review, calculation and record preservation
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: npx --no-install playwright test --config=playwright.published.config.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

@@ -145,7 +145,7 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
   </section></div></>
 }
 
-export function Presets({db,commit,start,edit,importPreset}:{db:Library,commit:Commit,start:(r:Rules,p?:Preset)=>void,edit:(p?:Preset)=>void,importPreset:(file:File)=>void}){
+export function Presets({db,commit,start,edit,importPreset,cancelImport}:{db:Library,commit:Commit,start:(r:Rules,p?:Preset)=>void,edit:(p?:Preset)=>void,importPreset:(file:File)=>void,cancelImport:()=>void}){
   const [pending,setPending]=useState(''),[query,setQuery]=useState(''),input=useRef<HTMLInputElement>(null)
   const list=db.presets.filter(p=>!p.deleted).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)),deleted=db.presets.filter(p=>p.deleted)
   return <div className={'library-grid '+(!list.length?'empty-presets':'')}><section className="preset-list"><h2>나의 프리셋</h2><Btn primary={!!list.length} onClick={()=>edit()}>프리셋 만들기</Btn>{!list.length&&<p>처음에는 기본 게임으로 시작해 보세요. 모임 룰을 자주 쓴다면 프리셋으로 저장할 수 있습니다.</p>}
@@ -157,7 +157,7 @@ export function Presets({db,commit,start,edit,importPreset}:{db:Library,commit:C
       {pending===p.id&&<div role="group" aria-label="프리셋 삭제 확인"><p>‘{p.name}’을 목록에서 삭제할까요? 이전 라운드는 유지되며 삭제한 프리셋에서 복구할 수 있습니다.</p><Btn onClick={()=>setPending('')}>취소</Btn><Btn onClick={async()=>{if(await commit(d=>{d.presets.find(x=>x.id===p.id)!.deleted=true},'프리셋을 삭제했습니다. 아래에서 복구할 수 있습니다.'))setPending('')}}>삭제 확인</Btn></div>}
     </section>)}
     {!!deleted.length&&<details><summary>삭제한 프리셋 {deleted.length}개</summary>{deleted.map(p=><div className="deleted-preset" key={p.id}><span>{p.name}</span><Btn onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.deleted=false},'프리셋을 복구했습니다.')}>{p.name} 복구</Btn></div>)}</details>}
-  </section><section className="preset-list"><h2>기본 게임으로 시작</h2>{(Object.keys(games) as GameType[]).map(k=>{const r=defaults();r.games=[template(k)];return <article className="card" key={k}><Btn onClick={()=>start(r)}>{games[k]}</Btn><p>{explanations[k][0]}</p><RuleGuide rules={r}/></article>})}<input hidden ref={input} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])importPreset(e.target.files[0]);e.target.value=''}}/><Btn onClick={()=>input.current?.click()}>프리셋 가져오기</Btn></section></div>
+  </section><section className="preset-list"><h2>기본 게임으로 시작</h2>{(Object.keys(games) as GameType[]).map(k=>{const r=defaults();r.games=[template(k)];return <article className="card" key={k}><Btn onClick={()=>start(r)}>{games[k]}</Btn><p>{explanations[k][0]}</p><RuleGuide rules={r}/></article>})}<input hidden ref={input} type="file" accept=".json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)importPreset(file);else cancelImport()}}/><Btn onClick={()=>{cancelImport();input.current?.click()}}>프리셋 가져오기</Btn></section></div>
 }
 
 export function Stats({rounds,openRound}:{rounds:Saved[],openRound:(r:Saved)=>void}){

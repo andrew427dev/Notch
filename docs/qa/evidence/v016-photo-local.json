@@ -1,0 +1,42 @@
+{
+  "testedSource": "658b8d6725bfe59e8b278df4bb878f80c880870c",
+  "realCardMacChrome": {
+    "passed": true,
+    "stage": "storage-and-reopen",
+    "independentFileCount": 1,
+    "holes": 18,
+    "par": 18,
+    "relative": 18,
+    "gross": 18,
+    "front": 43,
+    "back": 37,
+    "total": 80,
+    "noWritesBeforeApply": true,
+    "otherPlayersUntouched": true,
+    "roundReopened": true,
+    "invalidFileRejectedBeforePreview": true
+  },
+  "syntheticDesktopHarness": {
+    "startedAt": "2026-12-01T10:40:08.896Z",
+    "finishedAt": "2026-12-01T10:40:18.441Z",
+    "sizeBoundary": {
+      "acceptedBytes": 16777216,
+      "rejectedBytes": 16777217,
+      "rejectedReads": 0,
+      "rejectedDecodes": 0
+    },
+    "photos": 12,
+    "photosBytes": 422670,
+    "cellsChecked": 216,
+    "grossMatched": 216,
+    "applyCallbacksAfterCancel": 0,
+    "applyCallbacksAfterScan": 0,
+    "applyCallbacksAfterOneApproval": 1,
+    "peakConcurrentWorkers": 1,
+    "workersExited": 14,
+    "createdObjectUrls": 40,
+    "revokedObjectUrls": 40,
+    "activeObjectUrlsAtExit": 0,
+    "peakHarnessRssBytes": 1303838720
+  }
+}

@@ -2,7 +2,7 @@
 
 ## 현재 운영과 비용
 
-Cloudflare Pages 프로젝트 `notch`에 정적 ZIP을 직접 업로드한다. 앱 0.2.5와 엔진 2.1.1이 이번 검증 대상이다. 이 작업에 착수할 당시 운영 v015는 앱 0.2.0과 엔진 2.1.0이었다. 운영 여부와 실제 배포 소스는 릴리스 명세와 공개 자산으로 확인한다. `notch-legacy`는 구주소의 기록을 내보낼 때 사용한다. [운영 앱](https://notch-ave.pages.dev/) · [릴리스 명세](releases/)
+Cloudflare Pages 프로젝트 notch에서 v016, 앱 0.2.5 / 엔진 2.1.1을 제공한다. 업로드 ZIP·배포 소스·배포 ID는 [v016 릴리스](releases/v016-notch-025.json)에, 실행 결과는 [운영 QA 기록](qa/release-0.2.5.md)에 기록한다. 구주소의 기록은 notch-legacy에 보존한다. [운영 앱](https://notch-ave.pages.dev/)
 
 새 유료 API, 결제 연결·한도 상향·저장소 공개 전환·한도 우회용 자체 러너는 추가하지 않는다. Actions 제한 중에도 로컬 시험/문서/검토를 수행하되 실행하지 않은 검증은 보류한다. 무료 할당량은 실제 계정과 공식 정책을 배포 직전에 확인한다. 이 문서는 계정의 남은 무료량을 보증하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/) · [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 

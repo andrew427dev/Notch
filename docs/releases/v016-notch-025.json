@@ -1,0 +1,36 @@
+{
+  "release": "v016-notch-025",
+  "date": "2026-12-01",
+  "project": "notch",
+  "version": "0.2.5",
+  "engine": "2.1.1",
+  "source": "658b8d6725bfe59e8b278df4bb878f80c880870c",
+  "testedSourceTree": "8c4042548f135e4a710c77972b6b8f06355554e3",
+  "appUrl": "https://notch-ave.pages.dev/",
+  "deployment": "https://notch-ave.pages.dev/",
+  "fixedDeploymentUrl": "https://1cff4d57.notch-ave.pages.dev/",
+  "productionDeploymentId": "1cff4d57-e25e-4459-a11b-6edd293cfaaf",
+  "buildWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/46628252124/attempts/1",
+  "artifactId": 15479381764,
+  "artifactSha256": "4320083a2ae928e5eae4bdb9b93c3be3b7e43b7420a83dc5ceef0a782b3c1d3e",
+  "uploadZipSha256": "0108aef3c4d70ce482a636fc7f3ef40ee791faded3c052fb79db2cd1bbc43baf",
+  "cacheVersion": "golf-ledger-624f181fa758b2e3",
+  "securityHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY"
+  },
+  "assets": {
+    "assets/index-DsSBaLUP.js": "ca790e7c69d59d8d485c62d0f6a3a16ed03c0c4249031af1317dff5e1efea1db",
+    "assets/index-XqA4KZ-x.css": "3ac05a34a263d7d84e510b08f5f53e57bec31ffea2cb9c3c869485483ddf9aab",
+    "assets/ocr.worker-DpdkrYOm.js": "682d79dfc77bd63f89e84ae2f4ec1e8b0fa830a76744fdc136660beb44562d48",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+    "index.html": "9e35650cde1270ad9c03ded0338aef83836f366ded208359c5dde8a1789c5d90",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "sw.js": "4ea04454c476ce3336a3b78c9308bdd224cad2397bd30ef421f50a2c40d79592"
+  }
+}

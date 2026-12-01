@@ -23,3 +23,5 @@ Xcode와 SDK 26.2에서 iPhone 17 Pro(iOS 26.2)의 공유 메뉴를 열고 설�
 이후 v015 재검사의 XCTest 녹화에는 ‘View Bookmarks, Share Menu, and Open Tabs’라는 Safari 초기 안내가 보인다. 첫 ‘More’ 탭은 안내만 닫았고, 검사가 이어서 연 ‘Page Menu’에는 ‘Share’ 대신 ‘MoreMenuItem’이 보였다. 공유 시트와 설치 단계에는 도달하지 못했다. [실패 실행 46630505833](https://github.com/andrew427dev/Notch/actions/runs/46630505833)
 
 검사는 누를 수 있는 공유 항목이 보일 때까지 메뉴 전환을 기다린다. 첫 탭 뒤 도구 막대가 그대로면 ‘More’를 한 번 더 누른다. 페이지 메뉴 경로에서는 해당 메뉴 안의 ‘MoreMenuItem’을 열고 실제 공유 항목을 확인한다. 홈 화면 추가, 아이콘 실행, 독립 앱의 라운드 화면과 전체 화면 WebClip은 각각 기존 단언으로 확인한다. 워크플로는 운영 서비스 워커의 SHA-256을 UI 검사 전후에 기록한다. 이 값을 배포 명세의 `assets["sw.js"]`와 대조하면 검사 당시 운영 버전을 식별할 수 있다.
+
+[후속 실행 46633770815](https://github.com/andrew427dev/Notch/actions/runs/46633770815)에서 초기 안내가 뜬 상태의 도구 막대는 누를 수 없었다. XCTest 첨부에는 Safari 안내의 식별자 `TipView`, 안내 제목, 내부 ‘Close’ 버튼이 모두 보였다. 검사는 이 제목의 안내를 찾아 ‘Close’를 누르고 실제로 닫힌 뒤에 공유 메뉴를 연다. 이 실행 중 서비스 워커가 v015에서 v016으로 바뀌었고 설치는 실패했다. 두 버전 모두 이 실행을 설치 완료 근거로 사용하지 않는다.

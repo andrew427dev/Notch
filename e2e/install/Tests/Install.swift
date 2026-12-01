@@ -30,6 +30,16 @@ final class GolfInstall: XCTestCase {
             } while Date() < deadline
             return nil
         }
+        // This onboarding popover intercepts taps on the toolbar until its own Close is tapped.
+        let tip = safari.otherElements["TipView"].firstMatch
+        if tip.waitForExistence(timeout: 3),
+           tip.staticTexts["View Bookmarks, Share Menu, and Open Tabs"].exists {
+            let close = tip.buttons["Close"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 4), tip.debugDescription)
+            close.tap()
+            let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: tip)
+            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed, safari.debugDescription)
+        }
         let pageMenu = safari.otherElements["PageFormatMenu"].firstMatch
         let toolbarMore = safari.buttons.matching(NSPredicate(
             format: "label == 'More' AND identifier != 'MoreMenuItem'"

@@ -1,4 +1,4 @@
-import {useRef,useState,useId,useEffect} from 'react'
+import {useRef,useState,useId,useEffect,useLayoutEffect} from 'react'
 import {allowance,calculate,type Rules} from './engine'
 import {displayScore,grossFromText,type Notation} from './score'
 import type {Saved} from './records'
@@ -39,11 +39,12 @@ type ScoreRowProps = {
   appliedUndo?: Saved['events'][number]
   save: (value: number | null, onFailure: ScoreFailure) => Promise<boolean>
   change: (value: ScoreChange, prerequisite: Promise<boolean> | undefined, onFailure: ScoreFailure) => Promise<boolean>
+  focusError: (input: HTMLInputElement) => void
   discardFailure: () => void
   error: (message: string) => void
 }
 
-export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change, discardFailure, error}: ScoreRowProps) {
+export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change, discardFailure, focusError, error}: ScoreRowProps) {
   const player = round.players[seat], courseHole = round.holes[hole], stored = round.scores[hole][seat]
   const handicap = allowance(player.handicap, courseHole.si, round.holes.length)
   const display = (gross: number | null) => displayScore(gross ?? courseHole.par, notation, courseHole.par, handicap)
@@ -55,6 +56,11 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
   const pendingText = useRef<Promise<boolean> | undefined>(undefined)
   const pendingStep = useRef<{write:Promise<boolean>, target:number|null} | undefined>(undefined)
   const failedWrite = useRef(false)
+
+  // The transaction resolves before React necessarily commits the row error.
+  useLayoutEffect(() => {
+    if (validation && !saving && !pendingSteps && inputRef.current) focusError(inputRef.current)
+  }, [validation, saving, pendingSteps, focusError])
 
   useEffect(() => {
     // A conflict reloads the current library before the failed save resolves.

@@ -26,6 +26,125 @@ async function storedRounds(page: Page) {
   })
 }
 
+// Queue reads on another connection so the app's write waits in IndexedDB's
+// real transaction queue. Releasing the handle allows the transaction to finish.
+async function holdScoreWrites(page: Page) {
+  return page.evaluateHandle(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('golf-ledger', 1)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const tx = db.transaction('library', 'readwrite')
+    const store = tx.objectStore('library')
+    let hold = true
+    const finished = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => { db.close(); resolve() }
+      tx.onabort = () => { db.close(); reject(tx.error) }
+    })
+    await new Promise<void>((resolve, reject) => {
+      function keepOpen() {
+        const read = store.get('current')
+        read.onsuccess = () => {
+          resolve()
+          if (hold) keepOpen()
+        }
+        read.onerror = () => reject(read.error)
+      }
+      keepOpen()
+    })
+    return async () => { hold = false; await finished }
+  })
+}
+
+test.describe('score transition guard', () => {
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.metadata.hasScoreTransitionGuard === false, 'The published release predates the transition guard')
+  })
+
+  for (const move of ['hole', 'notation', 'results'] as const) {
+    test(`${move} waits for an edited score and locks the other player until the transition finishes`, async ({page}) => {
+      await startRound(page)
+      if (move === 'results') {
+        await page.getByRole('button', {name:'9번 홀', exact:true}).click()
+        await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+      }
+      const hole = move === 'results' ? 8 : 0
+      const first = page.getByLabel('선수 1 타수', {exact:true})
+      const second = page.getByLabel('선수 2 타수', {exact:true})
+      const notation = page.getByLabel('점수 표기', {exact:true})
+      await first.fill('+1')
+      const release = await holdScoreWrites(page)
+      try {
+        if (move === 'hole') await page.getByRole('button', {name:'2번 홀', exact:true}).click()
+        if (move === 'notation') await notation.selectOption('gross')
+        if (move === 'results') await page.getByRole('button', {name:'저장 전 E 건너뛰기', exact:true}).click()
+        await expect(second).toBeDisabled({timeout:2500})
+        await expect(second).toHaveValue('E')
+        await expect(page.getByRole('heading', {name:move === 'results' ? '09번 홀' : '01번 홀', exact:true})).toBeVisible()
+      } finally {
+        await release.evaluate(unblock => unblock())
+        await release.dispose()
+      }
+
+      if (move === 'hole') await expect(page.getByRole('heading', {name:'02번 홀', exact:true})).toBeVisible()
+      if (move === 'notation') await expect(notation).toHaveValue('gross')
+      if (move === 'results') {
+        await expect(page).toHaveURL(/#\/result\//)
+        await page.getByRole('button', {name:'스코어카드 계속', exact:true}).click()
+        await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
+      }
+      const scores = (await storedRounds(page))[0].scores
+      expect(scores[hole]).toEqual([5, null])
+      expect(scores.filter((_, i) => i !== hole).every(row => row.every(value => value === null))).toBe(true)
+      await expect(second).toBeEnabled()
+      await second.fill(move === 'notation' ? '3' : '-1')
+      await second.press('Enter')
+      const target = move === 'hole' ? 1 : hole
+      const expected = scores.map(row => [...row])
+      expected[target][1] = 3
+      await expect.poll(async () => (await storedRounds(page))[0].scores).toEqual(expected)
+    })
+  }
+
+  test('failed transition keeps the score draft focused and allows an explicit retry', async ({page}) => {
+    await startRound(page)
+    const first = page.getByLabel('선수 1 타수', {exact:true})
+    const second = page.getByLabel('선수 2 타수', {exact:true})
+    await first.fill('+1')
+    const release = await holdScoreWrites(page)
+    try {
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put
+        IDBObjectStore.prototype.put = function(...args: Parameters<typeof put>) {
+          const request = put.apply(this, args)
+          if (this.name === 'library' && args[1] === 'current') {
+            IDBObjectStore.prototype.put = put
+            this.transaction.abort()
+          }
+          return request
+        }
+      })
+      await page.getByRole('button', {name:'2번 홀', exact:true}).click()
+      await expect(second).toBeDisabled({timeout:2500})
+    } finally {
+      await release.evaluate(unblock => unblock())
+      await release.dispose()
+    }
+    await expect(page.locator('.score-row').first()).toContainText('타수 저장에 실패')
+    await expect(page.getByRole('heading', {name:'01번 홀', exact:true})).toBeVisible()
+    await expect(first).toHaveValue('+1')
+    await expect(first).toBeFocused()
+    await expect(second).toBeEnabled()
+    expect((await storedRounds(page))[0].scores[0]).toEqual([null, null])
+    await page.getByRole('button', {name:'내 입력 다시 저장', exact:true}).click()
+    await expect.poll(async () => (await storedRounds(page))[0].scores[0]).toEqual([5, null])
+    await page.getByRole('button', {name:'2번 홀', exact:true}).click()
+    await expect(page.getByRole('heading', {name:'02번 홀', exact:true})).toBeVisible()
+    expect((await storedRounds(page))[0].scores.slice(0, 2)).toEqual([[5, null], [null, null]])
+  })
+})
+
 test('reopening a consumed setup preserves one round and its saved score', async ({page}) => {
   await startRound(page)
   const url = page.url()

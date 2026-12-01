@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
+import {flushSync} from 'react-dom'
 import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from './engine'
 import {empty,finalize,correction,savePreset,setScore,setConcession,type Library,type Saved,type Preset} from './records'
 import {read,write,download} from './storage'
@@ -56,7 +57,8 @@ function App(){
   const [appliedUndo,setAppliedUndo]=useState<typeof undo>()
   const [parUndo,setParUndo]=useState<{roundId:string,hole:number,seats:number[],revision:number}>()
   const createLock=useRef(false),[creating,setCreating]=useState(false)
-  const scoreInputs=useRef<HTMLDivElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
+  const scoreInputs=useRef<HTMLFieldSetElement>(null),advanceLock=useRef(false),[advancing,setAdvancing]=useState(false),navigationBusy=useRef(false)
+  const focusFailedScore=useRef(false),scoreTransitionLock=useRef(false),[scoreTransitioning,setScoreTransitioning]=useState(false)
   const rejectedScoreWrite=useRef<Promise<unknown> | undefined>(undefined)
   const errorBox=useRef<HTMLParagraphElement>(null),introStarted=useRef(performance.now()),photoDirty=useRef(false),courseDirty=useRef(false),draftStorageFailed=useRef({setup:false,rule:false})
   const routeRef=useRef(route),approvedHash=useRef<string|undefined>(undefined),trail=useRef<{route:string,y:number,focus?:string}[]>([]),returnPosition=useRef<{y:number,focus?:string}|undefined>(undefined)
@@ -172,13 +174,51 @@ function App(){
     } while (pending !== queue.current)
     return scoresValid()
   }
+  function releaseScoreTransition() {
+    scoreTransitionLock.current=false
+    setScoreTransitioning(false)
+  }
+  // A hash change commits on a later browser event. Keep the outgoing score
+  // fields locked until the destination has actually replaced them.
+  useLayoutEffect(()=>{
+    if(scoreTransitionLock.current)releaseScoreTransition()
+  },[route])
+  function claimScoreErrorFocus(input:HTMLInputElement) {
+    if(!focusFailedScore.current||input.matches(':disabled'))return
+    focusFailedScore.current=false
+    input.focus()
+  }
+  async function holdScoreInputs() {
+    if(!scoreInputs.current)return true
+    if(advanceLock.current||scoreTransitionLock.current)return false
+    scoreTransitionLock.current=true
+    focusFailedScore.current=false
+    // Blur enqueues the active edit before disabling its field.
+    const pending=finishScores()
+    flushSync(()=>setScoreTransitioning(true))
+    try { if(await pending)return true }
+    catch(e){error(friendlyError(e))}
+    focusFailedScore.current=true
+    flushSync(releaseScoreTransition)
+    const invalid=scoreInputs.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"],input:invalid')
+    if(invalid)claimScoreErrorFocus(invalid)
+    return false
+  }
+  async function changeScoreView(change:()=>void) {
+    if(!await holdScoreInputs())return
+    // Enable the fields in the same render that replaces their hole/notation.
+    flushSync(()=>{change();releaseScoreTransition()})
+  }
   async function canLeave(){
     const active=document.activeElement;if(active instanceof HTMLInputElement&&active.matches('[data-rule-draft]'))active.blur()
     if(ruleSaveLock.current){notice('룰을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
     if(advanceLock.current){notice('현재 홀을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
-    if(!await finishScores())return false
-    if(courseDirty.current&&!window.confirm('저장하지 않은 코스 변경이 사라집니다. 이 화면을 나갈까요?'))return false
-    if(photoDirty.current&&!window.confirm('선택한 사진과 아직 적용하지 않은 교정 내용이 사라집니다. 사진 교정을 나갈까요?'))return false
+    if(!await holdScoreInputs())return false
+    if((courseDirty.current&&!window.confirm('저장하지 않은 코스 변경이 사라집니다. 이 화면을 나갈까요?'))||
+       (photoDirty.current&&!window.confirm('선택한 사진과 아직 적용하지 않은 교정 내용이 사라집니다. 사진 교정을 나갈까요?'))){
+      releaseScoreTransition()
+      return false
+    }
     return true
   }
   guardRef.current=canLeave
@@ -200,7 +240,9 @@ function App(){
     else void go(['backup','stats'].includes(screen)?'history':'home','',true)
   }
   function moveHole(value:number){if(round)setPositions(old=>({...old,[round.id]:value}))}
-  async function selectHole(value:number){if(advanceLock.current||!await finishScores())return;moveHole(value);notice(`${value+1}번 홀로 이동했습니다. 저장 전 E는 해당 홀에서 확인하세요.`)}
+  function selectHole(value:number){
+    void changeScoreView(()=>{moveHole(value);notice(`${value+1}번 홀로 이동했습니다. 저장 전 E는 해당 홀에서 확인하세요.`)})
+  }
   function updateDraft(f:(d:Saved)=>void){setSetupActive(true);setDraft(prev=>{const copy=structuredClone(prev);f(copy);return copy})}
   function freshStart(rule=defaults(),p?:Preset,next='live'){
     const d=draft(rule);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version}
@@ -245,7 +287,7 @@ function App(){
   }
   function openRound(r:Saved,editScores=false){setUndo(undefined);void go(r.final||(!editScores&&storedRoundReport(r)?.complete)?'result':'live',r.id)}
   async function advanceHole(showResult=false){
-    if(!round||advanceLock.current)return
+    if(!round||advanceLock.current||scoreTransitionLock.current)return
     if(courseDirty.current){
       const panel=document.querySelector<HTMLDetailsElement>('details.course-editor')
       if(panel)panel.open=true
@@ -327,11 +369,11 @@ function App(){
         finally{createLock.current=false;setCreating(false)}
       }}>환산율 0으로 복구 사본 만들기</Btn></section>
   }
-  if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing}><h3>선수별 타수</h3><NotationSelect value={notation} set={async value=>{if(await finishScores())setNotation(value)}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
+  if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing||scoreTransitioning}><h3>선수별 타수</h3><NotationSelect value={notation} set={value=>{if(value!==notation)void changeScoreView(()=>setNotation(value))}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
     <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
-    <div ref={scoreInputs} className="score-rows">{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} discardFailure={discardScoreFailure}
+    <fieldset ref={scoreInputs} className="score-rows" aria-label="선수별 타수" disabled={scoreTransitioning}>{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} focusError={claimScoreErrorFocus} discardFailure={discardScoreFailure}
       appliedUndo={appliedUndo?.roundId===round.id&&appliedUndo.hole===h&&appliedUndo.seat===i?appliedUndo:undefined}
-      save={(n,onFailure)=>changeScore(i,n,undefined,round.scores[h][i],onFailure)} change={(n,prerequisite,onFailure)=>changeScore(i,n,prerequisite,undefined,onFailure)}/>)}</div>
+      save={(n,onFailure)=>changeScore(i,n,undefined,round.scores[h][i],onFailure)} change={(n,prerequisite,onFailure)=>changeScore(i,n,prerequisite,undefined,onFailure)}/>)}</fieldset>
     <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setAppliedUndo(undo);setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}
     <div className="mobile-score-table"><ScoreTable round={round}/></div>
     {round.environment==='screen'&&<AssistPanel round={round} hole={h} update={(key,data)=>commit(d=>{const r=d.rounds.find(v=>v.id===round.id)!;if(r.final)throw Error('확정된 라운드입니다.');const record=r.assists??={};record[key]={...(record[key]??{mulligans:0,gimme:false,autoHoleOut:false}),...data};r.revision++},'스크린 보조 기록을 저장했습니다.')}/>}

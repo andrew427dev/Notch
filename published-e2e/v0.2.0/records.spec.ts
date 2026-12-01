@@ -1,5 +1,6 @@
 // Published app c001274 (0.2.0); v015 regression expectations from main c9f417a.
 import {test,expect,type Page} from '@playwright/test'
+import {fillOnEntry} from './first-input'
 
 async function navigate(page:Page,name:string){
   const direct=page.getByRole('button',{name,exact:true})
@@ -10,7 +11,7 @@ async function navigate(page:Page,name:string){
 }
 async function create(page:Page){
   await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
-  await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await fillOnEntry(page,'새 라운드','코스 이름','검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
 }
@@ -30,7 +31,7 @@ test('published preset, frozen result, correction and backup restore',async({pag
   await saved.getByText('룰 설명과 계산 예시',{exact:true}).click()
   await expect(saved.locator('details[open]').getByText('스트로크 10 P',{exact:true})).toBeVisible()
   await saved.getByRole('button',{name:'이 룰로 시작'}).click()
-  await page.getByLabel('코스 이름').fill('한빛');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await fillOnEntry(page,'새 라운드','코스 이름','한빛');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible();await expect(page).toHaveURL(/#\/live\//)
   await page.evaluate(()=>navigator.serviceWorker.controller?Promise.resolve():new Promise<void>(ok=>navigator.serviceWorker.addEventListener('controllerchange',()=>ok(),{once:true})))
   await page.reload();await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()

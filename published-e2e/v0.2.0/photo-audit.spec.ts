@@ -1,9 +1,10 @@
 // Published 0.2.0 UI contract (c001274); candidate UI tests live in e2e/.
 import {test,expect,type Page} from '@playwright/test'
+import {fillOnEntry} from './first-input'
 
 async function photoRound(page:Page){
   await page.goto('/#/setup')
-  await page.getByLabel('코스 이름').fill('사진 수정 검수')
+  await fillOnEntry(page,'새 라운드','코스 이름','사진 수정 검수')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
 }

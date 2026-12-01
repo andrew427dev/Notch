@@ -1,5 +1,6 @@
 // Published 0.2.0 UI contract (c001274); candidate UI tests live in e2e/.
 import {test,expect,type Page} from '@playwright/test'
+import {fillOnEntry} from './first-input'
 
 async function saved(page:Page){
   return page.evaluate(async()=>{
@@ -8,7 +9,7 @@ async function saved(page:Page){
   })
 }
 async function create(page:Page){
-  await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('기본 파 검증')
+  await page.goto('/#/setup');await fillOnEntry(page,'새 라운드','코스 이름','기본 파 검증')
   await page.getByText('홀별 파와 난도',{exact:true}).click()
   await page.getByLabel('1번 파',{exact:true}).fill('3')
   await page.getByLabel('2번 파',{exact:true}).fill('5')
@@ -54,7 +55,7 @@ test('invalid input blocks confirmation and cannot silently become default par',
   expect((await saved(page)).scores[0]).toEqual([4,3])
 })
 test('Net default represents gross par even with a handicap and last-hole confirmation saves before results',async({page})=>{
-  await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('Net 기본 파')
+  await page.goto('/#/setup');await fillOnEntry(page,'새 라운드','코스 이름','Net 기본 파')
   await page.getByLabel('1번 선수 플레이 핸디',{exact:true}).fill('9')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('net')

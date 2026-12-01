@@ -1,10 +1,11 @@
 // Published 0.2.0 UI contract (c001274); candidate UI tests live in e2e/.
 import {test,expect} from '@playwright/test'
+import {fillOnEntry} from './first-input'
 
 test('Stableford shows named game scores separately from settlement points',async({page})=>{
   await page.goto('/#/presets')
   await page.getByRole('button',{name:'스테이블포드',exact:true}).click()
-  await page.getByLabel('코스 이름').fill('스테이블포드 검수')
+  await fillOnEntry(page,'새 라운드','코스 이름','스테이블포드 검수')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   const first=page.getByLabel('선수 1 타수',{exact:true})

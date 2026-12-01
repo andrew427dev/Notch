@@ -1,5 +1,6 @@
 // Published 0.2.0 UI contract (c001274); candidate UI tests live in e2e/.
 import {test,expect,type Page} from '@playwright/test'
+import {fillOnEntry} from './first-input'
 
 async function library(page:Page,key='current'){
   return page.evaluate(async key=>{
@@ -8,14 +9,14 @@ async function library(page:Page,key='current'){
   },key)
 }
 async function create(page:Page,title='UX 회귀'){
-  await page.goto('/#/setup');await page.getByLabel('코스 이름',{exact:true}).fill(title)
+  await page.goto('/#/setup');await fillOnEntry(page,'새 라운드','코스 이름',title)
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page).toHaveURL(/#\/live\//)
 }
 async function home(page:Page){await page.getByRole('link',{name:'Notch 홈',exact:true}).click();await expect(page).toHaveURL(/#\/home$/)}
 
 test('setup and rule drafts survive home and reload, preserving both halves and field errors',async({page})=>{
-  await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('보존할 코스')
+  await page.goto('/#/setup');await fillOnEntry(page,'새 라운드','코스 이름','보존할 코스')
   await expect(page.getByText('현재 전 홀 PAR 4 · 기본 코스',{exact:true})).toBeVisible()
   await page.getByLabel('홀 수',{exact:true}).selectOption('18');await page.getByText('홀별 파와 난도',{exact:true}).click()
   await page.getByLabel('1번 파',{exact:true}).fill('3');await page.getByLabel('10번 파',{exact:true}).fill('5')
@@ -30,7 +31,7 @@ test('setup and rule drafts survive home and reload, preserving both halves and 
   await expect(page.getByLabel('1번 난도',{exact:true})).toHaveAttribute('aria-invalid','true');await expect(page).toHaveURL(/#\/setup/)
   await page.getByLabel('2번 난도',{exact:true}).fill('2');await expect(page.getByLabel('1번 난도',{exact:true})).toHaveValue('1');await expect(page.getByLabel('2번 난도',{exact:true})).toHaveValue('2');await expect(page.getByLabel('1번 난도',{exact:true})).not.toHaveAttribute('aria-invalid','true');await page.getByRole('button',{name:'룰 편집',exact:true}).click()
   await expect(page.locator('.rule-preview')).toContainText('이번 라운드의 코스·선수 기준 · 2인 18홀')
-  await page.getByLabel('타당 기준 P').fill('7');await home(page);await page.reload()
+  await fillOnEntry(page,'모임 룰 편집','타당 기준 P','7');await home(page);await page.reload()
   await page.getByRole('button',{name:'라운드 설정 이어서 작성',exact:true}).click();await page.getByRole('button',{name:'룰 편집',exact:true}).click()
   await page.getByRole('button',{name:'이어서 작성',exact:true}).click();await expect(page.getByLabel('타당 기준 P')).toHaveValue('7')
   await page.getByRole('button',{name:'이번 라운드에만 적용',exact:true}).click();await expect(page.getByRole('heading',{name:'새 라운드',exact:true})).toBeFocused();await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
@@ -101,7 +102,7 @@ test('initial storage refusal offers a safe retry without clearing existing data
 test('history keeps search, return focus and correction families, and all-participant statistics explain scope',async({page})=>{
   await create(page,'찾을 라운드');for(let i=0;i<9;i++){await page.getByRole('button',{name:i<8?'저장하고 다음 홀':'현재 홀 저장·결과 보기',exact:true}).click();if(i<8)await expect(page.getByRole('heading',{name:String(i+2).padStart(2,'0')+'번 홀',exact:true})).toBeVisible()}
   await page.getByRole('button',{name:'결과 확정',exact:true}).click();await page.getByRole('button',{name:'정정 사본 만들기',exact:true}).click();await expect(page).toHaveURL(/#\/live\//)
-  await page.goto('/#/history');await page.getByLabel('라운드 검색').fill('찾을');await expect(page.getByText('1개 라운드 묶음',{exact:true})).toBeVisible()
+  await page.goto('/#/history');await fillOnEntry(page,'라운드 기록','라운드 검색','찾을');await expect(page.getByText('1개 라운드 묶음',{exact:true})).toBeVisible()
   const button=page.locator('.record-family>.record-button');await expect(button).toContainText('정정 완료 · 확정 전');await button.click()
   await page.getByRole('button',{name:'이전 화면',exact:true}).click();await expect(page.getByLabel('라운드 검색')).toHaveValue('찾을');await expect(button).toBeFocused()
   await page.getByRole('button',{name:'통계 보기',exact:true}).click();await expect(page.getByText(/전체 참가자 합산 통계/)).toBeVisible();await expect(page.getByText('집계한 라운드 1개',{exact:true})).toBeVisible()
@@ -109,7 +110,7 @@ test('history keeps search, return focus and correction families, and all-partic
 
 test('144 OCR cells use bounded hole groups, retain selections and return from original before guarded exit',async({page})=>{
   test.setTimeout(90000)
-  await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('144셀 검토');await page.getByLabel('홀 수',{exact:true}).selectOption('18')
+  await page.goto('/#/setup');await fillOnEntry(page,'새 라운드','코스 이름','144셀 검토');await page.getByLabel('홀 수',{exact:true}).selectOption('18')
   for(let i=2;i<8;i++)await page.getByRole('button',{name:'선수 추가',exact:true}).click()
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click();await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
   const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1801;c.height=641;const x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='40px Arial';for(let j=0;j<=18;j++)x.fillRect(j*100,0,1,641);for(let i=0;i<=8;i++)x.fillRect(0,i*80,1801,1);for(let i=0;i<8;i++)for(let j=0;j<18;j++)x.fillText('4',j*100+37,i*80+55);return c.toDataURL().split(',')[1]})
@@ -128,7 +129,7 @@ test('144 OCR cells use bounded hole groups, retain selections and return from o
 })
 
 test('home offers result review for a conceded match without filling unplayed scores',async({page})=>{
-  await page.goto('/#/presets');await page.getByRole('button',{name:'매치플레이',exact:true}).click();await page.getByLabel('코스 이름').fill('조기 종료 매치');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await page.goto('/#/presets');await page.getByRole('button',{name:'매치플레이',exact:true}).click();await fillOnEntry(page,'새 라운드','코스 이름','조기 종료 매치');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   for(let h=1;h<=5;h++){await page.getByLabel('매치플레이 홀 컨시드',{exact:true}).selectOption('0');await expect.poll(async()=>Object.values((await library(page)).rounds[0].concessions)[0]).toHaveProperty(String(h),0);if(h<5)await page.getByRole('button',{name:(h+1)+'번 홀',exact:true}).click()}
   await home(page);await page.getByRole('button',{name:'결과 검토·확정',exact:true}).click();await expect(page).toHaveURL(/#\/result\//);await expect(page.getByRole('button',{name:'결과 확정',exact:true})).toBeEnabled();expect((await library(page)).rounds[0].scores.flat().every((v:any)=>v===null)).toBe(true)
 })

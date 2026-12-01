@@ -6,7 +6,8 @@ sdk="$ANDROID_HOME"
 export PATH="$sdk/cmdline-tools/latest/bin:$sdk/emulator:$sdk/platform-tools:$PATH"
 for dir in "$sdk/emulator" "$sdk/platform-tools"; do echo "$dir" >> "$GITHUB_PATH"; done
 test -c /dev/kvm || { echo "Android hardware acceleration unavailable"; exit 1; }
-sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+sudo chgrp "$(id -gn)" /dev/kvm
+sudo chmod g+rw /dev/kvm
 emulator -accel-check
 image='system-images;android-35;google_apis_playstore;x86_64'
 timeout 6m sdkmanager "$image"

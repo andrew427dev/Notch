@@ -18,7 +18,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 |[ROADMAP](docs/ROADMAP.md)|단계별 작업과 통과 조건|
 |[DEPLOY](docs/DEPLOY.md)|무료 배포 및 복구 절차|
 
-운영 v015는 앱 0.2.0 / 엔진 2.1.0입니다. PR #3의 앱 0.2.5 / 엔진 2.1.1은 백업 전체 교체 후 라운드 초안을 재개하는 경우와 동시 편집을 보완합니다. [수정 전 재현과 버전별 검증](https://github.com/andrew427dev/Notch/blob/88b41e4b017ae90603456dbdef8277d1656b3d71/docs/qa/development-readiness-20261201.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
+운영 v016은 앱 0.2.5 / 엔진 2.1.1입니다. 백업 교체 후 초안 재개, 동시 편집, 사진의 파 충돌과 설치 안내를 개선했습니다. [릴리스 명세](docs/releases/v016-notch-025.json) · [검증 결과](docs/qa/release-0.2.5.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
 ## 1차 확정 디자인
 

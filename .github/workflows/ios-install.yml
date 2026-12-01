@@ -133,6 +133,8 @@ jobs:
       ANDROID_SERIAL: emulator-5554
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check Android install evidence matching
+        run: python3 -m unittest discover -s e2e/install/android
       - name: Fingerprint published app before opening Chrome
         # A transient HTTP problem must not discard independent Android UI evidence.
         continue-on-error: true

@@ -30,6 +30,16 @@ final class GolfInstall: XCTestCase {
             } while Date() < deadline
             return nil
         }
+        // This onboarding popover intercepts taps on the toolbar until its own Close is tapped.
+        let tip = safari.otherElements["TipView"].firstMatch
+        if tip.waitForExistence(timeout: 3),
+           tip.staticTexts["View Bookmarks, Share Menu, and Open Tabs"].exists {
+            let close = tip.buttons["Close"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 4), tip.debugDescription)
+            close.tap()
+            let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: tip)
+            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed, safari.debugDescription)
+        }
         let pageMenu = safari.otherElements["PageFormatMenu"].firstMatch
         let toolbarMore = safari.buttons.matching(NSPredicate(
             format: "label == 'More' AND identifier != 'MoreMenuItem'"
@@ -128,18 +138,22 @@ final class GolfInstall: XCTestCase {
             attachment.lifetime = .keepAlways
             self.add(attachment)
         }
-        let confirm = safari.buttons["Add"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 8), safari.debugDescription)
-        capture("Safari installation form")
-        let address = safari.descendants(matching: .any).matching(NSPredicate(
-            format: "label MATCHES[c] %@ OR value MATCHES[c] %@", #"(https://)?notch-ave\.pages\.dev/?(#.*)?"#, #"(https://)?notch-ave\.pages\.dev/?(#.*)?"#
-        )).firstMatch
-        print("Installation form exposes the production address: \(address.exists)")
-        let openAsApp = safari.switches["Open as Web App"].firstMatch
+        // Safari creates a disabled Add before it loads the web-app name, URL and icon.
+        let navigation = safari.navigationBars["Add to Home Screen"].firstMatch
+        let confirm = navigation.buttons["Add"].firstMatch
+        let form = safari.tables.containing(.staticText, identifier: "https://notch-ave.pages.dev/").firstMatch
+        let name = form.textFields.matching(NSPredicate(format: "value IN[c] %@", ["Notch", "노치"])).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 25), safari.debugDescription)
+        let openAsApp = form.switches["Open as Web App"].firstMatch
         if openAsApp.exists {
             if openAsApp.value as? String == "0" { openAsApp.tap() }
             XCTAssertEqual(openAsApp.value as? String, "1", safari.debugDescription)
         }
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND enabled == true AND hittable == true"), object: confirm
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 12), .completed, safari.debugDescription)
+        capture("Ready Safari installation form")
         confirm.tap()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirm)
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 8), .completed, safari.debugDescription)

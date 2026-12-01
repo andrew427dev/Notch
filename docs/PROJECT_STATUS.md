@@ -1,18 +1,18 @@
 # Notch 개발 현황 · 2026-12-01
 
-## 운영본과 수정 후보
+## 현재 운영본
 
 | 대상 | 상태와 근거 |
 |---|---|
 | 운영 URL | https://notch-ave.pages.dev/ · Cloudflare notch |
-| 운영 앱 / 엔진 | 0.2.0 / 2.1.0 |
-| 운영 앱 소스 | c0012746e6f48d5091a0684c133cee064181b913 |
-| 현재 배포 ID | 8a510a76-8f82-4085-a489-6706f0686855 |
-| 마지막 대조 main | c9f417a2ddb99314734726da42c5c4d51bbcc4de · 앱 배포 이후 문서/주소/검증 변경 포함 |
-| 이번 수정 후보 | 앱 0.2.5 / 엔진 2.1.1, PR #3. [출발점과 재현 조건](https://github.com/andrew427dev/Notch/blob/88b41e4b017ae90603456dbdef8277d1656b3d71/docs/qa/development-readiness-20261201.md) |
-| 병합/배포 | PR #1·#2 완료. 이번 후보는 검토 브랜치이며 미병합·미배포 |
+| 운영 앱 / 엔진 | 0.2.5 / 2.1.1 |
+| 운영 앱 소스 | 658b8d6725bfe59e8b278df4bb878f80c880870c |
+| 현재 배포 ID | 1cff4d57-e25e-4459-a11b-6edd293cfaaf |
+| 배포 문서 작성 전 확인한 main | 8457697212574154ebd27bbacbb12a83a2ec523e |
+| 검증 근거 | [운영 QA 기록](qa/release-0.2.5.md) |
+| 병합 및 배포 | [PR #3](https://github.com/andrew427dev/Notch/pull/3) 병합. 2026-12-01 v016 배포 |
 
-[운영 릴리스 v015](releases/v015-notch-address.json) · [이번 수정과 시험](qa/audit-fixes-20261128.md) · [감사 원문](qa/full-review-20261128.md)
+[v016 릴리스](releases/v016-notch-025.json) · [직전 v015](releases/v015-notch-address.json)
 
 ## 0.2.5 수정과 직접 확인
 
@@ -30,13 +30,13 @@ A01·A02·C01–C04·R01·R03의 구현과 단위 회귀를 반영했다. R04는
 
 운영 소스의 과거 결과는 단위·통합48/48, Chromium/WebKit92/92다. 두 기존 origin의 공개 기능88/88과 자산·헤더·오프라인 검증도 과거 결과로 보존한다. 신규 notch-ave에는 동일 ZIP을 배포했다. 12월 1일 운영 주소에서 HTTP 자산 10개·홈 보안 헤더 4개·SW 캐시 버전 일치를 확인했다. 12월 1일 첫 Ubuntu 실행에서 공개 40/44와 Chromium·WebKit 오프라인 통과를 확인했고 기록 시험 기대값을 교정했다. 후속 실행은 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)을 따른다.
 
-## 남은 개발 작업
+## 이전 후보의 작업 기록 · v015
 
 1. 손상 기록 복구와 두 탭의 충돌을 수정했다. 마지막 저장값과 초안을 구분하고 재열기·JSON 검사를 추가했다.
 2. 역순 정정 사본 복원·통계, 대형 이력 표시 성능, 개인 스크린 카드의 배경 처리·옵션 표시를 보완했다.
 3. 실물 iPhone·Android의 설치·키보드·터치·오프라인 재실행·백업 복원·접근성과 실제 카드 종류별 OCR 정확도·메모리는 별도 검증한다.
 4. v015의 ZIP과 명세를 [비공개 롤백 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v015-notch-address)에서 재다운로드해 3개 파일의 해시와 내부 공개 자산 10개를 검증했다. 신규 릴리스는 엔진·ZIP·배포 ID·검증 실행 출처를 요구한다.
-5. Figma UX 페이지의 화면·상태 36개에 손상 기록 복구와 충돌 선택이 포함됐다. 실제 수행한 CI·보호 설정과 남은 실물 검증은 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)을 따른다.
+5. 당시 Figma UX 페이지의 화면·상태 36개에 손상 기록 복구와 충돌 선택이 포함됐다. 실제 수행한 CI·보호 설정과 남은 실물 검증은 [수정 후 검증 기록](https://github.com/andrew427dev/Notch/blob/audit/full-review-20261201/docs/qa/verification-after-fixes-20261201.md)을 따른다.
 
 [GitHub 공식 기준](https://docs.github.com/en/billing/concepts/billing-cycles)에 따라 매월 1일 00:00 UTC(한국 오전 9시)에 새 월간 사용 기간이 시작된다. 12월 1일 오전 9시 이전 확인 때 계정에는 11월 사용 기간이 표시됐다. 실제 러너 가동 여부는 실행 기록을 기준으로 확인한다.
 

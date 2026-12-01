@@ -6,11 +6,12 @@ import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
 
 evidence = Path(os.environ['EVIDENCE'])
 origin = 'https://notch-ave.pages.dev/'
 summary = {'origin': origin, 'browserDocumentLoaded': False, 'browserHome': False, 'installAction': None,
-           'confirmations': [], 'newWebApk': None, 'launcherEntry': None, 'shortcutOpened': False, 'standaloneHome': False}
+           'confirmations': [], 'newWebApks': [], 'launcherTap': None, 'standaloneHome': False}
 
 
 def run(*args, check=True, seconds=12):
@@ -64,8 +65,25 @@ def pages():
 
 
 def home(pages_seen, standalone):
-    return any(p.get('visible') and p.get('heading') == '나의 라운드' and p.get('ready')
-               and p.get('standalone') == standalone for p in pages_seen)
+    expected = urlsplit(origin)
+    for page in pages_seen:
+        url = urlsplit(page.get('url', ''))
+        if ((url.scheme, url.netloc, url.path) == (expected.scheme, expected.netloc, '/')
+                and page.get('visible') is True and page.get('ready') is True
+                and page.get('heading') == '나의 라운드' and page.get('standalone') is standalone):
+            return True
+    return False
+
+
+def launcher_icon(ui):
+    labels = {'notch', '노치', 'notch · 노치 골프 스코어'}
+    for node in ui.iter('node'):
+        a = node.attrib
+        if (a.get('package') in ('com.google.android.apps.nexuslauncher', 'com.android.launcher3')
+                and a.get('enabled') == 'true' and a.get('clickable') == 'true'
+                and any(a.get(key, '').strip().casefold() in labels for key in ('text', 'content-desc'))):
+            return node
+    return None
 
 
 def webapks():
@@ -106,30 +124,32 @@ def onboarding_action(ui):
                      'skip', 'got it', 'continue without signing in'), ('fre_dismiss_button', 'negative_button'))
 
 
-def inspect_launcher_shortcut():
+def reopen_from_launcher():
     shell('input', 'keyevent', 'KEYCODE_HOME')
+    time.sleep(1)
     width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
     for page in range(3):
         ui = tree()
-        save(f'04-launcher-shortcut-page-{page}', ui)
-        for node in ui.iter('node'):
-            a = node.attrib
-            label = (a.get('text', '') + ' ' + a.get('content-desc', '')).casefold()
-            if 'launcher' in a.get('package', '') and ('notch' in label or '노치' in label):
-                tap(node)
-                for _ in range(10):
-                    actual = pages()
-                    if home(actual, True) or home(actual, False):
-                        summary['shortcutOpened'] = True
-                        summary['shortcutPages'] = actual
-                        summary['standaloneHome'] = home(actual, True)
-                        save('05-shortcut-opened')
-                        return
-                    time.sleep(1)
-                return
+        save(f'04-launcher-page-{page}', ui)
+        icon = launcher_icon(ui)
+        if icon is not None:
+            tap(icon)
+            summary['launcherTap'] = {key: icon.get(key) for key in ('package', 'text', 'content-desc', 'bounds')}
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                actual = pages()
+                summary['reopenedPages'] = actual
+                if home(actual, True):
+                    summary['standaloneHome'] = True
+                    save('05-standalone-home')
+                    return
+                time.sleep(1)
+            save('05-launch-result')
+            raise RuntimeError('The launcher icon was tapped, but a visible standalone Notch home did not appear.')
         if page < 2:
             shell('input', 'swipe', str(width * 8 // 10), str(height // 2),
                   str(width * 2 // 10), str(height // 2), '350')
+    raise RuntimeError('No clickable Notch icon was found on the Android home screen.')
 
 
 def check():
@@ -181,21 +201,20 @@ def check():
     summary['installAction'] = action.get('text') or action.get('content-desc') or action.get('resource-id')
     tap(action)
     deadline = time.monotonic() + 90
-    dialogs = 0
     while time.monotonic() < deadline:
-        new = webapks() - initial_packages
-        if new:
+        if summary['confirmations'] and webapks() - initial_packages:
             break
         ui = tree()
         action = install_confirmation(ui)
-        if action is not None and dialogs < 4:
-            dialogs += 1
-            save(f'03-install-prompt-{dialogs}', ui)
+        if action is not None and len(summary['confirmations']) < 4:
+            save(f"03-install-prompt-{len(summary['confirmations']) + 1}", ui)
             tap(action)
             summary['confirmations'].append({
-                'label': action.get('text') or action.get('content-desc'),
+                'label': action.get('text') or action.get('content-desc'), 'package': action.get('package'),
                 'id': action.get('resource-id'), 'class': action.get('class')
             })
+            if action.get('package') in ('com.google.android.apps.nexuslauncher', 'com.android.launcher3'):
+                break
         else:
             shortcut = find(ui, ('create shortcut',))
             if shortcut is not None and not summary.get('shortcutAction'):
@@ -203,34 +222,15 @@ def check():
                 save('03-shortcut-offered', ui)
                 tap(shortcut)
         time.sleep(2)
-    else:
-        record_install_diagnostics(initial_third_party)
-        (evidence / 'shortcut-service.txt').write_text(shell('dumpsys', 'shortcut'))
-        inspect_launcher_shortcut()
-        raise RuntimeError('No new Android WebAPK appeared; launcher shortcut evidence is reported separately.')
-    if len(new) != 1:
-        raise RuntimeError(f'Ambiguous new Android WebAPKs: {sorted(new)}')
-    package = new.pop()
-    summary['newWebApk'] = package
-    component = shell('cmd', 'package', 'resolve-activity', '--brief', '-a', 'android.intent.action.MAIN',
-                      '-c', 'android.intent.category.LAUNCHER', package).splitlines()[-1]
-    if not component.startswith(package + '/'):
-        raise RuntimeError(f'WebAPK launcher entry not resolved: {component}')
-    summary['launcherEntry'] = component
-    shell('input', 'keyevent', 'KEYCODE_HOME')
-    time.sleep(1)
-    save('04-android-launcher')
-    shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-n', component)
-    deadline = time.monotonic() + 40
-    while time.monotonic() < deadline:
-        live_pages = pages()
-        if home(live_pages, True):
-            summary['standaloneHome'] = True
-            summary['reopenedPages'] = live_pages
-            save('05-reopened-standalone')
-            return
-        time.sleep(2)
-    raise RuntimeError('Launcher entry resolved but the visible Notch home in standalone mode was not confirmed.')
+    if not summary['confirmations']:
+        raise RuntimeError('No enabled Android or Chrome home installation confirmation was observed.')
+    record_install_diagnostics(initial_third_party)
+    (evidence / 'shortcut-service.txt').write_text(shell('dumpsys', 'shortcut'))
+    try:
+        reopen_from_launcher()
+    finally:
+        # WebAPK is one packaging option. Android can also pin a standalone Chrome web app.
+        summary['newWebApks'] = sorted(webapks() - initial_packages)
 
 
 def main():

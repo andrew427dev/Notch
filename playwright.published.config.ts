@@ -1,7 +1,7 @@
 import {defineConfig,devices} from '@playwright/test'
-import {latestRelease} from './scripts/release.mjs'
+import {latestRelease,releaseOrigins} from './scripts/release.mjs'
 const {release}=latestRelease()
-const origins=[...new Set<string>([release.appUrl,release.deployment])]
+const origins:string[]=releaseOrigins(release)
 const [major,minor,patch]=release.version.split('.').map(Number)
 const atLeastPatch=(minimum:number)=>major>0 || minor>2 || (minor===2 && patch>=minimum)
 const hasAuditFixes=atLeastPatch(1)
@@ -23,11 +23,11 @@ if(atLeastPatch(5)) suites.push(
 export default defineConfig({
   testDir:'.',
   testMatch:suites.map(path=>`**/${path}`),
-  workers:1,timeout:60000,retries:0,
+  workers:Math.min(2,origins.length),timeout:60000,retries:0,
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes},use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes},use:{...devices['iPhone 13'],baseURL}}
+    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes},workers:1,use:{...devices['iPhone 13'],baseURL}}
   ])
 })

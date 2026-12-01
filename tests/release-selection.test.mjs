@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {selectReleaseFile,latestRelease,validateRelease} from '../scripts/release.mjs'
+import {selectReleaseFile,latestRelease,validateRelease,releaseOrigins} from '../scripts/release.mjs'
 
 const v015=JSON.parse(readFileSync(new URL('../docs/releases/v015-notch-address.json',import.meta.url),'utf8'))
 const nextRelease={...v015,release:'v016-fixture',engine:'2.1.1'}
@@ -55,4 +55,16 @@ test('a new manifest cannot bypass evidence checks by using a legacy internal id
     writeFileSync(path,JSON.stringify({...nextRelease,buildWorkflow:undefined}))
     assert.throws(()=>latestRelease(directory,path),/buildWorkflow/i)
   }finally{rmSync(directory,{recursive:true,force:true})}
+})
+
+test('published checks deduplicate root URLs and retain the fixed deployment and legacy origin',()=>{
+  const app='https://notch.example', legacy='https://legacy.example', fixed='https://fixed.example'
+  const manifest={...nextRelease,appUrl:app+'/',deployment:'https://NOTCH.example:443',fixedDeploymentUrl:fixed+'/'}
+  assert.deepEqual(validateRelease(manifest).origins,[app,fixed])
+  assert.deepEqual(releaseOrigins({...manifest,deployment:legacy}),[app,legacy,fixed])
+  assert.deepEqual(releaseOrigins({...manifest,deployment:legacy,fixedDeploymentUrl:legacy+'/'}),[app,legacy])
+  assert.deepEqual(releaseOrigins({appUrl:app+'/',deployment:legacy}),[app,legacy])
+  for(const invalid of [null, '', 'http://fixed.example/', fixed+'/other', fixed+'/?p=1', fixed+'/#secret', 'https://name:password@fixed.example/']){
+    assert.throws(()=>validateRelease({...manifest,fixedDeploymentUrl:invalid}))
+  }
 })

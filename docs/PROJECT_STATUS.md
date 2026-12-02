@@ -1,18 +1,18 @@
-# Notch 개발 현황 · 2026-12-01
+# Notch 개발 현황 · 2026-12-02
 
 ## 현재 운영본
 
 | 대상 | 상태와 근거 |
 |---|---|
 | 운영 URL | https://notch-ave.pages.dev/ · Cloudflare notch |
-| 운영 앱 / 엔진 | 0.2.5 / 2.1.1 |
-| 운영 앱 소스 | 658b8d6725bfe59e8b278df4bb878f80c880870c |
-| 현재 배포 ID | 1cff4d57-e25e-4459-a11b-6edd293cfaaf |
-| 배포 문서 작성 전 확인한 main | 8457697212574154ebd27bbacbb12a83a2ec523e |
-| 운영 검증 | 정식·고정 두 주소 188/188, 오프라인 재방문 4조합, 정식 주소의 2홀 점수·백업 복원 확인. Android 런처의 독립 실행 성공. iOS는 설치·독립 홈 표시 확인, 첫 라운드 조작 미확인. [운영 QA 기록](qa/release-0.2.5.md) |
-| 병합 및 배포 | [PR #3](https://github.com/andrew427dev/Notch/pull/3) 병합. 2026-12-01 v016 배포 |
+| 운영 앱 / 엔진 | 0.2.7 / 2.1.1 |
+| 운영 앱 소스 | `afbd9e9034842d687de591de959daf2d651c78bd` |
+| 현재 배포 ID | [`c9e04260-6b13-497e-ab96-922c1fc1ecfe`](https://c9e04260.notch-ave.pages.dev/) |
+| 배포 기록 | [PR #17](https://github.com/andrew427dev/Notch/pull/17) |
+| 운영 검증 | 정식·고정 주소에서 Chromium·WebKit 기능 검사 236/236 통과. 오프라인 재방문, 점수 저장, JSON 백업 복원 통과. [운영 QA 기록](qa/release-0.2.7.md) |
+| 병합 및 배포 | 12월 2일 프리셋 가져오기 초안 보호를 운영에 반영했다. [수정 PR #15](https://github.com/andrew427dev/Notch/pull/15) |
 
-[v016 릴리스](releases/v016-notch-025.json) · [직전 v015](releases/v015-notch-address.json)
+[v018 릴리스](releases/v018-notch-027.json) · [직전 v017](releases/v017-notch-026.json) · [v016](releases/v016-notch-025.json)
 
 ## 0.2.5 수정과 직접 확인
 

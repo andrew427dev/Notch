@@ -9,4 +9,4 @@
 | 기능 | 두 주소에서 Chromium·WebKit으로 236개 검사 통과. 프리셋 파일 재선택, 취소, 화면 이동 중 늦게 끝난 읽기로 인한 초안 손실을 검사했다. [브라우저 검사](https://github.com/andrew427dev/Notch/actions/runs/46819109548/job/143248082141) |
 | 오프라인·복원 | 두 주소에서 Chromium·WebKit으로 오프라인 재실행을 확인했다. 운영 주소에서는 오프라인 점수 저장과 별도 브라우저 컨텍스트의 JSON 백업 복원을 확인했다. [검사 로그](https://github.com/andrew427dev/Notch/actions/runs/46819109548/job/143248082141) |
 
-직전 버전 0.2.6의 공개 검사는 212개 모두 통과했다. [0.2.6 검사](https://github.com/andrew427dev/Notch/actions/runs/46785377218) · [0.2.7 복구용 파일](https://github.com/andrew427dev/Notch/releases/tag/v018-notch-027)
+직전 버전 0.2.6의 공개 검사는 212개 모두 통과했다. [0.2.6 검사](https://github.com/andrew427dev/Notch/actions/runs/46785377218) · [비공개 릴리스 초안의 복구용 파일](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)

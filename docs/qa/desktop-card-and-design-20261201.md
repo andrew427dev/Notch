@@ -12,6 +12,10 @@
 
 Figma 편집 데이터와 대표 렌더를 확인했다. 이어 실제 Chrome 프로토타입 재생 화면에서 두 탭 충돌 화면이 표시되는 것까지 확인했다. 재생 모드에서 버튼을 직접 눌러 3타/5타 결과로 이동하는 동작은 미검증이다. [프로토타입](https://www.figma.com/proto/lnxy0SuEb4FUmj7i4HYW22/Notch?page-id=72%3A223&node-id=91-1390&starting-point-node-id=91%3A1390)
 
+## 12월 3일 프로토타입 후속 확인
+
+실제 Chrome 재생에서 충돌 화면 `91:1390`의 ‘내 입력 다시 저장’을 눌러 `95:1385`의 선수 1 3타 저장 결과로 이동했고, ‘저장된 값 사용’을 눌러 `95:1423`의 5타 저장 결과로 이동했다. 두 결과 모두 선수 2는 미입력이며 입력 완료는 0/9홀로 표시됐다. 이 두 경로의 직접 조작을 완료했다. 전체 50개 화면의 시각 대조와 나머지 재생 경로는 추가 검증 대상이다. [3타 결과](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1385) · [5타 결과](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1423)
+
 ## 실제 스크린 카드 검증
 
 기존 검증은 **0.2.4 중간 후보 `2b3189a`**의 격리 Mac Chrome에서 독립된 실제 스크린 스코어카드 JPEG **1장**을 사용했다. 제품 파일 입력에 File/DataTransfer로 전달하고 실제 OCR Worker와 IndexedDB를 거쳤다. 카드 표에서 독립적으로 읽은 정답과 대조한 원시 결과를 재조회했다. [검증 기록](https://github.com/andrew427dev/Notch/blob/aa37867c13f136a51a7ccebb8b7774af6342e7b6/docs/qa/verification-after-fixes-20261201.md)

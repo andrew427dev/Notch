@@ -5,22 +5,20 @@
 | 대상 | 상태와 근거 |
 |---|---|
 | 운영 URL | https://notch-ave.pages.dev/ · Cloudflare notch |
-| 운영 앱 / 엔진 | 0.2.7 / 2.1.1 |
-| 운영 앱 소스 | `afbd9e9034842d687de591de959daf2d651c78bd` |
-| 현재 배포 ID | [`c9e04260-6b13-497e-ab96-922c1fc1ecfe`](https://c9e04260.notch-ave.pages.dev/) |
-| 배포 기록 | [PR #17](https://github.com/andrew427dev/Notch/pull/17) |
-| 운영 검증 | 정식·고정 주소에서 Chromium·WebKit 기능 검사 236/236 통과. 오프라인 재방문, 점수 저장, JSON 백업 복원 통과. [운영 QA 기록](qa/release-0.2.7.md) |
-| 병합 및 배포 | 12월 2일 프리셋 가져오기 초안 보호를 운영에 반영했다. [수정 PR #15](https://github.com/andrew427dev/Notch/pull/15) |
+| 운영 앱 / 엔진 | 0.2.8 / 2.1.1 |
+| 운영 앱 소스 | `ee55392d259dc8d8c5452d3a827b819bc5db265f` |
+| 현재 배포 ID | [`20e27405-b537-48ff-bec0-02039db2b916`](https://20e27405.notch-ave.pages.dev/) |
+| 병합 | [PR #20](https://github.com/andrew427dev/Notch/pull/20), main `61110c6` |
+| 배포 소스 검증 | 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2, 의존성 취약점 0건 |
+| 운영 검증 | 정식·고정 주소의 HTTP 자산·헤더·캐시 검증 통과. 공개 회귀 264개와 오프라인 검증 대기. [운영 QA 기록](qa/release-0.2.8.md) |
 
-[v018 릴리스](releases/v018-notch-027.json) · [직전 v017](releases/v017-notch-026.json) · [v016](releases/v016-notch-025.json)
+[v019 릴리스](releases/v019-notch-028.json) · [직전 v018](releases/v018-notch-027.json)
 
-## 0.2.8 데이터 보존 후보
+## 0.2.8 데이터 보존 수정
 
-12월 3일 검토 기준 main은 `6f02089`이며 운영 앱의 소스와 비교해 이후 변경은 문서·검증 구성이다. 수정 전 단위·통합 101/101, TypeScript·설정 검사 통과, npm 취약점 조회 0건을 확인했다. 정식·고정 배포 주소 각각 공개 파일 10개·보안 헤더 4개가 v018 명세와 일치했다. 운영 브라우저 236/236은 12월 2일 결과다.
+12월 3일 백업의 최신 저장소 조회, 코스 변경 중 타수 초안 보존, `__notch_nan__` 이름의 초안 복원, 공개 회귀 실행 경로, 현지 날짜 파일명 수정을 완료하고 운영에 반영했다. 통과한 CI 빌드의 ZIP을 Cloudflare Production에 업로드했다. [수정·재현·검증 기록](qa/data-preservation-20261203.md)
 
-0.2.8에서 백업의 오래된 화면 데이터 사용, 코스 변경에 따른 미저장 타수 초기화, `__notch_nan__` 이름의 초안 복원, 공개 회귀 실행 경로, 현지 날짜 파일명을 보완한다. 후보 통합 검증과 배포는 대기 중이며, 실제 결과는 [데이터 보존 수정 기록](qa/data-preservation-20261203.md)에 기록한다.
-
-실사진 양식 확대·저메모리, 실물 모바일 접근성, 전체 Figma 직접 재생은 후속 검증이다. 기존 실사진·시뮬레이터·설계 연결 검사의 범위는 아래 이력과 [기기 체크리스트](qa/device-photo-checklist.md)에서 확인한다.
+Figma 충돌 화면의 두 버튼을 실제 재생에서 눌러 각각 선수 1의 3타·5타 저장 결과를 확인했다. 두 화면 모두 선수 2는 미입력, 라운드는 0/9홀로 표시됐다. 전체 화면별 시각 대조·실사진 양식 확대·저메모리·실물 모바일 접근성 검증은 남아 있다. [설계 근거](qa/desktop-card-and-design-20261201.md) · [기기 체크리스트](qa/device-photo-checklist.md)
 
 ## 0.2.5 수정과 직접 확인
 

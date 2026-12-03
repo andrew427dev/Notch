@@ -2,11 +2,11 @@ import {storedRoundReport} from './range-recovery'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {defaults,type Rules,type GameType} from './engine'
 import {type Library,type Saved,type Preset,mergeBackup,applyBackup,repairDuplicateRounds,repairPresetLinks,validateBackup,sameJson,copyPresetName,exportBackup,presetFile,savePreset} from './records'
-import {download,readRestorePoint,type RestorePoint} from './storage'
+import {download,read,readRestorePoint,type RestorePoint} from './storage'
 import {Btn,Field,Row,games} from './fields'
 import {RuleGuide,explanations} from './round-tools'
 import {template} from './builder'
-import {APP_VERSION,triggerNames,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
+import {APP_VERSION,localDate,triggerNames,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
 import {finalRoundsForStats} from './statistics'
 import {loadDraft,saveDraft} from './drafts'
 import {BackupActivity,recordBackupActivity} from './backup-activity'
@@ -67,6 +67,8 @@ function backupDisplayText(value:unknown,fallback:string){
 
 export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:string)=>void}){
   const input=useRef<HTMLInputElement>(null)
+  const exportLock=useRef(false)
+  const [exporting,setExporting]=useState(false)
   const generation=useRef(0),mounted=useRef(true)
   const [reading,setReading]=useState(''),[sourceName,setSourceName]=useState('')
   const [restore,setRestore]=useState<Library>(),[mode,setMode]=useState<'merge'|'replace'>('merge'),[point,setPoint]=useState<RestorePoint>(),[busy,setBusy]=useState(false),[fromPoint,setFromPoint]=useState(false)
@@ -103,7 +105,16 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
       },'라운드 기록을 복구했습니다.',true))await refreshPoint()
     }finally{setBusy(false)}
   }
-  const exportCurrent=()=>{try{download('Notch-'+new Date().toISOString().slice(0,10)+'.json',exportBackup(db));recordBackupActivity('exportRequested')}catch(e){error(friendlyError(e))}}
+  async function exportCurrent(){
+    if(exportLock.current)return
+    exportLock.current=true;setExporting(true);error('')
+    try{
+      const current=await read()
+      download('Notch-'+localDate()+'.json',exportBackup(current))
+      recordBackupActivity('exportRequested')
+    }catch(e){error(friendlyError(e))}
+    finally{exportLock.current=false;if(mounted.current)setExporting(false)}
+  }
   function previewRestorePoint(){
     cancelRead();error('')
     if(!point)return
@@ -124,7 +135,7 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
       }
     }finally{setBusy(false)}
   }
-  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary onClick={exportCurrent}>백업 내려받기</Btn><BackupActivity/>
+  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity/>
     {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
     {localRecovery.problem&&<p role="alert">{localRecovery.problem}</p>}
     {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={previewRestorePoint}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}

@@ -47,7 +47,14 @@ type ScoreRowProps = {
 export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change, discardFailure, focusError, error}: ScoreRowProps) {
   const player = round.players[seat], courseHole = round.holes[hole], stored = round.scores[hole][seat]
   const handicap = allowance(player.handicap, courseHole.si, round.holes.length)
-  const display = (gross: number | null) => displayScore(gross ?? courseHole.par, notation, courseHole.par, handicap)
+  const currentContext = useRef({par:courseHole.par, handicap})
+  currentContext.current = {par:courseHole.par, handicap}
+  const inputContext = useRef(currentContext.current)
+  const contextChanged = inputContext.current.par !== courseHole.par || inputContext.current.handicap !== handicap
+  const display = (gross: number | null) => {
+    const context = currentContext.current
+    return displayScore(gross ?? context.par, notation, context.par, context.handicap)
+  }
   const initial = display(stored)
   const [input, setInput] = useState(initial), [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false), [pendingSteps, setPendingSteps] = useState(0)
@@ -62,24 +69,28 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
     if (validation && !saving && !pendingSteps && inputRef.current) focusError(inputRef.current)
   }, [validation, saving, pendingSteps, focusError])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A conflict reloads the current library before the failed save resolves.
     // Keep the typed draft until the user can correct or retry it.
     if (pendingText.current || failedWrite.current) return
     if (dirty && !pendingStep.current) {
-      markFailed('저장된 타수가 바뀌었습니다. 내 입력과 저장된 값을 확인하세요.')
+      markFailed(contextChanged
+        ? '코스 또는 홀 핸디가 바뀌었습니다. 내 입력의 기준을 확인하세요.'
+        : '저장된 타수가 바뀌었습니다. 내 입력과 저장된 값을 확인하세요.')
       return
     }
+    inputContext.current = currentContext.current
     inputRef.current?.setCustomValidity('')
     setInput(initial)
     setDirty(false)
     setValidation('')
-  }, [initial, stored])
+  }, [initial, stored, courseHole.par, handicap])
 
   // Only a successful undo requested in this tab discards this cell's draft.
   useEffect(() => {
     if (!appliedUndo) return
     failedWrite.current = false
+    inputContext.current = currentContext.current
     setProblem('')
     setInput(initial)
     setDirty(false)
@@ -99,6 +110,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
   }
   function keepStored() {
     failedWrite.current = false
+    inputContext.current = currentContext.current
     setInput(initial)
     setDirty(false)
     setProblem('')
@@ -119,6 +131,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
       if (!await write && inputRef.current && (!prerequisite || await prerequisite)) {
         // A failed prerequisite already retained its draft. A failed step
         // retains the absolute value the player intended from the visible score.
+        inputContext.current = currentContext.current
         setInput(display(target))
         markWriteFailure(failureReason)
       }
@@ -130,7 +143,9 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
   async function persist(element: HTMLInputElement, retry = false) {
     if (!dirty || pendingText.current || (failedWrite.current && !retry)) return
     let value: number | null
-    try { value = grossFromText(input, notation, courseHole.par, handicap) }
+    // Explicit retry keeps the gross score intended before a course refresh.
+    const context = inputContext.current
+    try { value = grossFromText(input, notation, context.par, context.handicap) }
     catch (e) { setProblem((e as Error).message); return }
     if (value === stored && !failedWrite.current) { keepStored(); return }
     setProblem('')
@@ -144,6 +159,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
       if (!element.isConnected) return
       if (ok) {
         failedWrite.current = false
+        inputContext.current = currentContext.current
         setInput(display(value))
         setDirty(false)
       } else {
@@ -168,6 +184,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
       disabled={saving||pendingSteps>0} value={input} type={notation==='gross'?'number':'text'} inputMode={notation==='gross'?'numeric':'text'}
       onChange={e=>{
         failedWrite.current=false
+        inputContext.current=currentContext.current
         setInput(e.target.value);setDirty(true)
         try {grossFromText(e.target.value,notation,courseHole.par,handicap);setProblem('')}
         catch(err){setProblem((err as Error).message)}
@@ -184,6 +201,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
     <button disabled={!!validation} aria-label={player.name+' 한 타 늘리기'} onClick={()=>adjust(n=>Math.min(99,(n??courseHole.par)+1))}>+</button>
     {validation&&<small className="field-error score-error" id={id+'-error'}>{validation}</small>}
     {failedWrite.current&&<div className="score-conflict">
+      {contextChanged&&<p>내 입력 기준은 파 {inputContext.current.par} · 홀 핸디 {inputContext.current.handicap}입니다. 다시 저장하면 입력 당시 총타를 사용합니다. 입력을 고치면 현재 기준으로 계산합니다.</p>}
       <p id={id+'-saved'}>보관함에 저장된 총타 {stored===null?'미입력':stored+'타'} · 내 입력 {input||'미입력'} (미저장)</p>
       <div><button type="button" disabled={saving||pendingSteps>0} onClick={()=>{if(inputRef.current)void persist(inputRef.current,true)}}>내 입력 다시 저장</button>
       <button type="button" disabled={saving||pendingSteps>0} onClick={keepStored}>저장된 값 사용</button></div>

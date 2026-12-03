@@ -120,7 +120,7 @@ export function ScoreRow({round, hole, seat, notation, appliedUndo, save, change
     if (failedWrite.current || !inputRef.current?.validity.valid) return
     const previous = pendingStep.current
     const prerequisite = previous?.write ?? pendingText.current
-    const base = previous ? previous.target : pendingText.current ? grossFromText(input, notation, courseHole.par, handicap) : stored
+    const base = previous ? previous.target : pendingText.current ? grossFromText(input, notation, inputContext.current.par, inputContext.current.handicap) : stored
     const target = typeof value === 'function' ? value(base) : value
     setPendingSteps(n => n + 1)
     // Queue immediately so a concurrent "next hole" waits for this step too.

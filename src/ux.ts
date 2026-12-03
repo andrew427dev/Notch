@@ -3,7 +3,8 @@ import type {Rules} from './engine.ts'
 import {storedRoundReport} from './range-recovery.ts'
 export {roundFamilies} from './statistics.ts'
 
-export const APP_VERSION='0.2.7 · 프리셋 가져오기 초안 보호'
+export const APP_VERSION='0.2.8 · 백업과 타수 초안 보호'
+export const localDate=(date=new Date())=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(date)
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}
 export const firstMissing=(r:Saved)=>r.scores.findIndex(row=>row.includes(null))

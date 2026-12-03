@@ -20,6 +20,8 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 
 운영 버전은 0.2.7(계산 엔진 2.1.1)입니다. 프리셋 파일을 다시 선택하거나 가져오기를 취소해도 편집 중인 초안을 보존합니다. [릴리스 명세](docs/releases/v018-notch-027.json) · [운영 검증](docs/qa/release-0.2.7.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
+0.2.8에서는 백업 최신 데이터, 코스 변경 중 타수 초안, 이름을 포함한 초안 복원, 운영 검사 실행 조건, 백업 파일명 날짜를 보완하고 있다. 수정 전 재현과 후보의 실제 검증 상태는 [데이터 보존 수정 기록](docs/qa/data-preservation-20261203.md)에서 확인한다.
+
 ## 1차 확정 디자인
 
 버디 심볼과 화이트·인디고 배색을 확정했다. 홈과 내부 9개 화면을 배포했다. 현재 검증 범위와 남은 항목은 [프로젝트 현황](docs/PROJECT_STATUS.md)에서 확인한다. [필드·스크린 비교 보드](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117) · [브랜드 명세](docs/BRAND.md) · [화면별 설계](docs/UI_UX_V3.md)

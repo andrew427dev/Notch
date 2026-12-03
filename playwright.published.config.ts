@@ -22,6 +22,7 @@ if(atLeastPatch(5)) suites.push(
   'e2e/preset-recovery.spec.ts', 'e2e/concurrent-editors.spec.ts', 'e2e/photo-par-and-install.spec.ts'
 )
 if(atLeastPatch(7)) suites.push('e2e/preset-import-race.spec.ts')
+if(atLeastPatch(8)) suites.push('e2e/backup-current.spec.ts','e2e/score-course-conflict.spec.ts')
 export default defineConfig({
   testDir:'.',
   testMatch:suites.map(path=>`**/${path}`),

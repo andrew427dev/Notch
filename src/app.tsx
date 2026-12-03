@@ -19,7 +19,7 @@ import {History,Backup,Presets,Stats,Help} from './library-screens'
 import {Photo} from './photo'
 import {requirePhotoTarget} from './photo-target'
 import {RecoveryBoundary} from './recovery'
-import {roundStatus,firstMissing,currentHole,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
+import {localDate,roundStatus,firstMissing,currentHole,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
 import {loadDraft,saveDraft,validSetup,validRule,type SetupDraft,type RuleDraft} from './drafts'
 import './style.css'
 import './screens.css'
@@ -30,7 +30,7 @@ type Screen='home'|'setup'|'builder'|'presets'|'live'|'result'|'history'|'backup
 const titles:Record<Screen,string>={home:'나의 라운드',setup:'새 라운드',builder:'모임 룰 편집',presets:'나만의 프리셋',live:'실시간 스코어카드',result:'잠정 결과',history:'라운드 기록',backup:'백업과 복원',photo:'사진 점수 교정',stats:'라운드 통계',help:'설치·도움말'}
 const signed=(n:number)=>(n>0?'+':'')+n.toLocaleString('ko-KR')
 const uid=()=>crypto.randomUUID()
-const today=()=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+const today=localDate
 function course(count:number){return Array.from({length:count},(_,i)=>({par:4,si:i+1}))}
 function draft(rule=defaults()):Saved{return {id:uid(),title:'',date:today(),environment:'field',engine:ENGINE,revision:0,players:['선수 1','선수 2'].map(name=>({id:uid(),name,handicap:0})),holes:course(9),scores:[],rules:structuredClone(rule),events:[]}}
 function Brand(){return <span className="brand"><svg className="notch-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#notch-art"/></svg>Notch</span>}
@@ -384,7 +384,7 @@ function App(){
     body=<section className="form-panel"><h2>저장된 타수는 그대로 보관되어 있습니다</h2>
       <p>이 기록의 환산값이 계산 가능한 범위를 넘었습니다. 원본을 내려받거나 환산율을 0으로 설정한 사본에서 타수와 게임 포인트를 확인하고 계속 입력하세요.</p>
       <ScoreTable round={round}/>
-      <Btn onClick={()=>download('Notch-range-original.json',exportBackup(db))}>원본 포함 전체 백업 내려받기</Btn>
+      <Btn onClick={async()=>{try{download('Notch-range-original.json',exportBackup(await read()))}catch(e){error(friendlyError(e))}}}>원본 포함 전체 백업 내려받기</Btn>
       <Btn primary disabled={creating} onClick={async()=>{
         if(createLock.current)return
         createLock.current=true;setCreating(true)
@@ -401,7 +401,7 @@ function App(){
   }
   if(screen==='live'&&round&&!round.final&&!rangeRecovery){const cell=round.holes[h];side=<CourseTable round={round} hole={h} select={selectHole} disabled={advancing}/>;hero=<div className="live-position" aria-live="polite"><h2>{String(h+1).padStart(2,'0')}번 홀</h2><span>PAR {cell.par} · 난도 {cell.si} · {round.players.length}인</span><small>{round.title} · 입력 {completedHoles(round)}/{round.holes.length}홀</small></div>;body=<fieldset className="score-entry-fields" disabled={advancing} aria-busy={advancing||scoreTransitioning}><h3>선수별 타수</h3><NotationSelect value={notation} set={value=>{if(value!==notation)void changeScoreView(()=>setNotation(value))}}/><div className="holebar" aria-label="홀 이동">{round.holes.map((_,i)=><button key={i} aria-label={(i+1)+'번 홀'} aria-current={i===h?'step':undefined} onClick={()=>selectHole(i)}>{String(i+1).padStart(2,'0')}</button>)}</div>
     <p id="score-default-help" className="save-hint">{notation==='relative'?'기본 E는 파 '+cell.par+'타입니다.':'미입력 선수는 현재 홀 저장 시 총타 '+cell.par+'타로 기록합니다.'}</p>
-    <fieldset ref={scoreInputs} className="score-rows" aria-label="선수별 타수" disabled={scoreTransitioning}>{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation,cell.par,cell.si,p.handicap])} round={round} hole={h} seat={i} notation={notation} error={error} focusError={claimScoreErrorFocus} discardFailure={discardScoreFailure}
+    <fieldset ref={scoreInputs} className="score-rows" aria-label="선수별 타수" disabled={scoreTransitioning}>{round.players.map((p,i)=><ScoreRow key={JSON.stringify([round.id,h,p.id,notation])} round={round} hole={h} seat={i} notation={notation} error={error} focusError={claimScoreErrorFocus} discardFailure={discardScoreFailure}
       appliedUndo={appliedUndo?.roundId===round.id&&appliedUndo.hole===h&&appliedUndo.seat===i?appliedUndo:undefined}
       save={(n,onFailure)=>changeScore(i,n,undefined,round.scores[h][i],onFailure)} change={(n,prerequisite,onFailure)=>changeScore(i,n,prerequisite,undefined,onFailure)}/>)}</fieldset>
     <Btn disabled={!undo||undo.roundId!==round.id} onClick={async()=>{if(undo&&await commit(d=>{const r=d.rounds.find(x=>x.id===round.id)!;if(r.scores[undo.hole][undo.seat]!==undo.after)throw Error('이미 변경된 셀입니다.');setScore(r,undo.hole,undo.seat,undo.before,'undo')})){setAppliedUndo(undo);setUndo(undefined);setParUndo(undefined)}}}>직전 입력 복구</Btn>{parUndoButton}

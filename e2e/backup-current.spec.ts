@@ -55,7 +55,7 @@ test('a failed current read reports an error without downloading a stale snapsho
     IDBDatabase.prototype.transaction=function(){throw new DOMException('읽기 실패','InvalidStateError')}
   })
   await button.click()
-  await expect(page.getByRole('alert')).toContainText('읽기 실패')
+  await expect(page.getByRole('alert')).toContainText('기록 저장소를 열지 못했습니다')
   await expect(button).toBeEnabled()
   expect(downloads).toEqual([])
 })

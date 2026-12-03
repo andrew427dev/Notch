@@ -10,7 +10,8 @@
 | 현재 배포 ID | [`20e27405-b537-48ff-bec0-02039db2b916`](https://20e27405.notch-ave.pages.dev/) |
 | 병합 | [PR #20](https://github.com/andrew427dev/Notch/pull/20), main `61110c6` |
 | 배포 소스 검증 | 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2, 의존성 취약점 0건 |
-| 운영 검증 | 정식·고정 주소의 HTTP 자산·헤더·캐시 검증 통과. 공개 회귀 264개와 오프라인 검증 대기. [운영 QA 기록](qa/release-0.2.8.md) |
+| 복구용 파일 | ZIP·빌드 명세·릴리스 명세·HTTP·CI 요약 5개 보관 및 재다운로드 해시 일치. [v019 보관본](https://github.com/andrew427dev/Notch/releases/tag/v019-notch-028) |
+| 운영 검증 | 정식·고정 주소의 HTTP 자산·헤더·캐시, 공개 회귀 264/264, 오프라인·독립 JSON 복원 통과. [운영 QA 기록](qa/release-0.2.8.md) |
 
 [v019 릴리스](releases/v019-notch-028.json) · [직전 v018](releases/v018-notch-027.json)
 

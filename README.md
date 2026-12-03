@@ -20,7 +20,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 
 운영 버전은 0.2.8(계산 엔진 2.1.1)입니다. 최신 저장소를 읽어 백업하고, 코스 변경 중 타수 초안과 특수 이름을 포함한 초안을 보존합니다. 백업 파일명에는 기기의 현지 날짜를 사용합니다. [릴리스 명세](docs/releases/v019-notch-028.json) · [운영 검증](docs/qa/release-0.2.8.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
-배포 소스의 단위·통합 104개, 브라우저 182개, 롤백 복원 2개 검사를 통과했습니다. 운영 주소의 공개 회귀 264개 검사는 대기 중입니다. [수정·검증 기록](docs/qa/data-preservation-20261203.md)
+배포 소스의 단위·통합 104개, 브라우저 182개, 롤백 복원 2개 검사를 통과했습니다. 두 운영 주소의 공개 회귀 264개와 오프라인·독립 JSON 복원 검사도 통과했습니다. [수정·검증 기록](docs/qa/data-preservation-20261203.md)
 
 ## 1차 확정 디자인
 

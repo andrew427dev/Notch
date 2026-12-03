@@ -26,7 +26,7 @@ Notch는 React·TypeScript·Vite로 빌드하는 정적 PWA다. 현재 운영 �
 
 ## CI와 배포
 
-현재 v019는 단위·통합 104개, 브라우저 182개, 롤백 복원 2개와 의존성 검사를 통과한 동일 CI 산출물을 배포했다. 공개 주소의 264개 회귀·HTTP·오프라인 검증은 대기 중이다. [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/47033641411/job/144004467309) · [운영 QA](qa/release-0.2.8.md)
+현재 v019는 단위·통합 104개, 브라우저 182개, 롤백 복원 2개와 의존성 검사를 통과한 동일 CI 산출물을 배포했다. 공개 두 주소의 264/264 회귀·HTTP·오프라인 재실행과 정식 주소의 독립 JSON 복원 검증도 통과했다. [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/47033641411/job/144004467309) · [운영 QA](qa/release-0.2.8.md)
 
 ### 12월 1일 검증 이력
 

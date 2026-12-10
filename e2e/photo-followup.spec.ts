@@ -74,7 +74,19 @@ test('crop keyboard controls use the displayed rotated image coordinates and sco
   await corner.focus();await page.keyboard.press('ArrowRight')
   await expect(page.getByLabel('왼쪽 %',{exact:true})).toHaveValue('2')
   await expect(corner).toBeFocused()
-  const layout=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].flatMap(element=>{const box=element.getBoundingClientRect();return box.right>innerWidth||box.left<0?[{tag:element.tagName,className:element.getAttribute('class'),left:box.left,right:box.right,width:box.width}]:[]})}))
+  const layout=await page.evaluate(()=>{
+    const read=()=>document.documentElement.scrollWidth,scrollWidth=read()
+    const controls=[...document.querySelectorAll('select')].map(element=>({label:element.labels?.[0]?.textContent,selected:element.selectedOptions[0]?.textContent,scroll:element.scrollWidth,client:element.clientWidth,rect:element.getBoundingClientRect().toJSON()}))
+    const probes=scrollWidth>innerWidth?[...document.querySelectorAll('select')].map(element=>{
+      const css=element.style.cssText,option=element.selectedOptions[0],text=option?.textContent??''
+      if(option)option.textContent='짧은 값'
+      const shorterText=read();if(option)option.textContent=text
+      element.style.appearance='none';const noAppearance=read();element.style.cssText=css
+      element.style.overflow='hidden';const hiddenOverflow=read();element.style.cssText=css
+      return {label:element.labels?.[0]?.textContent,shorterText,noAppearance,hiddenOverflow}
+    }):[]
+    return {width:innerWidth,scrollWidth,controls,probes,overflow:[...document.querySelectorAll('body *')].flatMap(element=>{const box=element.getBoundingClientRect();return box.right>innerWidth||box.left<0?[{tag:element.tagName,className:element.getAttribute('class'),left:box.left,right:box.right,width:box.width}]:[]})}
+  })
   expect(layout.scrollWidth,JSON.stringify(layout)).toBeLessThanOrEqual(layout.width)
   await page.getByLabel('왼쪽 %',{exact:true}).fill('0');await page.getByLabel('위 %',{exact:true}).fill('0')
   for(const angle of [90,180,270])await page.getByRole('button',{name:`오른쪽 회전 · ${angle}°`,exact:true}).click()

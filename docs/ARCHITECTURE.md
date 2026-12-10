@@ -22,7 +22,7 @@ Notch는 React·TypeScript·Vite로 빌드하는 정적 PWA다. 현재 운영 �
 
 운영과 별개인 [0.3.0 후보](qa/followup-implementation-20261210.md)는 이전 구성 복사(`round-reuse.ts`), 결과 공유 데이터/렌더(`result-share-data.ts`, `result-share.tsx`), 사진 헤더·영역 편집, 백업 내용 지문(`backup-state.ts`)을 분리한다. 복사한 라운드는 새 ID·오늘 날짜·빈 점수·현행 엔진을 사용하며, 원본의 확정 장부·정정 계보를 변경하지 않는다. 공유 텍스트·이미지는 계산된 report를 읽고 외부 서버에 전송하지 않는다.
 
-`use-library.ts`는 저장 큐·DB 동기화·다시 읽기를 App에서 분리한다. 기존 큐 ref와 commit의 검증·저장·오류 복구 순서를 유지하며, 경로 이동·DOM 이벤트·초안·입력 완료 처리는 App에 남긴다. 실제 업데이트·강제 종료 보존 assertion을 먼저 확보한 후 적용했으며, 최종 소스에서 전체 회귀와 보존 검증을 다시 수행한다.
+`use-library.ts`는 저장 큐·DB 동기화·다시 읽기를 App에서 분리한다. 기존 큐 ref와 commit의 검증·저장·오류 복구 순서를 유지한다. `use-editor-drafts.ts`는 설정·룰 초기 복원과 상태, 별도 호출되는 저장 effects를 담당하고 `use-navigation-events.ts`는 hash/link/beforeunload 구독을 담당한다. mutable ref와 Library→navigation→설정 저장→룰 저장 순서를 유지한다. 점수 전환·이탈 판단·DOM 잠금·복귀 초점 정책은 App에 남긴다. 실제 업데이트·강제 종료 보존 assertion을 먼저 확보한 후 적용했으며, 최종 소스에서 전체 회귀와 보존 검증을 다시 수행한다.
 
 저장 상태와 편집할 홀을 별도로 관리한다. 입력 화면 진입 시 복구 위치를 한 번 고정하며 개별 저장은 홀을 바꾸지 않는다. 다음 홀·파 채움·미입력 이동에서만 명시적으로 이동한다. 백업 상태 표시는 저장소 전체 내용을 다시 읽어 지문을 비교하며 다운로드 요청을 파일 저장 성공으로 표현하지 않는다.
 

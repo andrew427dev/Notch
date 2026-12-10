@@ -11,6 +11,10 @@ on:
         type: choice
         default: ubuntu-24.04
         options: [ubuntu-24.04, macos-15]
+      layout_only:
+        description: 'Run focused WebKit layout diagnostics only; never package a release'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -18,8 +22,33 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  layout:
+    name: Focused WebKit layout diagnostics
+    if: inputs.layout_only == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps webkit
+      - name: Reproduce the narrow layout regressions
+        run: npx --no-install playwright test --project=mobile-webkit --grep 'crop keyboard controls|eight long-name players|capture reusable configuration, result sharing and crop editing at 390px'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: layout-diagnostics
+          path: |
+            test-results/
+            qa-screens/
+          if-no-files-found: ignore
+          retention-days: 3
   verify:
     name: Candidate tests and package
+    if: inputs.layout_only != true
     runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:

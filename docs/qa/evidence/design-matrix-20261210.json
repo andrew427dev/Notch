@@ -3576,5 +3576,22 @@
       "Native file dialogs, OS install, device gestures, screen readers and full prototype scroll replay are outside this static review.",
       "Current runtime capture results are separately tracked in browserTrace."
     ]
+  },
+  "nativeKeyboardZoom": {
+    "evidence": "../keyboard-zoom-20261210.md",
+    "source": "Root agent direct native Chrome observations; separately recorded",
+    "version": "0.3.0 candidate, engine 2.1.1",
+    "verified": [
+      "Keyboard setup, two-player score save and first-hole position preservation",
+      "Provisional result receiving/paying direction and 200%/400% browser zoom display",
+      "400% keyboard result ledger expansion, menu and backup download with browser completion",
+      "OS synthetic PNG selection and crop top-left ArrowRight 0 to 1 percent"
+    ],
+    "limits": [
+      "Mid-session tab re-selection and exit confirmation used pointer accessibility actions",
+      "Not all 50 states at all zoom levels",
+      "Photo score-cell approval, real-card OCR quality, mobile screen readers and virtual keyboard remain outside scope"
+    ],
+    "deploymentArtifact": false
   }
 }

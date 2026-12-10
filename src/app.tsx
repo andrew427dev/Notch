@@ -5,9 +5,11 @@ import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from '
 import {finalize,correction,savePreset,setScore,setConcession,type Saved,type Preset} from './records'
 import {download} from './storage'
 import {useLibrary} from './use-library'
+import {useEditorDrafts,useEditorDraftStorage} from './use-editor-drafts'
+import {useNavigationEvents,type Screen} from './use-navigation-events'
 import {storedRoundReport,makeRangeRecoveryCopy} from './range-recovery'
 import {copyPresetName,exportBackup,sameJson} from './records'
-import {applyCourse,presetBase,presetMatchesBase,type PresetBase} from './edit-conflicts'
+import {applyCourse,presetBase,presetMatchesBase} from './edit-conflicts'
 import {insertRoundOnce} from './round-write'
 import {Builder} from './builder'
 import {Btn,Field,Hero,Row,games} from './fields'
@@ -23,13 +25,12 @@ import {Photo} from './photo'
 import {requirePhotoTarget} from './photo-target'
 import {RecoveryBoundary} from './recovery'
 import {localDate,roundStatus,firstMissing,currentHole,rememberHole,completedHoles,resizeCourse,setupErrors,friendlyError,readableReason,triggerNames} from './ux'
-import {loadDraft,saveDraft,validSetup,validRule,type SetupDraft,type RuleDraft} from './drafts'
+import {loadDraft,saveDraft} from './drafts'
 import './style.css'
 import './screens.css'
 import './ux-improvements.css'
 import {RouteMenu} from './navigation-menu'
 
-type Screen='home'|'setup'|'builder'|'presets'|'live'|'result'|'history'|'backup'|'photo'|'stats'|'help'
 const titles:Record<Screen,string>={home:'나의 라운드',setup:'새 라운드',builder:'모임 룰 편집',presets:'모임 룰',live:'실시간 스코어카드',result:'잠정 결과',history:'라운드 기록',backup:'백업과 복원',photo:'사진 점수 교정',stats:'라운드 통계',help:'설치·도움말'}
 const signed=(n:number)=>(n>0?'+':'')+n.toLocaleString('ko-KR')
 const uid=()=>crypto.randomUUID()
@@ -46,13 +47,8 @@ function App(){
   const [retainedPhotoRound,setRetainedPhotoRound]=useState<Saved>()
   const [err,error]=useState(''),[note,notice]=useState('')
   const {db,ready,loadError,load,commit,queue,readCurrent}=useLibrary({error,notice})
-  const [cachedSetup]=useState(()=>loadDraft<SetupDraft>('setup-draft',validSetup)),[cachedRule]=useState(()=>loadDraft<RuleDraft>('rule-draft',validRule))
-  const [newRound,setDraft]=useState(()=>cachedSetup?.round??draft()),[setupActive,setSetupActive]=useState(!!cachedSetup)
-  const [reserve,setReserve]=useState(()=>cachedSetup?.reserve??course(18)),[draftNext,setDraftNext]=useState(cachedSetup?.next??'live'),[courseNotice,setCourseNotice]=useState('')
-  const [rules,setRules]=useState(()=>cachedRule?.rules??defaults()),[presetId,setPresetId]=useState(cachedRule?.presetId??''),[name,setName]=useState(cachedRule?.name??'')
-  const [editBase,setEditBase]=useState<PresetBase | undefined>(cachedRule?.presetBase)
-  const ruleSaveLock=useRef(false),[savingRule,setSavingRule]=useState(false)
-  const [fromSetup,from]=useState(cachedRule?.fromSetup??false),[ruleReturn,setRuleReturn]=useState(cachedRule?.returnTo??''),[ruleActive,setRuleActive]=useState(!!cachedRule)
+  const editorDrafts=useEditorDrafts(draft,()=>course(18))
+  const {newRound,setDraft,setupActive,setSetupActive,reserve,setReserve,draftNext,setDraftNext,courseNotice,setCourseNotice,rules,setRules,presetId,setPresetId,name,setName,editBase,setEditBase,ruleSaveLock,savingRule,setSavingRule,fromSetup,from,ruleReturn,setRuleReturn,ruleActive,setRuleActive}=editorDrafts
   const [choice,setChoice]=useState<{kind:'setup'|'rule',fresh:()=>void,imported?:boolean}>()
   const presetRead=useRef(0)
   function cancelPresetRead() { presetRead.current++ }
@@ -75,28 +71,9 @@ function App(){
   const report=round&&(round.final??storedRoundReport(round))
   const nameRules=(r:Rules)=>r.games.map(g=>games[g.type]).join(' + ')
   const pageTitle=screen==='result'?(round?.final?'확정 결과':round?'잠정 결과':'결과 장부'):titles[screen]
-  useEffect(()=>{
-    const hash=async()=>{const next=location.hash,old=routeRef.current
-      if(next===old)return
-      if(approvedHash.current===next)approvedHash.current=undefined
-      else if(!await guardRef.current()){history.replaceState(null,'',old||'#/home');return}
-      else if(trail.current.at(-1)?.route===next){const entry=trail.current.pop()!;returnPosition.current={y:entry.y,focus:entry.focus}}
-      else trail.current.push({route:old,y:0})
-      cancelPresetRead()
-      setChoice(old=>old?.imported?undefined:old)
-      routeRef.current=next;setRoute(next);error('');notice('')
-    }
-    const links=(event:MouseEvent)=>{const a=(event.target as Element).closest?.('a[href^="#/"]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const [s,id]=a.getAttribute('href')!.slice(2).split('/');navRef.current(s as Screen,id)}
-    const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||ruleSaveLock.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty]')){event.preventDefault();event.returnValue=''}}
-    addEventListener('hashchange',hash);document.addEventListener('click',links);addEventListener('beforeunload',unload)
-    if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('오프라인 사용을 준비하지 못했습니다. 설치·도움말에서 연결 상태를 확인하세요.'))
-    return()=>{removeEventListener('hashchange',hash);document.removeEventListener('click',links);removeEventListener('beforeunload',unload)}
-  },[])
-  useEffect(()=>{
-    const ok=saveDraft('setup-draft',setupActive?{round:newRound,reserve,next:draftNext}:undefined)
-    draftStorageFailed.current.setup=!ok;if(!ok)notice('이 탭의 초안을 보관하지 못했습니다. 설정을 완료하기 전 탭을 닫지 마세요.')
-  },[newRound,reserve,setupActive,draftNext])
-  useEffect(()=>{const ok=saveDraft('rule-draft',ruleActive?{rules,name,presetId,presetBase:editBase,fromSetup,returnTo:ruleReturn}:undefined);draftStorageFailed.current.rule=!ok;if(!ok){notice('룰 초안을 보관하지 못했습니다. 적용 또는 저장한 뒤 탭을 닫으세요.')}},[rules,name,presetId,editBase,fromSetup,ruleReturn,ruleActive])
+  useNavigationEvents({routeRef,approvedHash,trail,returnPosition,guardRef,navRef,photoDirty,courseDirty,ruleSaveLock,draftStorageFailed,advanceLock,
+    onRouteChange:()=>{cancelPresetRead();setChoice(old=>old?.imported?undefined:old)},setRoute,error,notice})
+  useEditorDraftStorage(editorDrafts,draftStorageFailed,notice)
   // Pin the recovered editing position before the live screen can accept input.
   // This also covers restored rounds and direct links, not just newly created rounds.
   useLayoutEffect(()=>{

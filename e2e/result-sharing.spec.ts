@@ -64,8 +64,19 @@ test('eight long-name players render a complete share image at 320px without doc
   const image=page.locator('.share-image img')
   await expect(image).toBeVisible({timeout:15000})
   expect(await image.evaluate(node=>(node as HTMLImageElement).naturalHeight)).toBeGreaterThan(1500)
-  const overflow=await page.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,
-    elements:[...document.querySelectorAll('main *')].filter(element=>{const box=element.getBoundingClientRect();return box.width>0&&(box.right>innerWidth+1||box.left< -1)}).map(element=>({tag:element.tagName,class:element.className,width:element.getBoundingClientRect().width,text:element.textContent?.slice(0,60)}))}))
+  const overflow=await page.evaluate(()=>{
+    const result={width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+      elements:[...document.querySelectorAll('main *')].filter(element=>{const box=element.getBoundingClientRect();return box.width>0&&(box.right>innerWidth+1||box.left< -1)}).map(element=>({tag:element.tagName,class:element.className,width:element.getBoundingClientRect().width,text:element.textContent?.slice(0,60)})),
+      internal:[...document.querySelectorAll('select,summary,textarea')].map(element=>({tag:element.tagName,text:element instanceof HTMLSelectElement?element.selectedOptions[0]?.text:element.textContent?.slice(0,45),client:element.clientWidth,scroll:element.scrollWidth})),probes:{} as Record<string,number>}
+    if(result.documentWidth>innerWidth){
+      // Diagnose anonymous WebKit overflow; restore every probe and retain the
+      // original assertion below. These styles cannot turn a failure into a pass.
+      for(const [name,css] of Object.entries({select:'select{display:none!important}',native:'select{appearance:none!important}',marker:'summary::marker{content:""!important}summary::-webkit-details-marker{display:none!important}',details:'details[open]{display:block!important}',preview:'.result-share{display:none!important}',ledger:'.result-settlement{display:none!important}',menu:'.route-menu{display:none!important}'})){
+        const style=document.createElement('style');style.textContent=css;document.head.append(style);result.probes[name]=document.documentElement.scrollWidth;style.remove()
+      }
+    }
+    return result
+  })
   expect(overflow.documentWidth,JSON.stringify(overflow)).toBeLessThanOrEqual(overflow.width)
   for(const player of round.players)await expect(page.getByRole('textbox',{name:'공유할 결과 미리보기'})).toHaveValue(new RegExp(player.name))
 })

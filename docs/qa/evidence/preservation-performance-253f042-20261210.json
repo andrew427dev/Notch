@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-10T14:29:48.672Z",
+  "source": "253f0422fe402fe86bf04aa21cafb614964db9b7",
+  "platform": "linux",
+  "node": "v22.23.5",
+  "archives": [
+    {
+      "release": "v018-notch-027",
+      "zipSha256": "ae0f4b27405d14e3c0d51cfe12fe262db5c98c964c17b9de82babc84eb5b83e2",
+      "publicAssets": 10,
+      "matched": true,
+      "source": "verified-repository-fixture"
+    },
+    {
+      "release": "v019-notch-028",
+      "zipSha256": "c1ae29606b0dac89f5bc6721c123a9137e2f71a886b18ee33522f18521bdf048",
+      "publicAssets": 10,
+      "matched": true,
+      "source": "published-github-release"
+    }
+  ],
+  "candidateBuild": {
+    "source": "253f0422fe402fe86bf04aa21cafb614964db9b7",
+    "inputSha256": "3f9544f4c908da792e4a02f7c13de6222a581cd3316746ab6bab1cc9bae7d74d",
+    "version": "0.3.0",
+    "cacheVersion": "golf-ledger-ee20d85acf0304fb",
+    "publicAssets": 10,
+    "assets": {
+      "_headers": "c9992fbdab8e0da31f8e0cc4d7683ac27ce1630a1a57af8a1e4523cf8b7c8cbb",
+      "assets/index-7UQ8wf2r.css": "44d0135903d22f99b969da012dbf5df0626ecb0fb79f36ec86596c4fe8b2ecd6",
+      "assets/index-Dj4irmOx.js": "ea3ba68b9d257c90e559a068e3d93300fcebcd49cb964baad49391ebae3d3363",
+      "assets/ocr.worker-vT2jiJ7d.js": "5fe0056dd685ae54f8f7645a8785fe10284497714b8f558c861a73ca4cc9b377",
+      "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+      "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+      "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+      "index.html": "b1bd3d843ef61e0382419351df5328f4f24524ae2eb9b09fcc1a8d4baa6aeefa",
+      "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+      "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+      "sw.js": "4a8b8af3e5ad6ee0e97c0e39ac2c216701a05008448658827a59ac1c2a641825"
+    },
+    "matched": true
+  },
+  "upgrades": [
+    {
+      "from": "v018",
+      "to": "v019",
+      "targetVersion": "0.2.8",
+      "targetSource": "ee55392d259dc8d8c5452d3a827b819bc5db265f",
+      "targetCacheVersion": "golf-ledger-5fcb6ebcdef24f23",
+      "sameOrigin": true,
+      "preservedRounds": 3,
+      "presetRevisions": 2,
+      "setupAndRuleDraftDuringUpdate": true,
+      "unsavedScoreDuringUpdate": true,
+      "explicitScoreSaveAfterUpdate": true,
+      "offlineReload": true,
+      "offlineNewTab": true,
+      "independentBackupRestore": true
+    },
+    {
+      "from": "v019",
+      "to": "candidate",
+      "targetVersion": "0.3.0",
+      "targetSource": "253f0422fe402fe86bf04aa21cafb614964db9b7",
+      "targetCacheVersion": "golf-ledger-ee20d85acf0304fb",
+      "sameOrigin": true,
+      "preservedRounds": 3,
+      "presetRevisions": 2,
+      "setupAndRuleDraftDuringUpdate": true,
+      "unsavedScoreDuringUpdate": true,
+      "explicitScoreSaveAfterUpdate": true,
+      "offlineReload": true,
+      "offlineNewTab": true,
+      "independentBackupRestore": true
+    }
+  ],
+  "interruptions": [
+    {
+      "operation": "score",
+      "pendingWriteKilled": true,
+      "oldCurrentAndCheckpointPreserved": true,
+      "committedWriteKilled": true,
+      "newCurrentAndCheckpointPreserved": true,
+      "signal": "SIGKILL",
+      "scope": "isolated persistent Chromium process group, actual storage module"
+    },
+    {
+      "operation": "restore",
+      "pendingWriteKilled": true,
+      "oldCurrentAndCheckpointPreserved": true,
+      "committedWriteKilled": true,
+      "newCurrentAndCheckpointPreserved": true,
+      "signal": "SIGKILL",
+      "scope": "isolated persistent Chromium process group, actual storage module"
+    }
+  ],
+  "benchmarks": [
+    {
+      "shape": "independent",
+      "count": 100,
+      "times": {
+        "generateMs": 25.9,
+        "idbWriteMs": 7.8,
+        "idbReadMs": 4.8,
+        "familyIndexMs": 0.4,
+        "statisticsIndexMs": 0,
+        "searchMs": 0.5,
+        "backupSerializeMs": 5.6,
+        "backupFileReadValidateMs": 14.4,
+        "restoreWriteMs": 13.5,
+        "singleRecordWriteMs": 3.9,
+        "historyColdOpenMs": 1908,
+        "historySearchMs": 44,
+        "statisticsHashRouteMs": 15
+      },
+      "backupBytes": 699925,
+      "backupReader": "whole-file",
+      "rounds": 100,
+      "families": 100,
+      "statisticsRounds": 100,
+      "searchMatches": 100,
+      "restoredRounds": 100,
+      "memory": {
+        "usedJSHeapSize": 10000000,
+        "totalJSHeapSize": 14300000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "independent",
+      "count": 1000,
+      "times": {
+        "generateMs": 69.7,
+        "idbWriteMs": 31.5,
+        "idbReadMs": 24.3,
+        "familyIndexMs": 1.3,
+        "statisticsIndexMs": 0.6,
+        "searchMs": 1.7,
+        "backupSerializeMs": 35.8,
+        "backupFileReadValidateMs": 93,
+        "restoreWriteMs": 103.8,
+        "singleRecordWriteMs": 44.3,
+        "historyColdOpenMs": 1998,
+        "historySearchMs": 36,
+        "statisticsHashRouteMs": 20
+      },
+      "backupBytes": 6999925,
+      "backupReader": "whole-file",
+      "rounds": 1000,
+      "families": 1000,
+      "statisticsRounds": 1000,
+      "searchMatches": 1000,
+      "restoredRounds": 1000,
+      "memory": {
+        "usedJSHeapSize": 42100000,
+        "totalJSHeapSize": 72200000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "independent",
+      "count": 10000,
+      "times": {
+        "generateMs": 539,
+        "idbWriteMs": 310.2,
+        "idbReadMs": 218.9,
+        "familyIndexMs": 5.3,
+        "statisticsIndexMs": 2.7,
+        "searchMs": 20,
+        "backupSerializeMs": 414.3,
+        "backupFileReadValidateMs": 1042.8,
+        "restoreWriteMs": 1263.9,
+        "singleRecordWriteMs": 490.5,
+        "historyColdOpenMs": 2072,
+        "historySearchMs": 53,
+        "statisticsHashRouteMs": 108
+      },
+      "backupBytes": 70017925,
+      "backupReader": "streamed-records",
+      "rounds": 10000,
+      "families": 10000,
+      "statisticsRounds": 10000,
+      "searchMatches": 10000,
+      "restoredRounds": 10000,
+      "memory": {
+        "usedJSHeapSize": 521000000,
+        "totalJSHeapSize": 588000000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 100,
+      "times": {
+        "generateMs": 16.9,
+        "idbWriteMs": 8.2,
+        "idbReadMs": 2.7,
+        "familyIndexMs": 0.3,
+        "statisticsIndexMs": 0,
+        "searchMs": 0.3,
+        "backupSerializeMs": 3.7,
+        "backupFileReadValidateMs": 15.5,
+        "restoreWriteMs": 16.1,
+        "singleRecordWriteMs": 6,
+        "historyColdOpenMs": 1923,
+        "historySearchMs": 42,
+        "statisticsHashRouteMs": 8
+      },
+      "backupBytes": 703281,
+      "backupReader": "whole-file",
+      "rounds": 100,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 100,
+      "restoredRounds": 100,
+      "memory": {
+        "usedJSHeapSize": 10000000,
+        "totalJSHeapSize": 13400000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 1000,
+      "times": {
+        "generateMs": 69,
+        "idbWriteMs": 42.5,
+        "idbReadMs": 31,
+        "familyIndexMs": 1.4,
+        "statisticsIndexMs": 0.6,
+        "searchMs": 1.8,
+        "backupSerializeMs": 36.6,
+        "backupFileReadValidateMs": 99.6,
+        "restoreWriteMs": 111.4,
+        "singleRecordWriteMs": 45.9,
+        "historyColdOpenMs": 1986,
+        "historySearchMs": 28,
+        "statisticsHashRouteMs": 8
+      },
+      "backupBytes": 7034780,
+      "backupReader": "whole-file",
+      "rounds": 1000,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 1000,
+      "restoredRounds": 1000,
+      "memory": {
+        "usedJSHeapSize": 47400000,
+        "totalJSHeapSize": 76600000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 10000,
+      "times": {
+        "generateMs": 542.2,
+        "idbWriteMs": 298.1,
+        "idbReadMs": 219.6,
+        "familyIndexMs": 6.7,
+        "statisticsIndexMs": 2.4,
+        "searchMs": 20.7,
+        "backupSerializeMs": 415.8,
+        "backupFileReadValidateMs": 1027,
+        "restoreWriteMs": 1290.2,
+        "singleRecordWriteMs": 509.2,
+        "historyColdOpenMs": 1927,
+        "historySearchMs": 41,
+        "statisticsHashRouteMs": 10
+      },
+      "backupBytes": 70376779,
+      "backupReader": "streamed-records",
+      "rounds": 10000,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 10000,
+      "restoredRounds": 10000,
+      "memory": {
+        "usedJSHeapSize": 521000000,
+        "totalJSHeapSize": 588000000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "navigationScope": {
+        "historyColdOpenMs": "Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.",
+        "statisticsHashRouteMs": "Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click."
+      },
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "statisticsHashRouteMs": 1000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    }
+  ],
+  "status": "passed",
+  "stage": "scale correction-chain 10000",
+  "completedAt": "2026-12-10T14:30:44.273Z"
+}

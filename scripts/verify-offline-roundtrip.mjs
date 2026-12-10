@@ -27,11 +27,18 @@ async function saveScores(page, hole, scores, action) {
     await expect(stored, label).toHaveText(String(score))
     await expect(field, label).toHaveValue(String(score))
   }
-  await page.getByRole('button', {name:action, exact:true}).click()
+  const actionName=action==='next'
+    ?/^(?:저장하고 다음 홀|다음 홀|파로 채우고 다음 홀)$/
+    :/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/
+  await page.getByRole('button', {name:actionName, exact:true}).click()
 }
 
 async function expectTwoHoleResult(page) {
-  await expect(page.getByRole('heading', {name:'선수 1 +2 P'})).toBeVisible()
+  const first=page.getByRole('button', {name:'선수 1 상대별 장부', exact:true})
+  await first.click()
+  const ledger=page.getByRole('region', {name:'선택한 선수의 상대별 장부'})
+  await expect(ledger.getByRole('heading', {name:'선수 1', exact:true})).toBeVisible()
+  await expect(ledger.locator(':scope > strong')).toHaveText('+2 P')
   const second = page.getByRole('row').filter({has:page.getByRole('button', {name:'선수 2 상대별 장부', exact:true})})
   await expect(second.getByRole('cell').last()).toHaveText('-2')
 }
@@ -72,7 +79,7 @@ export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
     await page.getByRole('button', {name:'라운드 시작', exact:true}).click()
     await expect(page.getByRole('heading', {name:'실시간 스코어카드'})).toBeVisible()
     const ledger = page.url().replace('/live/', '/result/')
-    await saveScores(page, 1, [4,5], '저장하고 다음 홀')
+    await saveScores(page, 1, [4,5], 'next')
     await expect(page.getByRole('button', {name:'2번 홀', exact:true})).toHaveAttribute('aria-current', 'step')
 
     await live.setOffline(true)
@@ -80,7 +87,7 @@ export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
     await page.reload({waitUntil:'domcontentloaded'})
     await page.setViewportSize({width:844, height:390})
     await page.getByRole('button', {name:'2번 홀', exact:true}).click()
-    await saveScores(page, 2, [3,4], '현재 홀 저장·결과 보기')
+    await saveScores(page, 2, [3,4], 'result')
     await expectTwoHoleResult(page)
     await page.close()
 

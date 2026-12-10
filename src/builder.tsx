@@ -3,6 +3,8 @@ import {useState} from 'react'
 import {type Game,type GameType,type Rules} from './engine'
 import {Btn,Field,Num,Select,games} from './fields'
 import type {Saved} from './records'
+import {activeRuleNotes} from './setup-summary'
+import './setup-design.css'
 export function template(type:GameType):Game{
   const game:Game={id:crypto.randomUUID(),type,unit:1}
   if(type==='nassau'||type==='match')game.pair=[0,1]
@@ -17,13 +19,14 @@ export function Builder({rules,set,context}:{rules:Rules,set:(r:Rules)=>void,con
   }
   const [mode,setMode]=useState('simple')
   const after=rules.after
-  return <><Select label="선핸디 기준" value={rules.basis} options={{gross:'총타',net:'네트'}} onChange={v=>edit(r=>{r.basis=v})}/><p className="field-hint">{rules.basis==='gross'?'총타(Gross)로 계산합니다. 등록한 플레이 핸디는 차감하지 않습니다.':'Net으로 계산합니다. 플레이 핸디를 홀 난도에 따라 배분해 차감합니다.'} 입력 표기를 바꿔도 이 계산 기준은 바뀌지 않습니다.</p><div className="mode-tabs" aria-label="설정 범위"><button aria-pressed={mode==='simple'} onClick={()=>setMode('simple')}>간편 설정</button><button aria-pressed={mode==='advanced'} onClick={()=>setMode('advanced')}>고급 설정</button></div>{mode==='simple'?<><h3>게임과 기준</h3>{rules.games.map((g,i)=><fieldset key={g.id}><legend>{games[g.type]}</legend><p>{explanations[g.type][0]}</p>
+  const notes=activeRuleNotes(rules)
+  return <><Select label="선핸디 기준" value={rules.basis} options={{gross:'총타',net:'네트'}} onChange={v=>edit(r=>{r.basis=v})}/><p className="field-hint">{rules.basis==='gross'?'총타(Gross)로 계산합니다. 등록한 플레이 핸디는 차감하지 않습니다.':'Net으로 계산합니다. 플레이 핸디를 홀 난도에 따라 배분해 차감합니다.'} 입력 표기를 바꿔도 이 계산 기준은 바뀌지 않습니다.</p><section className="active-rules" aria-label="적용 중인 추가 규칙"><h3>적용 중인 추가 규칙</h3>{notes.length?<ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul>:<p>후핸디·배판·보너스·한도 없이 기본 게임으로 계산합니다.</p>}</section><div className="mode-tabs" aria-label="설정 범위"><button aria-pressed={mode==='simple'} onClick={()=>setMode('simple')}>간편 설정</button><button aria-pressed={mode==='advanced'} onClick={()=>setMode('advanced')}>고급 설정</button></div>{mode==='simple'?<><h3>게임과 기준</h3>{rules.games.map((g,i)=><fieldset key={g.id}><legend>{games[g.type]}</legend><p>{explanations[g.type][0]}</p>
     {g.type!=='stableford'&&g.type!=='nassau'&&<Num label={g.type==='stroke'?'타당 기준 P':'기준 포인트 P'} value={g.unit} onChange={n=>edit(r=>{r.games[i].unit=n})}/>}
     {g.type==='stableford'&&<p>경기점수는 알바트로스 이하 5점·이글 4점·버디 3점·파 2점·보기 1점·더블보기 이상 0점입니다. 고급 설정에서 대상 배수를 추가할 수 있습니다.</p>}
     {g.pair?.map((p,k)=>context?<Field key={k} label={'대결 선수 '+(k+1)} error={!context.players[p]||g.pair![0]===g.pair![1]?'서로 다른 참가 선수 2명을 선택하세요.':undefined}><select value={p} onChange={e=>edit(r=>{r.games[i].pair![k]=+e.target.value})}>{!context.players[p]&&<option value={p}>참가 선수 선택 필요</option>}{context.players.map((player,seat)=><option key={player.id} value={seat}>{player.name||`${seat+1}번 선수`}</option>)}</select></Field>:<Num key={k} label={'대결 선수 자리 '+(k+1)} min={1} max={8} value={p+1} onChange={n=>edit(r=>{r.games[i].pair![k]=n-1})}/>)}
     {g.type==='nassau'&&context?.holes.length===9&&<p className="field-error">나소는 18홀 게임입니다. 라운드 설정에서 18홀로 바꾸거나 게임을 제외하세요.</p>}
     {g.type==='nassau'&&<><Select label="구간 승부" value={g.mode!} options={{stroke:'타수 합',match:'홀 승차'}} onChange={v=>edit(r=>{r.games[i].mode=v})}/>{g.segments!.map((n,k)=><Num key={k} label={['전반 P','후반 P','전체 P'][k]} value={n} onChange={v=>edit(r=>{r.games[i].segments![k]=v})}/>)}</>}
-    <Btn disabled={rules.games.length===1} onClick={()=>edit(r=>{r.games.splice(i,1);for(const m of [...r.factors,r.bonus])if(m.targets)m.targets=m.targets.filter(id=>id!==g.id)})}>게임 제외</Btn></fieldset>)}
+    {rules.games.length>1&&<Btn onClick={()=>edit(r=>{r.games.splice(i,1);for(const m of [...r.factors,r.bonus])if(m.targets)m.targets=m.targets.filter(id=>id!==g.id)})}>게임 제외</Btn>}</fieldset>)}
     <Select label="추가할 게임" value={add} options={games} onChange={setAdd}/>{add==='nassau'&&context?.holes.length===9&&<p>나소를 적용하려면 라운드 설정에서 18홀을 선택하세요.</p>}<Btn disabled={rules.games.length>=12} onClick={()=>edit(r=>{r.games.push(template(add))})}>게임 추가</Btn>
     </>:<><h3>적용 조건</h3><details><summary>용어 안내</summary><p>배판은 지정한 게임의 포인트에 배수를 적용합니다. 후핸디는 지정 홀의 타수, 후반 구간 타수 또는 최종 포인트를 조정합니다.</p><p>버디는 파보다 1타, 이글은 2타 적게 친 기록입니다. 보너스는 조건을 충족한 선수에게 더하는 포인트입니다.</p><p>동점은 같은 점수로 승자가 정해지지 않은 상태입니다. 이월은 미결 스킨을 다음 홀에 더합니다. 한도는 한 쌍 또는 각 선수 전체의 순포인트 절댓값을 제한합니다.</p></details><details><summary>핸디캡 · 후핸디</summary>
     <Select label="후핸디 방식" value={after.mode} options={{off:'사용 안 함',fixed:'지정 홀부터 홀당 차감',front:'구간 · 전반 차이로 후반에 배정',total:'총합 · 최종 타차만큼 포인트 반환'}} onChange={v=>edit(r=>{r.after.mode=v;if(v==='total')r.after.totalRate??=1})}/>

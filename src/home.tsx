@@ -51,10 +51,7 @@ export function RoundHome({brand,rounds,ready,error,notice,start,openRound,prese
           <button onClick={result} aria-label="결과 장부" className="home-ledger">결과 장부<small>선수별 포인트와 계산 근거</small></button>
           <button onClick={presets} aria-label="나만의 프리셋" className={current?'home-presets':''}>나만의 프리셋<small>저장한 모임 룰</small></button>
         </section></div>
-        <section className="home-recent"><h2>최근 기록</h2>
-          {latest?<button onClick={()=>openRound(latest)}><span><b>{latest.title}</b><small>{latest.date} · {latest.holes.length}홀 · {latest.players.length}명 · {roundStatus(latest)}{latest.previous?' · 정정판':''}</small></span><strong>보기</strong></button>:
-          <p>{current?'다른 라운드 기록이 없습니다.':'저장한 라운드가 여기에 표시됩니다.'}</p>}
-        </section><p className="storage-note">현재 브라우저·이 주소에 저장됩니다. 기기 이동 전 라운드 기록에서 백업하세요.</p><button className="home-help" onClick={help}>설치·도움말</button></>}
+        {latest?<section className="home-recent"><h2>최근 기록</h2><button onClick={()=>openRound(latest)}><span><b>{latest.title}</b><small>{latest.date} · {latest.holes.length}홀 · {latest.players.length}명 · {roundStatus(latest)}{latest.previous?' · 정정판':''}</small></span><strong>보기</strong></button></section>:<p className="home-recent-empty">{current?'다른 라운드 기록이 없습니다.':'완료한 라운드는 기록에서 다시 볼 수 있습니다.'}</p>}<p className="storage-note">현재 브라우저·이 주소에 저장됩니다. 기기 이동 전 라운드 기록에서 백업하세요.</p><button className="home-help" onClick={help}>설치·도움말</button></>}
       {notice&&<output aria-live="polite">{notice}</output>}
     </div><nav aria-label="주요 메뉴"><a href="#/home" aria-current="page"><i className="icon-home"/>라운드</a>
       <button onClick={presets}><i className="icon-presets"/>프리셋</button><button onClick={history}><i className="icon-history"/>라운드 기록</button></nav></main>

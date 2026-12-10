@@ -42,7 +42,7 @@ test('saving course par preserves an invalid score draft until explicitly discar
   await expect(score(page)).toHaveValue('-')
   await expect(score(page)).toHaveAttribute('data-dirty', 'true')
   await expect(row(page)).toContainText('내 입력 기준은 파 4')
-  await page.getByRole('button', {name:'저장하고 다음 홀', exact:true}).click()
+  await page.getByRole('button', {name:/^(?:다음 홀|파로 채우고 다음 홀)$/, exact:true}).click()
   await expect(page.getByRole('heading', {name:'01번 홀', exact:true})).toBeVisible()
   expect(await savedScore(page)).toBeNull()
   await row(page).getByRole('button', {name:'저장된 값 사용', exact:true}).click()

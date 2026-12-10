@@ -25,7 +25,7 @@ test('backup reads records saved by another visible window and restores them ind
   await writer.getByLabel('코스 이름').fill('백업에 포함할 라운드')
   await writer.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await writer.getByLabel('선수 1 타수',{exact:true}).fill('+2')
-  await writer.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
+  await writer.getByRole('button',{name:/^(?:다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
   await expect(writer.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
   const backup=await downloadBackup(page)
   expect(backup.data.presets.map((p:{name:string})=>p.name)).toEqual(['다른 창에서 저장'])

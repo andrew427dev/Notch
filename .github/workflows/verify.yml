@@ -13,6 +13,7 @@ on:
         options: [ubuntu-24.04, macos-15]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
@@ -29,21 +30,35 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Reuse a verified candidate only for an identical merged tree
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/reuse-candidate.mjs "$RUNNER_TEMP/notch-release"
       - name: Dependency advisory scan
         id: advisory
         continue-on-error: true
         run: node scripts/audit-dependencies.mjs
-      - run: npm test
+      - name: Run unit and integration tests
+        if: steps.reuse.outputs.reused != 'true'
+        run: |
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/unit-tests.tap"
       - run: npm run build
+        if: steps.reuse.outputs.reused != 'true'
       - run: npx --no-install playwright install --with-deps chromium webkit
-      - run: npm run e2e
+        if: steps.reuse.outputs.reused != 'true'
+      - name: Run browser regression
+        if: steps.reuse.outputs.reused != 'true'
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/browser-tests.json" npm run e2e -- --reporter=list,json
       - name: Verify backup recovery through the archived v015 app
+        if: steps.reuse.outputs.reused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           NOTCH_ROLLBACK_ZIP: ${{ runner.temp }}/v015/notch-pages.zip
         run: |
           gh release download v015-notch-address --pattern notch-pages.zip --dir "$RUNNER_TEMP/v015"
-          npx --no-install playwright test --config=playwright.rollback.config.ts
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/rollback-tests.json" npx --no-install playwright test --config=playwright.rollback.config.ts --reporter=list,json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -58,6 +73,18 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 3
+      - name: Preserve OCR measurements and browser results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: candidate-measurements
+          path: |
+            test-results/**/attachments/*.json
+            ${{ runner.temp }}/unit-tests.tap
+            ${{ runner.temp }}/browser-tests.json
+            ${{ runner.temp }}/rollback-tests.json
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Preserve dependency advisory result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -71,7 +98,11 @@ jobs:
           AUDIT_OUTCOME: ${{ steps.advisory.outcome }}
         run: test "$AUDIT_OUTCOME" = success
       - name: Package tested Pages build
+        if: steps.reuse.outputs.reused != 'true'
         run: node scripts/package-release.mjs "$RUNNER_TEMP/notch-release"
+      - name: Record candidate validation without changing the original build manifest
+        if: steps.reuse.outputs.reused != 'true'
+        run: node scripts/candidate-evidence.mjs "$RUNNER_TEMP/notch-release" "$RUNNER_TEMP/unit-tests.tap" "$RUNNER_TEMP/browser-tests.json" "$RUNNER_TEMP/rollback-tests.json" dependency-audit.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notch-pages

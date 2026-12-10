@@ -1,4 +1,5 @@
 import {grossFromText,type Notation} from './score.ts'
+import {checkPhotoSize} from './photo-limits.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
 export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
@@ -138,6 +139,7 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
 }
 
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
+  checkPhotoSize(bitmap)
   const error=photoMappingError(g,holes)
   if(error)throw Error(error)
   const angle=((g.rotate%4)+4)%4,scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height)),iw=Math.max(1,Math.round(bitmap.width*scale)),ih=Math.max(1,Math.round(bitmap.height*scale))

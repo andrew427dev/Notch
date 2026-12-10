@@ -1,0 +1,1580 @@
+{
+  "date": "2026-12-10",
+  "fileKey": "lnxy0SuEb4FUmj7i4HYW22",
+  "pageId": "72:223",
+  "screens": [
+    {
+      "id": "74:231",
+      "name": "Live / Saved / 4 players / 390",
+      "width": 390,
+      "height": 1074
+    },
+    {
+      "id": "74:297",
+      "name": "Live / Editing / 4 players / 390",
+      "width": 390,
+      "height": 1066
+    },
+    {
+      "id": "74:363",
+      "name": "Live / Error / 4 players / 390",
+      "width": 390,
+      "height": 1101
+    },
+    {
+      "id": "74:429",
+      "name": "Live / Empty / 8 players / 390",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:539",
+      "name": "Live / Empty / 4 players / 320",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "id": "74:605",
+      "name": "Setup / Course players rules",
+      "width": 390,
+      "height": 930
+    },
+    {
+      "id": "74:645",
+      "name": "Builder / Simple with live summary",
+      "width": 390,
+      "height": 1018
+    },
+    {
+      "id": "74:683",
+      "name": "Builder / Advanced relevant conditions",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:711",
+      "name": "Presets / Compact library",
+      "width": 390,
+      "height": 878
+    },
+    {
+      "id": "74:753",
+      "name": "Result / Complete before finalization",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:792",
+      "name": "Result / Provisional",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:814",
+      "name": "Result / Final and correction",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:836",
+      "name": "Photo / Choose and map",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:858",
+      "name": "Photo / Conflict and selected review",
+      "width": 390,
+      "height": 899
+    },
+    {
+      "id": "74:888",
+      "name": "Photo / Failure cancellation and stale data",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:905",
+      "name": "Backup / Preserve and restore",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:926",
+      "name": "History / Search and revisions",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:958",
+      "name": "Stats / Interpretable aggregate",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "74:983",
+      "name": "Help / Task focused",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "78:776",
+      "name": "Live / Dark / System theme",
+      "width": 390,
+      "height": 1074
+    },
+    {
+      "id": "78:793",
+      "name": "Desktop / Score overview and entry",
+      "width": 1360,
+      "height": 1114
+    },
+    {
+      "id": "78:833",
+      "name": "Desktop / Photo approval review",
+      "width": 960,
+      "height": 844
+    },
+    {
+      "id": "78:847",
+      "name": "Desktop / Rule settings",
+      "width": 960,
+      "height": 844
+    },
+    {
+      "id": "84:995",
+      "name": "Prototype / Preset JSON · system file selection",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "84:1007",
+      "name": "Photo / Scorecard selected · ready to read",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "84:1029",
+      "name": "Photo / Applied · scorecard",
+      "width": 390,
+      "height": 1125
+    },
+    {
+      "id": "84:1233",
+      "name": "Photo / Confirm leaving review",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "84:1256",
+      "name": "Live / Next hole / 8 players / 390",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "84:1385",
+      "name": "Live / Next hole / 4 players / 320",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "id": "84:1466",
+      "name": "Desktop / Photo approval saved",
+      "width": 1360,
+      "height": 1114
+    },
+    {
+      "id": "86:1315",
+      "name": "Data protection / Setup · already started",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "86:1332",
+      "name": "Data protection / Result · arithmetic range recovery",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "86:1350",
+      "name": "Data protection / Backup · unchanged merge preview",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "91:1337",
+      "name": "Data protection / Screen error · preserve original",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "91:1346",
+      "name": "Data protection / Backup · damaged record replace preview",
+      "width": 390,
+      "height": 911
+    },
+    {
+      "id": "91:1390",
+      "name": "Live / Two-tab conflict · stored score and unsaved draft",
+      "width": 390,
+      "height": 875
+    },
+    {
+      "id": "95:1385",
+      "name": "Live / Conflict resolved · 3 gross",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1423",
+      "name": "Live / Conflict resolved · 5 gross",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1461",
+      "name": "Backup / File selection · no restore pending",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1475",
+      "name": "Backup / Choose a sample JSON",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1491",
+      "name": "Backup / Restored · previous snapshot available",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1507",
+      "name": "Result / Recovery copy · original retained",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1519",
+      "name": "Photo / Source A · selected score cell",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1535",
+      "name": "Photo / Source B · selected score cell",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1619",
+      "name": "Backup / Download requested · device confirmation",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1631",
+      "name": "Help / Android install",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "95:1557",
+      "name": "Home / Round dashboard · recovery retry",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "96:1533",
+      "name": "Live / New round · no entered holes",
+      "width": 390,
+      "height": 1074
+    },
+    {
+      "id": "96:1550",
+      "name": "Live / First missing hole · resumed",
+      "width": 390,
+      "height": 1074
+    },
+    {
+      "id": "96:1567",
+      "name": "Live / Correction copy · original finalized",
+      "width": 390,
+      "height": 1074
+    }
+  ],
+  "prototype": {
+    "count": 105,
+    "invalidNavigationTargets": [],
+    "links": [
+      {
+        "id": "84:1124",
+        "node": "74:293",
+        "screen": "74:231",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "80:942",
+        "node": "74:295",
+        "screen": "74:231",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1464",
+        "node": "74:359",
+        "screen": "74:297",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1744",
+        "node": "74:361",
+        "screen": "74:297",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1741",
+        "node": "74:427",
+        "screen": "74:363",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1462",
+        "node": "74:535",
+        "screen": "74:429",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1745",
+        "node": "74:537",
+        "screen": "74:429",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1383",
+        "node": "74:532",
+        "screen": "74:429",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1256"
+      },
+      {
+        "id": "84:1463",
+        "node": "74:601",
+        "screen": "74:539",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1746",
+        "node": "74:603",
+        "screen": "74:539",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1460",
+        "node": "74:598",
+        "screen": "74:539",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1385"
+      },
+      {
+        "id": "95:1728",
+        "node": "74:639",
+        "screen": "74:605",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:645"
+      },
+      {
+        "id": "96:1821",
+        "node": "74:643",
+        "screen": "74:605",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "96:1533"
+      },
+      {
+        "id": "84:1113",
+        "node": "74:654",
+        "screen": "74:645",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:683"
+      },
+      {
+        "id": "84:1115",
+        "node": "74:681",
+        "screen": "74:645",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:711"
+      },
+      {
+        "id": "84:1114",
+        "node": "84:1025",
+        "screen": "74:683",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:645"
+      },
+      {
+        "id": "95:1729",
+        "node": "74:709",
+        "screen": "74:683",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:605"
+      },
+      {
+        "id": "80:943",
+        "node": "74:722",
+        "screen": "74:711",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:645"
+      },
+      {
+        "id": "84:1110",
+        "node": "74:724",
+        "screen": "74:711",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:995"
+      },
+      {
+        "id": "95:1755",
+        "node": "I74:726;73:321",
+        "screen": "74:711",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:605"
+      },
+      {
+        "id": "95:1756",
+        "node": "I74:737;73:321",
+        "screen": "74:711",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:605"
+      },
+      {
+        "id": "80:945",
+        "node": "74:762",
+        "screen": "74:753",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:814"
+      },
+      {
+        "id": "80:946",
+        "node": "74:764",
+        "screen": "74:753",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:231"
+      },
+      {
+        "id": "95:1730",
+        "node": "74:799",
+        "screen": "74:792",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:231"
+      },
+      {
+        "id": "96:1822",
+        "node": "74:801",
+        "screen": "74:792",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "96:1550"
+      },
+      {
+        "id": "95:1731",
+        "node": "74:832",
+        "screen": "74:814",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:926"
+      },
+      {
+        "id": "96:1824",
+        "node": "74:834",
+        "screen": "74:814",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "96:1567"
+      },
+      {
+        "id": "84:1116",
+        "node": "74:847",
+        "screen": "74:836",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1007"
+      },
+      {
+        "id": "95:1723",
+        "node": "95:1552",
+        "screen": "74:858",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1519"
+      },
+      {
+        "id": "95:1724",
+        "node": "95:1554",
+        "screen": "74:858",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1535"
+      },
+      {
+        "id": "84:1120",
+        "node": "74:884",
+        "screen": "74:858",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1029"
+      },
+      {
+        "id": "84:1250",
+        "node": "84:1022",
+        "screen": "74:858",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1233"
+      },
+      {
+        "id": "84:1122",
+        "node": "74:897",
+        "screen": "74:888",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1007"
+      },
+      {
+        "id": "84:1251",
+        "node": "74:899",
+        "screen": "74:888",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1233"
+      },
+      {
+        "id": "95:1709",
+        "node": "74:913",
+        "screen": "74:905",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1708",
+        "node": "74:916",
+        "screen": "74:905",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1475"
+      },
+      {
+        "id": "95:1711",
+        "node": "74:922",
+        "screen": "74:905",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1491"
+      },
+      {
+        "id": "95:1710",
+        "node": "74:924",
+        "screen": "74:905",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "95:1734",
+        "node": "74:941",
+        "screen": "74:926",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:814"
+      },
+      {
+        "id": "95:1735",
+        "node": "74:945",
+        "screen": "74:926",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:429"
+      },
+      {
+        "id": "95:1732",
+        "node": "74:949",
+        "screen": "74:926",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "95:1733",
+        "node": "74:951",
+        "screen": "74:926",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:958"
+      },
+      {
+        "id": "95:1736",
+        "node": "74:976",
+        "screen": "74:958",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:926"
+      },
+      {
+        "id": "95:1737",
+        "node": "74:991",
+        "screen": "74:983",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1631"
+      },
+      {
+        "id": "95:1739",
+        "node": "74:997",
+        "screen": "74:983",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "84:1465",
+        "node": "78:791",
+        "screen": "78:776",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1747",
+        "node": "78:792",
+        "screen": "78:776",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1742",
+        "node": "78:832",
+        "screen": "78:793",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1566",
+        "node": "78:845",
+        "screen": "78:833",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1466"
+      },
+      {
+        "id": "84:1115",
+        "node": "84:1228",
+        "screen": "78:847",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:711"
+      },
+      {
+        "id": "84:1111",
+        "node": "84:1003",
+        "screen": "84:995",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:645"
+      },
+      {
+        "id": "84:1112",
+        "node": "84:1005",
+        "screen": "84:995",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:711"
+      },
+      {
+        "id": "84:1117",
+        "node": "84:1018",
+        "screen": "84:1007",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:858"
+      },
+      {
+        "id": "84:1255",
+        "node": "84:1020",
+        "screen": "84:1007",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "84:1233"
+      },
+      {
+        "id": "84:1125",
+        "node": "84:1044",
+        "screen": "84:1029",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "80:942",
+        "node": "84:1045",
+        "screen": "84:1029",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1254",
+        "node": "84:1237",
+        "screen": "84:1233",
+        "trigger": "ON_CLICK",
+        "action": "GO_BACK",
+        "destination": null
+      },
+      {
+        "id": "84:1253",
+        "node": "84:1238",
+        "screen": "84:1233",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:231"
+      },
+      {
+        "id": "84:1384",
+        "node": "84:1275",
+        "screen": "84:1256",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1748",
+        "node": "84:1276",
+        "screen": "84:1256",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "84:1461",
+        "node": "84:1400",
+        "screen": "84:1385",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "95:1749",
+        "node": "84:1401",
+        "screen": "84:1385",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1743",
+        "node": "84:1489",
+        "screen": "84:1466",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "86:1392",
+        "node": "86:1328",
+        "screen": "86:1315",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:231"
+      },
+      {
+        "id": "86:1393",
+        "node": "86:1330",
+        "screen": "86:1315",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:605"
+      },
+      {
+        "id": "95:1720",
+        "node": "86:1346",
+        "screen": "86:1332",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1721",
+        "node": "86:1348",
+        "screen": "86:1332",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1507"
+      },
+      {
+        "id": "95:1706",
+        "node": "86:1357",
+        "screen": "86:1350",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1475"
+      },
+      {
+        "id": "95:1707",
+        "node": "86:1383",
+        "screen": "86:1350",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "95:1697",
+        "node": "91:1340",
+        "screen": "91:1337",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1696",
+        "node": "91:1342",
+        "screen": "91:1337",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "95:1695",
+        "node": "91:1344",
+        "screen": "91:1337",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1557"
+      },
+      {
+        "id": "95:1702",
+        "node": "91:1353",
+        "screen": "91:1346",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1475"
+      },
+      {
+        "id": "95:1703",
+        "node": "91:1384",
+        "screen": "91:1346",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1704",
+        "node": "91:1386",
+        "screen": "91:1346",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "95:1705",
+        "node": "91:1388",
+        "screen": "91:1346",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1491"
+      },
+      {
+        "id": "95:1698",
+        "node": "91:1421",
+        "screen": "91:1390",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1385"
+      },
+      {
+        "id": "95:1699",
+        "node": "91:1423",
+        "screen": "91:1390",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1423"
+      },
+      {
+        "id": "95:1700",
+        "node": "95:1421",
+        "screen": "95:1385",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1701",
+        "node": "95:1459",
+        "screen": "95:1423",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1713",
+        "node": "95:1471",
+        "screen": "95:1461",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1712",
+        "node": "95:1473",
+        "screen": "95:1461",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1475"
+      },
+      {
+        "id": "95:1714",
+        "node": "95:1485",
+        "screen": "95:1475",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "91:1346"
+      },
+      {
+        "id": "95:1715",
+        "node": "95:1487",
+        "screen": "95:1475",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "86:1350"
+      },
+      {
+        "id": "95:1716",
+        "node": "95:1489",
+        "screen": "95:1475",
+        "trigger": "ON_CLICK",
+        "action": "GO_BACK",
+        "destination": null
+      },
+      {
+        "id": "95:1717",
+        "node": "95:1503",
+        "screen": "95:1491",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1619"
+      },
+      {
+        "id": "95:1718",
+        "node": "95:1505",
+        "screen": "95:1491",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1475"
+      },
+      {
+        "id": "95:1722",
+        "node": "95:1517",
+        "screen": "95:1507",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1725",
+        "node": "95:1533",
+        "screen": "95:1519",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:858"
+      },
+      {
+        "id": "95:1726",
+        "node": "95:1549",
+        "screen": "95:1535",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:858"
+      },
+      {
+        "id": "95:1719",
+        "node": "95:1629",
+        "screen": "95:1619",
+        "trigger": "ON_CLICK",
+        "action": "GO_BACK",
+        "destination": null
+      },
+      {
+        "id": "95:1738",
+        "node": "95:1633",
+        "screen": "95:1631",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "95:1740",
+        "node": "95:1636",
+        "screen": "95:1631",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "95:1461"
+      },
+      {
+        "id": "96:1823",
+        "node": "95:1590",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "96:1550"
+      },
+      {
+        "id": "95:1750",
+        "node": "95:1591",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:605"
+      },
+      {
+        "id": "95:1751",
+        "node": "95:1594",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:836"
+      },
+      {
+        "id": "95:1752",
+        "node": "95:1598",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:814"
+      },
+      {
+        "id": "95:1753",
+        "node": "95:1613",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:711"
+      },
+      {
+        "id": "95:1754",
+        "node": "95:1617",
+        "screen": "95:1557",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:926"
+      },
+      {
+        "id": "96:1654",
+        "node": "96:1548",
+        "screen": "96:1533",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "96:1653",
+        "node": "96:1549",
+        "screen": "96:1533",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "96:1725",
+        "node": "96:1565",
+        "screen": "96:1550",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:792"
+      },
+      {
+        "id": "96:1724",
+        "node": "96:1566",
+        "screen": "96:1550",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      },
+      {
+        "id": "96:1820",
+        "node": "96:1582",
+        "screen": "96:1567",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:753"
+      },
+      {
+        "id": "96:1819",
+        "node": "96:1583",
+        "screen": "96:1567",
+        "trigger": "ON_CLICK",
+        "action": "NAVIGATE_TO",
+        "destination": "74:983"
+      }
+    ]
+  },
+  "contrast": {
+    "screens": [
+      {
+        "id": "74:231",
+        "name": "Live / Saved / 4 players / 390",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "74:297",
+        "name": "Live / Editing / 4 players / 390",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "74:363",
+        "name": "Live / Error / 4 players / 390",
+        "measured": 36,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "74:429",
+        "name": "Live / Empty / 8 players / 390",
+        "measured": 59,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "74:539",
+        "name": "Live / Empty / 4 players / 320",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "74:605",
+        "name": "Setup / Course players rules",
+        "measured": 23,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:645",
+        "name": "Builder / Simple with live summary",
+        "measured": 22,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:683",
+        "name": "Builder / Advanced relevant conditions",
+        "measured": 18,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:711",
+        "name": "Presets / Compact library",
+        "measured": 22,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:753",
+        "name": "Result / Complete before finalization",
+        "measured": 23,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:792",
+        "name": "Result / Provisional",
+        "measured": 13,
+        "unresolved": 0,
+        "minContrast": 5.58
+      },
+      {
+        "id": "74:814",
+        "name": "Result / Final and correction",
+        "measured": 13,
+        "unresolved": 0,
+        "minContrast": 5.66
+      },
+      {
+        "id": "74:836",
+        "name": "Photo / Choose and map",
+        "measured": 13,
+        "unresolved": 1,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:858",
+        "name": "Photo / Conflict and selected review",
+        "measured": 20,
+        "unresolved": 0,
+        "minContrast": 5.58
+      },
+      {
+        "id": "74:888",
+        "name": "Photo / Failure cancellation and stale data",
+        "measured": 10,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:905",
+        "name": "Backup / Preserve and restore",
+        "measured": 13,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:926",
+        "name": "History / Search and revisions",
+        "measured": 18,
+        "unresolved": 0,
+        "minContrast": 6.91
+      },
+      {
+        "id": "74:958",
+        "name": "Stats / Interpretable aggregate",
+        "measured": 16,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "74:983",
+        "name": "Help / Task focused",
+        "measured": 16,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "78:776",
+        "name": "Live / Dark / System theme",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 6.11
+      },
+      {
+        "id": "78:793",
+        "name": "Desktop / Score overview and entry",
+        "measured": 48,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "78:833",
+        "name": "Desktop / Photo approval review",
+        "measured": 58,
+        "unresolved": 0,
+        "minContrast": 5.58
+      },
+      {
+        "id": "78:847",
+        "name": "Desktop / Rule settings",
+        "measured": 25,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "84:995",
+        "name": "Prototype / Preset JSON · system file selection",
+        "measured": 7,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "84:1007",
+        "name": "Photo / Scorecard selected · ready to read",
+        "measured": 9,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "84:1029",
+        "name": "Photo / Applied · scorecard",
+        "measured": 36,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "84:1233",
+        "name": "Photo / Confirm leaving review",
+        "measured": 7,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "84:1256",
+        "name": "Live / Next hole / 8 players / 390",
+        "measured": 59,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "84:1385",
+        "name": "Live / Next hole / 4 players / 320",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "84:1466",
+        "name": "Desktop / Photo approval saved",
+        "measured": 49,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "86:1315",
+        "name": "Data protection / Setup · already started",
+        "measured": 10,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "86:1332",
+        "name": "Data protection / Result · arithmetic range recovery",
+        "measured": 11,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "86:1350",
+        "name": "Data protection / Backup · unchanged merge preview",
+        "measured": 22,
+        "unresolved": 1,
+        "minContrast": 6.91
+      },
+      {
+        "id": "91:1337",
+        "name": "Data protection / Screen error · preserve original",
+        "measured": 5,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "91:1346",
+        "name": "Data protection / Backup · damaged record replace preview",
+        "measured": 28,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "91:1390",
+        "name": "Live / Two-tab conflict · stored score and unsaved draft",
+        "measured": 24,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "95:1385",
+        "name": "Live / Conflict resolved · 3 gross",
+        "measured": 19,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "95:1423",
+        "name": "Live / Conflict resolved · 5 gross",
+        "measured": 19,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "95:1461",
+        "name": "Backup / File selection · no restore pending",
+        "measured": 8,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "95:1475",
+        "name": "Backup / Choose a sample JSON",
+        "measured": 9,
+        "unresolved": 0,
+        "minContrast": 6.91
+      },
+      {
+        "id": "95:1491",
+        "name": "Backup / Restored · previous snapshot available",
+        "measured": 9,
+        "unresolved": 0,
+        "minContrast": 5.66
+      },
+      {
+        "id": "95:1507",
+        "name": "Result / Recovery copy · original retained",
+        "measured": 7,
+        "unresolved": 0,
+        "minContrast": 6.91
+      },
+      {
+        "id": "95:1519",
+        "name": "Photo / Source A · selected score cell",
+        "measured": 19,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "95:1535",
+        "name": "Photo / Source B · selected score cell",
+        "measured": 19,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "95:1619",
+        "name": "Backup / Download requested · device confirmation",
+        "measured": 7,
+        "unresolved": 0,
+        "minContrast": 6.91
+      },
+      {
+        "id": "95:1631",
+        "name": "Help / Android install",
+        "measured": 16,
+        "unresolved": 0,
+        "minContrast": 6.02
+      },
+      {
+        "id": "95:1557",
+        "name": "Home / Round dashboard · recovery retry",
+        "measured": 19,
+        "unresolved": 0,
+        "minContrast": 5.59
+      },
+      {
+        "id": "96:1533",
+        "name": "Live / New round · no entered holes",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "96:1550",
+        "name": "Live / First missing hole · resumed",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      },
+      {
+        "id": "96:1567",
+        "name": "Live / Correction copy · original finalized",
+        "measured": 35,
+        "unresolved": 0,
+        "minContrast": 4.86
+      }
+    ],
+    "measuredText": 1164,
+    "unresolvedText": 2,
+    "failures": [],
+    "scope": "solid opaque ancestor background only; no overlapping siblings/image background evaluation; structural audit, not screen-reader or visual pass"
+  },
+  "representativeUpdates": {
+    "mutatedNodeIds": [
+      "74:611",
+      "74:612",
+      "74:631",
+      "74:635",
+      "74:639",
+      "74:666",
+      "74:672",
+      "74:671",
+      "74:676",
+      "74:670",
+      "74:245",
+      "74:290",
+      "74:766",
+      "74:771",
+      "74:786",
+      "74:761"
+    ],
+    "createdNodeIds": [],
+    "checks": [
+      {
+        "id": "74:605",
+        "descendants": 39,
+        "textNodes": 23,
+        "instances": 10,
+        "width": 390,
+        "height": 930,
+        "fonts": [
+          "Noto Sans KR"
+        ]
+      },
+      {
+        "id": "74:645",
+        "descendants": 34,
+        "textNodes": 19,
+        "instances": 10,
+        "width": 390,
+        "height": 896,
+        "fonts": [
+          "Noto Sans KR"
+        ]
+      },
+      {
+        "id": "74:231",
+        "descendants": 73,
+        "textNodes": 35,
+        "instances": 22,
+        "width": 390,
+        "height": 1074,
+        "fonts": [
+          "Noto Sans KR",
+          "Inter"
+        ]
+      },
+      {
+        "id": "74:753",
+        "descendants": 38,
+        "textNodes": 23,
+        "instances": 9,
+        "width": 390,
+        "height": 844,
+        "fonts": [
+          "Noto Sans KR"
+        ]
+      }
+    ],
+    "scope": "Representative wording/state alignment; full 50-screen visual replay not performed"
+  }
+}

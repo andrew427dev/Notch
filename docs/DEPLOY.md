@@ -14,6 +14,10 @@ v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개
 
 ## 빌드·검증·포장
 
+0.3.0부터 후보 CI는 `candidate-validation.json`에 실제 단위·브라우저·롤백·의존성 결과를 기록한다. main 병합 시 동일 Git tree·입력 지문·lock·24시간 이내 성공 근거·artifact/ZIP 해시가 모두 일치할 때만 기존 ZIP을 재사용한다. 원래 검증한 source를 그대로 보존하며, 근거 부족 시 전체 검사를 실행한다. 의존성 조회와 운영 검증은 생략하지 않는다.
+
+발행 후 `node scripts/release-completion.mjs <릴리스 JSON> <후보 패키지 폴더> <HTTP JSON> <공개 workflow run ID> <새 출력 폴더>`로 실제 공개 workflow가 읽은 명세까지 대조하고 완료 증거 6개를 생성한다. 보관 업로드 후 `node scripts/release-completion.mjs --verify-archive <출력 폴더> <릴리스 태그>`로 원격 파일을 새 폴더에 내려받아 SHA256을 대조한다. 원본 build-manifest의 pending 표시는 변경하지 않는다.
+
 1. 리뷰할 소스를 고정하고 `npm ci --no-audit --no-fund`, `npm test`, `node scripts/check-config.mjs`를 실행한다. `node scripts/audit-dependencies.mjs`는 high/critical이면 실패, 조회 오류·시간 초과면 미검증으로 실패한다. 실패를 무시해 포장 단계로 진행하지 않는다.
 2. `npm run build`로 타입 검사·번들·캐시를 생성한다. 소스 SHA/파일 지문/dirty 상태와 실제 dist 해시를 `.notch-build.json`에 기록한다. 로컬 의존성 디렉터리가 읽기 전용인 경우 `npm run build -- --configLoader native`로 Vite 임시 파일 생성 없이 동일 과정을 실행할 수 있다.
 3. Playwright Chromium/WebKit을 설치한 허용 환경에서 `npm run e2e`를 실행한다. 시나리오 수집 `--list`는 실행 증거가 아니다. 실제 브라우저를 띄우지 못하면 미검증이다.
@@ -47,7 +51,7 @@ origin 변경은 자동 데이터 이동이 아니다. 실제 사용자 기록�
 
 아래는 각 배포 당시 증거이며 현재 후보의 시험 결과와 구분한다.
 
-## 현재 주소 · 2026-11-28 · Notch 이름 정리
+## 주소 변경 이력 · 2026-11-28 · Notch 이름 정리
 
 운영 프로젝트는 **`notch`**, production·사용자 주소는 **https://notch-ave.pages.dev/** 이다. `notch.pages.dev` 대신 Cloudflare가 중복 방지 접미사 `ave`를 배정했다. 기존 `golf-ledger` 프로젝트는 `notch-legacy`로 이름만 바꿨으며 기존 두 주소·배포·저장 영역은 그대로 유지했다. 프로젝트 이름 변경은 hostname을 바꾸지 않는다.
 
@@ -55,7 +59,7 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 
 기존 origin의 기록은 자동 이동하지 않는다. 사용하던 기존 주소에서 미저장 입력·사진 교정을 저장/적용하고 JSON을 내보낸 뒤, 새 주소의 복원 미리보기에서 병합 결과를 확인한다. 사진 원본·작성 중 초안은 JSON에 포함되지 않는다. 두 주소 사이 자동 리다이렉트나 사이트 데이터 삭제를 하지 않는다. 설치 PWA도 새 주소에서 다시 설치하고 데이터 확인 뒤 이전 아이콘을 정리한다.
 
-## 직전 공개 버전 · 2026-11-28 · UX·복구 보강
+## 공개 이력 · 2026-11-28 · UX·복구 보강
 
 최종 앱 소스 `c001274`의 [통과한 CI 빌드](https://github.com/andrew427dev/Notch/actions/runs/46109440096)를 Production과 Preview notch에 동일 Direct Upload했다. 앱0.2.0, 계산 엔진2.1.0, 캐시 `golf-ledger-ca617a15df9f4222`. [릴리스·자산 해시](releases/v014-ux-recovery.json) · [공개 배포 검증 상세](qa/ux-published-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46110324746).
 
@@ -64,7 +68,7 @@ v014의 검증된 ZIP을 변경 없이 새 production에 업로드했다. 소스
 - 동일 원본 ZIP과 각 파일 해시를 대조한다. 두 기존 origin·IndexedDB 스키마1을 유지한다.
 - 열린 타수·사진 교정은 먼저 저장/적용한 뒤 재실행 또는 새로고침한다. 앱이 열린 편집을 강제 재로드하지 않는다.
 
-## 직전 공개 버전 · 2026-11-28 · 기본 E·보안 보강
+## 공개 이력 · 2026-11-28 · 기본 E·보안 보강
 
 [main 병합 빌드 6880119](https://github.com/andrew427dev/Notch/actions/runs/46044944210)를 기존 Production과 Preview notch에 동일하게 Direct Upload했다. 두 origin과 기존 IndexedDB 저장 영역을 유지했다. [릴리스·자산 해시](releases/v013-default-par-security.json) · [공개 배포 검증 상세](qa/published-release-20261128.md) · [공개 검증 실행](https://github.com/andrew427dev/Notch/actions/runs/46099283421).
 

@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-10T13:26:38.444137+00:00",
+  "scope": "Downloaded archived ZIP and every listed public asset; no browser execution in this evidence",
+  "archives": [
+    {
+      "release": "v018-notch-027",
+      "zipSha256": "ae0f4b27405d14e3c0d51cfe12fe262db5c98c964c17b9de82babc84eb5b83e2",
+      "zipBytes": 151681,
+      "publicAssetsVerified": 10,
+      "status": "passed"
+    },
+    {
+      "release": "v019-notch-028",
+      "zipSha256": "c1ae29606b0dac89f5bc6721c123a9137e2f71a886b18ee33522f18521bdf048",
+      "zipBytes": 152140,
+      "publicAssetsVerified": 10,
+      "status": "passed"
+    }
+  ]
+}

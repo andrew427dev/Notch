@@ -4,6 +4,7 @@ const {release}=latestRelease()
 const origins:string[]=releaseOrigins(release)
 const [major,minor,patch]=release.version.split('.').map(Number)
 const atLeastPatch=(minimum:number)=>major>0 || minor>2 || (minor===2 && patch>=minimum)
+const hasFollowup=major>0 || minor>=3
 const hasAuditFixes=atLeastPatch(1)
 const hasNewScorecard=atLeastPatch(2)
 const hasDataFixes=atLeastPatch(3)
@@ -23,14 +24,28 @@ if(atLeastPatch(5)) suites.push(
 )
 if(atLeastPatch(7)) suites.push('e2e/preset-import-race.spec.ts')
 if(atLeastPatch(8)) suites.push('e2e/backup-current.spec.ts','e2e/score-course-conflict.spec.ts')
+// The seven-variant OCR quality measurement remains a candidate-build test.
+// Published photo suites already exercise the deployed worker and approval flow.
+if(hasFollowup)suites.push(
+  'e2e/input-position.spec.ts','e2e/library-followup.spec.ts','e2e/result-sharing.spec.ts',
+  'e2e/photo-followup.spec.ts','e2e/setup-design.spec.ts','e2e/backup-followup.spec.ts'
+)
+// Preserve the published UI contract for older manifests while the working
+// tree advances. The dedicated 0.2.0 snapshot is intentionally left alone.
+const selectedSuites=hasFollowup?suites:suites.map(path=>
+  path.startsWith('e2e/')||path==='published-e2e/records.spec.ts'
+    ?'published-e2e/v0.2.8/'+path.split('/').at(-1)
+    :path
+)
+
 export default defineConfig({
   testDir:'.',
-  testMatch:suites.map(path=>`**/${path}`),
+  testMatch:selectedSuites.map(path=>`**/${path}`),
   workers:Math.min(2,origins.length),timeout:60000,retries:0,
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes,hasScoreTransitionGuard},workers:1,use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes,hasScoreTransitionGuard},workers:1,use:{...devices['iPhone 13'],baseURL}}
+    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['iPhone 13'],baseURL}}
   ])
 })

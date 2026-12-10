@@ -167,7 +167,7 @@ async function upgrade(origin,from,to){
   assert.deepEqual(parseBackup(rescued),saved.current)
   assert.equal(await page.evaluate(async()=>{try{await fetch('/__qa__/network-check?'+Date.now(),{cache:'no-store'});return false}catch{return true}}),true)
   const reopened=await context.newPage();await reopened.goto(origin+'/#/result/confirmed')
-  await expect(reopened.getByRole('heading',{name:'확정 결과',exact:true})).toBeVisible()
+  await expect(reopened.getByRole('heading',{name:'확정 결과',level:1,exact:true})).toBeVisible()
   assert.deepEqual((await readStore(reopened)).current,saved.current)
   const fresh=await browser.newContext({serviceWorkers:'block'}),restored=await fresh.newPage()
   await restored.goto(origin+'/#/backup');await restore(restored,parseBackup(rescued))
@@ -258,10 +258,10 @@ async function benchmarks(origin){
     },{shape,count})
     assert.equal(metrics.rounds,count);assert.equal(metrics.restoredRounds,count);assert.equal(metrics.searchMatches,count)
     assert.equal(metrics.families,shape==='independent'?count:1);assert.equal(metrics.statisticsRounds,shape==='independent'?count:1)
-    const started=performance.now();await page.goto(origin+'/#/history');await expect(page.getByRole('heading',{name:'저장한 라운드',exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음')
+    const started=performance.now();await page.goto(origin+'/#/history');await expect(page.getByRole('heading',{name:'저장한 라운드',level:2,exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음')
     metrics.times.historyRenderMs=Math.round(performance.now()-started)
-    const search=performance.now();await page.getByRole('searchbox').fill('검색 대상');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음');metrics.times.historySearchMs=Math.round(performance.now()-search)
-    const statistics=performance.now();await page.goto(origin+'/#/stats');await expect(page.getByText('집계한 라운드 '+metrics.statisticsRounds+'개',{exact:true})).toBeVisible();metrics.times.statisticsRenderMs=Math.round(performance.now()-statistics)
+    const search=performance.now();await page.getByRole('searchbox',{name:'라운드 검색',exact:true}).fill('검색 대상');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음');metrics.times.historySearchMs=Math.round(performance.now()-search)
+    const statistics=performance.now();await page.goto(origin+'/#/stats');await expect(page.locator('summary').filter({hasText:/^집계한 라운드 \d+개$/})).toHaveText('집계한 라운드 '+metrics.statisticsRounds+'개');metrics.times.statisticsRenderMs=Math.round(performance.now()-statistics)
     metrics.engineeringTargetsMs={historySearchMs:1000,singleRecordWriteMs:1000,historyRenderMs:2000,statisticsRenderMs:2000}
     metrics.targetExceeded=Object.entries(metrics.engineeringTargetsMs).filter(([key,budget])=>metrics.times[key]>budget).map(([key])=>key)
     metrics.supportClaim='Measurement only; target thresholds are investigation triggers, not a supported-size guarantee.'

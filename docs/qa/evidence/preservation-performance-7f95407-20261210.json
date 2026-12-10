@@ -1,0 +1,342 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-10T14:14:01.307Z",
+  "source": "7f95407a0bd882f906ca42281fa02727ece775a4",
+  "platform": "linux",
+  "node": "v22.23.5",
+  "archives": [
+    {
+      "release": "v018-notch-027",
+      "zipSha256": "ae0f4b27405d14e3c0d51cfe12fe262db5c98c964c17b9de82babc84eb5b83e2",
+      "publicAssets": 10,
+      "matched": true,
+      "source": "verified-repository-fixture"
+    },
+    {
+      "release": "v019-notch-028",
+      "zipSha256": "c1ae29606b0dac89f5bc6721c123a9137e2f71a886b18ee33522f18521bdf048",
+      "publicAssets": 10,
+      "matched": true,
+      "source": "published-github-release"
+    }
+  ],
+  "candidateBuild": {
+    "source": "7f95407a0bd882f906ca42281fa02727ece775a4",
+    "inputSha256": "d23280ebb94925db5a0e1db7bb26002dd6740979e506d84aba2e22b43fc26a01",
+    "version": "0.3.0",
+    "cacheVersion": "golf-ledger-8b75448306d04436",
+    "publicAssets": 10,
+    "assets": {
+      "_headers": "c9992fbdab8e0da31f8e0cc4d7683ac27ce1630a1a57af8a1e4523cf8b7c8cbb",
+      "assets/index-7UQ8wf2r.css": "44d0135903d22f99b969da012dbf5df0626ecb0fb79f36ec86596c4fe8b2ecd6",
+      "assets/index-CGe4flK1.js": "1718620fb5ccf430e25baf883c47add7f87edfbc0dbe3c22ac5fc015de609680",
+      "assets/ocr.worker-vT2jiJ7d.js": "5fe0056dd685ae54f8f7645a8785fe10284497714b8f558c861a73ca4cc9b377",
+      "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+      "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+      "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+      "index.html": "70345d4e59f1a457add418ebadb23deac6c522aebd026ed5ab74bac0206a18cf",
+      "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+      "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+      "sw.js": "b6b86df9e2c6651dd9b8340f497d3ca24334217c9883d209f614654c0e494800"
+    },
+    "matched": true
+  },
+  "upgrades": [
+    {
+      "from": "v018",
+      "to": "v019",
+      "targetVersion": "0.2.8",
+      "targetSource": "ee55392d259dc8d8c5452d3a827b819bc5db265f",
+      "targetCacheVersion": "golf-ledger-5fcb6ebcdef24f23",
+      "sameOrigin": true,
+      "preservedRounds": 3,
+      "presetRevisions": 2,
+      "setupAndRuleDraftDuringUpdate": true,
+      "unsavedScoreDuringUpdate": true,
+      "explicitScoreSaveAfterUpdate": true,
+      "offlineReload": true,
+      "offlineNewTab": true,
+      "independentBackupRestore": true
+    },
+    {
+      "from": "v019",
+      "to": "candidate",
+      "targetVersion": "0.3.0",
+      "targetSource": "7f95407a0bd882f906ca42281fa02727ece775a4",
+      "targetCacheVersion": "golf-ledger-8b75448306d04436",
+      "sameOrigin": true,
+      "preservedRounds": 3,
+      "presetRevisions": 2,
+      "setupAndRuleDraftDuringUpdate": true,
+      "unsavedScoreDuringUpdate": true,
+      "explicitScoreSaveAfterUpdate": true,
+      "offlineReload": true,
+      "offlineNewTab": true,
+      "independentBackupRestore": true
+    }
+  ],
+  "interruptions": [
+    {
+      "operation": "score",
+      "pendingWriteKilled": true,
+      "oldCurrentAndCheckpointPreserved": true,
+      "committedWriteKilled": true,
+      "newCurrentAndCheckpointPreserved": true,
+      "signal": "SIGKILL",
+      "scope": "isolated persistent Chromium process group, actual storage module"
+    },
+    {
+      "operation": "restore",
+      "pendingWriteKilled": true,
+      "oldCurrentAndCheckpointPreserved": true,
+      "committedWriteKilled": true,
+      "newCurrentAndCheckpointPreserved": true,
+      "signal": "SIGKILL",
+      "scope": "isolated persistent Chromium process group, actual storage module"
+    }
+  ],
+  "benchmarks": [
+    {
+      "shape": "independent",
+      "count": 100,
+      "times": {
+        "generateMs": 24.6,
+        "idbWriteMs": 11.7,
+        "idbReadMs": 3.8,
+        "familyIndexMs": 0.4,
+        "statisticsIndexMs": 0.1,
+        "searchMs": 0.3,
+        "backupSerializeMs": 4.1,
+        "backupFileReadValidateMs": 20.7,
+        "restoreWriteMs": 24.2,
+        "singleRecordWriteMs": 6,
+        "historyRenderMs": 2025,
+        "historySearchMs": 41,
+        "statisticsRenderMs": 15
+      },
+      "backupBytes": 699925,
+      "backupReader": "whole-file",
+      "rounds": 100,
+      "families": 100,
+      "statisticsRounds": 100,
+      "searchMatches": 100,
+      "restoredRounds": 100,
+      "memory": {
+        "usedJSHeapSize": 10000000,
+        "totalJSHeapSize": 13400000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [
+        "historyRenderMs"
+      ],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "independent",
+      "count": 1000,
+      "times": {
+        "generateMs": 65.8,
+        "idbWriteMs": 35.6,
+        "idbReadMs": 29.3,
+        "familyIndexMs": 1.3,
+        "statisticsIndexMs": 0.8,
+        "searchMs": 1.6,
+        "backupSerializeMs": 34.2,
+        "backupFileReadValidateMs": 114.1,
+        "restoreWriteMs": 85.7,
+        "singleRecordWriteMs": 34.1,
+        "historyRenderMs": 2021,
+        "historySearchMs": 45,
+        "statisticsRenderMs": 25
+      },
+      "backupBytes": 6999925,
+      "backupReader": "whole-file",
+      "rounds": 1000,
+      "families": 1000,
+      "statisticsRounds": 1000,
+      "searchMatches": 1000,
+      "restoredRounds": 1000,
+      "memory": {
+        "usedJSHeapSize": 42100000,
+        "totalJSHeapSize": 72200000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [
+        "historyRenderMs"
+      ],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "independent",
+      "count": 10000,
+      "times": {
+        "generateMs": 629.4,
+        "idbWriteMs": 260.1,
+        "idbReadMs": 205.2,
+        "familyIndexMs": 6.1,
+        "statisticsIndexMs": 3,
+        "searchMs": 24.1,
+        "backupSerializeMs": 419.6,
+        "backupFileReadValidateMs": 1639.4,
+        "restoreWriteMs": 1683.4,
+        "singleRecordWriteMs": 704.1,
+        "historyRenderMs": 2039,
+        "historySearchMs": 58,
+        "statisticsRenderMs": 206
+      },
+      "backupBytes": 70017925,
+      "backupReader": "streamed-records",
+      "rounds": 10000,
+      "families": 10000,
+      "statisticsRounds": 10000,
+      "searchMatches": 10000,
+      "restoredRounds": 10000,
+      "memory": {
+        "usedJSHeapSize": 521000000,
+        "totalJSHeapSize": 588000000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [
+        "historyRenderMs"
+      ],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 100,
+      "times": {
+        "generateMs": 27.6,
+        "idbWriteMs": 8.3,
+        "idbReadMs": 3.6,
+        "familyIndexMs": 0.2,
+        "statisticsIndexMs": 0.1,
+        "searchMs": 0.3,
+        "backupSerializeMs": 4.1,
+        "backupFileReadValidateMs": 18.9,
+        "restoreWriteMs": 19.8,
+        "singleRecordWriteMs": 5.2,
+        "historyRenderMs": 1973,
+        "historySearchMs": 29,
+        "statisticsRenderMs": 7
+      },
+      "backupBytes": 703281,
+      "backupReader": "whole-file",
+      "rounds": 100,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 100,
+      "restoredRounds": 100,
+      "memory": {
+        "usedJSHeapSize": 10000000,
+        "totalJSHeapSize": 13400000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 1000,
+      "times": {
+        "generateMs": 63.9,
+        "idbWriteMs": 36.6,
+        "idbReadMs": 30.5,
+        "familyIndexMs": 1.2,
+        "statisticsIndexMs": 0.8,
+        "searchMs": 1.7,
+        "backupSerializeMs": 36.7,
+        "backupFileReadValidateMs": 113.8,
+        "restoreWriteMs": 93.1,
+        "singleRecordWriteMs": 37.9,
+        "historyRenderMs": 1993,
+        "historySearchMs": 31,
+        "statisticsRenderMs": 8
+      },
+      "backupBytes": 7034780,
+      "backupReader": "whole-file",
+      "rounds": 1000,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 1000,
+      "restoredRounds": 1000,
+      "memory": {
+        "usedJSHeapSize": 42100000,
+        "totalJSHeapSize": 76600000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    },
+    {
+      "shape": "correction-chain",
+      "count": 10000,
+      "times": {
+        "generateMs": 619.3,
+        "idbWriteMs": 279.1,
+        "idbReadMs": 209.8,
+        "familyIndexMs": 6.7,
+        "statisticsIndexMs": 3,
+        "searchMs": 25.2,
+        "backupSerializeMs": 417,
+        "backupFileReadValidateMs": 1188.3,
+        "restoreWriteMs": 1137.4,
+        "singleRecordWriteMs": 437.2,
+        "historyRenderMs": 1888,
+        "historySearchMs": 37,
+        "statisticsRenderMs": 12
+      },
+      "backupBytes": 70376779,
+      "backupReader": "streamed-records",
+      "rounds": 10000,
+      "families": 1,
+      "statisticsRounds": 1,
+      "searchMatches": 10000,
+      "restoredRounds": 10000,
+      "memory": {
+        "usedJSHeapSize": 521000000,
+        "totalJSHeapSize": 553000000
+      },
+      "memoryLimit": "Chromium performance.memory is approximate JS heap only, not OS or total browser memory",
+      "engineeringTargetsMs": {
+        "historySearchMs": 1000,
+        "singleRecordWriteMs": 1000,
+        "historyRenderMs": 2000,
+        "statisticsRenderMs": 2000
+      },
+      "targetExceeded": [],
+      "supportClaim": "Measurement only; target thresholds are investigation triggers, not a supported-size guarantee."
+    }
+  ],
+  "status": "passed",
+  "completedAt": "2026-12-10T14:15:01.546Z"
+}

@@ -2,12 +2,13 @@ import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
 import {defaults,calculate,matchProgress,validateRules,ENGINE,type Rules} from './engine'
-import {empty,finalize,correction,savePreset,setScore,setConcession,type Library,type Saved,type Preset} from './records'
-import {read,write,download} from './storage'
+import {finalize,correction,savePreset,setScore,setConcession,type Saved,type Preset} from './records'
+import {download} from './storage'
+import {useLibrary} from './use-library'
 import {storedRoundReport,makeRangeRecoveryCopy} from './range-recovery'
 import {copyPresetName,exportBackup,sameJson} from './records'
 import {applyCourse,presetBase,presetMatchesBase,type PresetBase} from './edit-conflicts'
-import {insertRoundOnce,validateRoundChanges} from './round-write'
+import {insertRoundOnce} from './round-write'
 import {Builder} from './builder'
 import {Btn,Field,Hero,Row,games} from './fields'
 import {ScoreRow,ScoreTable,NotationSelect,AssistPanel,RuleGuide} from './round-tools'
@@ -43,8 +44,8 @@ function ResumeDialog({kind,title,resume,fresh,cancel}:{kind:string,title:string
 }
 function App(){
   const [retainedPhotoRound,setRetainedPhotoRound]=useState<Saved>()
-  const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
-  const [ready,setReady]=useState(false),[loadError,setLoadError]=useState(''),[err,error]=useState(''),[note,notice]=useState('')
+  const [err,error]=useState(''),[note,notice]=useState('')
+  const {db,ready,loadError,load,commit,queue,readCurrent}=useLibrary({error,notice})
   const [cachedSetup]=useState(()=>loadDraft<SetupDraft>('setup-draft',validSetup)),[cachedRule]=useState(()=>loadDraft<RuleDraft>('rule-draft',validRule))
   const [newRound,setDraft]=useState(()=>cachedSetup?.round??draft()),[setupActive,setSetupActive]=useState(!!cachedSetup)
   const [reserve,setReserve]=useState(()=>cachedSetup?.reserve??course(18)),[draftNext,setDraftNext]=useState(cachedSetup?.next??'live'),[courseNotice,setCourseNotice]=useState('')
@@ -74,9 +75,7 @@ function App(){
   const report=round&&(round.final??storedRoundReport(round))
   const nameRules=(r:Rules)=>r.games.map(g=>games[g.type]).join(' + ')
   const pageTitle=screen==='result'?(round?.final?'확정 결과':round?'잠정 결과':'결과 장부'):titles[screen]
-  function syncDb(d:Library){dbRef.current=d;setDb(d)}
-  async function load(){setLoadError('');try{syncDb(await read());setReady(true);error('')}catch(e){const message=friendlyError(e);setLoadError(message);error(message)}}
-  useEffect(()=>{void load()
+  useEffect(()=>{
     const hash=async()=>{const next=location.hash,old=routeRef.current
       if(next===old)return
       if(approvedHash.current===next)approvedHash.current=undefined
@@ -87,12 +86,11 @@ function App(){
       setChoice(old=>old?.imported?undefined:old)
       routeRef.current=next;setRoute(next);error('');notice('')
     }
-    const refresh=()=>{if(!document.hidden&&!busy.current)read().then(syncDb).catch(e=>error(friendlyError(e)))}
     const links=(event:MouseEvent)=>{const a=(event.target as Element).closest?.('a[href^="#/"]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const [s,id]=a.getAttribute('href')!.slice(2).split('/');navRef.current(s as Screen,id)}
     const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||ruleSaveLock.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty]')){event.preventDefault();event.returnValue=''}}
-    addEventListener('hashchange',hash);document.addEventListener('visibilitychange',refresh);document.addEventListener('click',links);addEventListener('beforeunload',unload)
+    addEventListener('hashchange',hash);document.addEventListener('click',links);addEventListener('beforeunload',unload)
     if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('오프라인 사용을 준비하지 못했습니다. 설치·도움말에서 연결 상태를 확인하세요.'))
-    return()=>{removeEventListener('hashchange',hash);document.removeEventListener('visibilitychange',refresh);document.removeEventListener('click',links);removeEventListener('beforeunload',unload)}
+    return()=>{removeEventListener('hashchange',hash);document.removeEventListener('click',links);removeEventListener('beforeunload',unload)}
   },[])
   useEffect(()=>{
     const ok=saveDraft('setup-draft',setupActive?{round:newRound,reserve,next:draftNext}:undefined)
@@ -126,36 +124,6 @@ function App(){
     const timer=setTimeout(()=>{splash.remove();document.getElementById('root')?.removeAttribute('inert');document.querySelector<HTMLElement>('main h1')?.focus({preventScroll:true})},remaining)
     return()=>clearTimeout(timer)
   },[ready,err])
-  async function commit(
-    mutate: (library: Library) => unknown,
-    message = '저장했습니다.',
-    checkpoint = false,
-    prerequisite?: Promise<boolean>,
-    onFailure?: (reason: string) => void
-  ) {
-    if (!ready) return false
-    const op = queue.current.then(async () => {
-      if (prerequisite && !await prerequisite) return false
-      busy.current = true
-      error('')
-      try {
-        const saved = await write(dbRef.current.revision, library => validateRoundChanges(library, mutate, checkpoint), checkpoint)
-        syncDb(saved)
-        notice(message)
-        return true
-      } catch (cause) {
-        const reason=friendlyError(cause)
-        onFailure?.(reason)
-        error(reason)
-        try { syncDb(await read()) } catch { /* The last loaded library remains available. */ }
-        return false
-      } finally {
-        busy.current = false
-      }
-    })
-    queue.current = op
-    return op
-  }
   async function finishScores() {
     if (screen !== 'live') return true
     const active = document.activeElement
@@ -400,7 +368,7 @@ function App(){
     body=<section className="form-panel"><h2>저장된 타수는 그대로 보관되어 있습니다</h2>
       <p>이 기록의 환산값이 계산 가능한 범위를 넘었습니다. 원본을 내려받거나 환산율을 0으로 설정한 사본에서 타수와 게임 포인트를 확인하고 계속 입력하세요.</p>
       <ScoreTable round={round}/>
-      <Btn onClick={async()=>{try{download('Notch-range-original.json',exportBackup(await read()))}catch(e){error(friendlyError(e))}}}>원본 포함 전체 백업 내려받기</Btn>
+      <Btn onClick={async()=>{try{download('Notch-range-original.json',exportBackup(await readCurrent()))}catch(e){error(friendlyError(e))}}}>원본 포함 전체 백업 내려받기</Btn>
       <Btn primary disabled={creating} onClick={async()=>{
         if(createLock.current)return
         createLock.current=true;setCreating(true)

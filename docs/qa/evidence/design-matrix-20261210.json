@@ -2838,10 +2838,10 @@
       {
         "nodeId": "91:1346",
         "tests": [
-          "E30"
+          "E29"
         ],
-        "assertedBehavior": "이전 백업 검증/취소/동결 결과 복원",
-        "unverifiedOrDifferent": "손상 기록 전체 교체 경고의 동일 상황 전용 시험 없음"
+        "assertedBehavior": "렌더 실패로 남은 손상 기록의 전체 교체 영향 펼침과 복원 전 원본 보관",
+        "unverifiedOrDifferent": "실제 오류 주입 상태 캡처이며 모든 손상 유형을 보장하지 않음"
       },
       {
         "nodeId": "91:1390",
@@ -3032,5 +3032,549 @@
         "Other failing share/crop states are outside these 18 captures"
       ]
     }
+  },
+  "figmaVisualReview": {
+    "existingScreensReviewed": 50,
+    "newScreensReviewed": 3,
+    "method": "All existing 50 screen renders opened and visually reviewed; changed screens rendered again. Static visible bounds only, not full prototype interaction replay or pixel equality with 50 browser states.",
+    "additionalUpdatedScreens": [
+      "74:297",
+      "74:363",
+      "74:429",
+      "74:539",
+      "78:776",
+      "84:1029",
+      "84:1256",
+      "84:1385",
+      "96:1533",
+      "96:1550",
+      "96:1567",
+      "74:983",
+      "95:1631",
+      "74:792",
+      "74:814",
+      "78:847",
+      "84:1466",
+      "78:793"
+    ],
+    "additionalMutatedNodeIds": [
+      "74:311",
+      "74:377",
+      "74:443",
+      "74:553",
+      "78:784",
+      "84:1037",
+      "84:1265",
+      "84:1394",
+      "96:1541",
+      "96:1558",
+      "96:1575",
+      "74:1005",
+      "95:1640",
+      "74:356",
+      "74:422",
+      "74:532",
+      "74:598",
+      "78:789",
+      "84:1042",
+      "84:1277",
+      "84:1402",
+      "96:1546",
+      "96:1563",
+      "74:808",
+      "74:828",
+      "84:1222",
+      "84:1467",
+      "84:1563",
+      "78:820",
+      "84:1477",
+      "78:824",
+      "84:1481",
+      "78:825",
+      "78:826",
+      "78:827",
+      "78:828",
+      "84:1483",
+      "84:1484",
+      "84:1485",
+      "84:1469"
+    ],
+    "screens": [
+      {
+        "nodeId": "74:231",
+        "name": "Live / Saved / 4 players / 390",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "ff103e2bdcb2d28af99758480a230991e9a47430ae914bb4b8ad2eb0e16140f5",
+        "disposition": "updated-and-rechecked",
+        "findings": "대표 수정 완료: 저장/미입력 구분과 파 채움 CTA. 실제 앱은 입력 카드 높이·보조 기록의 동적 배치가 다름."
+      },
+      {
+        "nodeId": "74:297",
+        "name": "Live / Editing / 4 players / 390",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "c4c795cf7fcbcd009b0a7056f47ebd19834a2dc0ecad5a31449f6f1e0435317d",
+        "disposition": "updated-and-rechecked",
+        "findings": "미입력 3명 안내와 파 채움 CTA 갱신. 편집 중 +3과 다음 선수 카드가 겹치지 않음."
+      },
+      {
+        "nodeId": "74:363",
+        "name": "Live / Error / 4 players / 390",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "95b86f8ab1c9836817e596d66c04f6b2ecbfaae57c32bcfe79446862b9c76aed",
+        "disposition": "updated-and-rechecked",
+        "findings": "미입력 3명 안내와 CTA 갱신. abc 오류와 인라인 설명이 다음 카드와 겹치지 않음. 앱의 저장 실패/검증 실패 분기는 별도."
+      },
+      {
+        "nodeId": "74:429",
+        "name": "Live / Empty / 8 players / 390",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "5a6e5c9e451e9b002fda7b9e708e73d9026cb06263e63a1d7b9f9a920f609c7e",
+        "disposition": "updated-and-rechecked",
+        "findings": "미입력 8명 안내와 CTA 갱신. 390px 프레임의 고정 하단 버튼과 스크롤 영역 의도 확인. 아래 선수 5명은 정지 렌더 밖."
+      },
+      {
+        "nodeId": "74:539",
+        "name": "Live / Empty / 4 players / 320",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "7f02858c5facfffa1484456e25dca0b578c2a14ada963cfcbdfe1a11607ff9e0",
+        "disposition": "updated-and-rechecked",
+        "findings": "미입력 4명 안내와 CTA 갱신. 320px 글자/버튼 잘림 없음. 고정 하단과 내부 스크롤은 프로토타입 표현."
+      },
+      {
+        "nodeId": "74:605",
+        "name": "Setup / Course players rules",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "70a54bb49b571fa17f4b22aa3badcf0eb8dfd232a845de882a1a752157a74667",
+        "disposition": "updated-and-rechecked",
+        "findings": "대표 수정 완료: 코스/선수/룰 구분. 앱의 실제 입력 필드와 상단 이동 버튼은 더 상세함."
+      },
+      {
+        "nodeId": "74:645",
+        "name": "Builder / Simple with live summary",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "43c9de0dd9cb71905365063a83ad441b010818c0b0f30198d0104caa78576c30",
+        "disposition": "updated-and-rechecked",
+        "findings": "대표 수정 완료: 적용된 고급 규칙 요약과 접힌 계산 예시. 실제 앱은 details를 펼칠 수 있음."
+      },
+      {
+        "nodeId": "74:683",
+        "name": "Builder / Advanced relevant conditions",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "2c5132f45c10e0980eb1d971e703e858666f043eb3fab2d92f451a217571b37b",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "관련 고급 조건을 카드로 요약한 설명 시안. 실제 앱은 조건별 폼 컨트롤과 유효성 검사로 구현되며 의도된 밀도 차이."
+      },
+      {
+        "nodeId": "74:711",
+        "name": "Presets / Compact library",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "fb816dd3624dbcf9f374cdcb0367c9163cb3b4f35e031a88f759a1d7d0dfecec",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "저장된 프리셋 2개 예시의 검색/시작/더보기 계층 확인. 앱의 빈 목록에서는 검색을 생략하는 B8 정책 유지."
+      },
+      {
+        "nodeId": "74:753",
+        "name": "Result / Complete before finalization",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "e9c857c78cbc127f53ad53a4847c7fd8db0c8ab4975e6b371d025f9d1a6ea1a6",
+        "disposition": "updated-and-rechecked",
+        "findings": "대표 수정 완료: + 부호·순포인트·받는 방향·피연산자. 실제 앱은 순위표보다 선택 선수 장부를 먼저 보여줌."
+      },
+      {
+        "nodeId": "74:792",
+        "name": "Result / Provisional",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "5ad5662cd614bc16302d2d7ff8fc73a16be37cb51d2456a72fc9562fe475ae1e",
+        "disposition": "updated-and-rechecked",
+        "findings": "받을 포인트 방향과 타차/기준/배수 피연산자를 갱신. 잠정 상태의 계속 입력 우선순위 유지."
+      },
+      {
+        "nodeId": "74:814",
+        "name": "Result / Final and correction",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "0e469b92b336b2cbb8b086511b0b480be12ba4d4cfd9f1f0ed20a345cd90467c",
+        "disposition": "updated-and-rechecked",
+        "findings": "받을 방향/피연산자 갱신. 확정 보존 안내와 정정 사본 진입 계층 확인. 공유는 신규 131:1722로 보완."
+      },
+      {
+        "nodeId": "74:836",
+        "name": "Photo / Choose and map",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "1237fe2ebb700fe463a042a7e25c320de1ffe9a74698bb6fb4823bf46badc540",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "사진 선택→후보 확인→적용 순서와 판독 전 비활성 CTA 확인. 앱의 자원 제한·취소·영역 편집 세부는 신규 crop 시안과 회귀로 보완."
+      },
+      {
+        "nodeId": "74:858",
+        "name": "Photo / Conflict and selected review",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "8d6c402eb2d2b4f46b0c683fd3f0e1f17979a139d61b156917f31e3caba3a162",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "원본 A/B 충돌, 직접 선택, 적용 대상 수와 취소 계층 확인. 앱은 실제 셀/필터 수에 따라 재배치."
+      },
+      {
+        "nodeId": "74:888",
+        "name": "Photo / Failure cancellation and stale data",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "43ad393351b83e3db0fd3bb94da8cb77fde80bf41b14d1032f9eb53e9584b946",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "stale와 판독 실패를 한 프레임에 설명한 복합 시안. 앱에서는 원인별 메시지/재시도가 분리되는 의도된 차이."
+      },
+      {
+        "nodeId": "74:905",
+        "name": "Backup / Preserve and restore",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "f5f33ac64831682e20c8f61cf45b44214025029ed9c851de0c1fcaf45135bffc",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "내려받기 요청과 기기 저장 확인의 구분, 병합 미리보기/취소를 확인. 날짜와 기록 수는 예시 데이터."
+      },
+      {
+        "nodeId": "74:926",
+        "name": "History / Search and revisions",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "fa34f06f6b55d02aad80f313a6ce5b76115c94a0a8fe78d09cb183d85f13737d",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "검색/상태/날짜/정정 이력 계층 확인. 앱의 참가자·환경 필터와 재사용은 추가 기능이며 날짜는 실제 native 입력."
+      },
+      {
+        "nodeId": "74:958",
+        "name": "Stats / Interpretable aggregate",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "f59d543ed8e3945baefce333b666e90a5c77f683cc193e7ede7076a752c6df5b",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "전체 참가자·최신 확정만 집계·평균 총타와 파 대비를 함께 설명. 앱의 무확정 빈 상태는 별도 캡처."
+      },
+      {
+        "nodeId": "74:983",
+        "name": "Help / Task focused",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "1eea08518fbbe2d185735d65a3dfa2eb3c26b5dc0be49025281bea084a1ab65c",
+        "disposition": "updated-and-rechecked",
+        "findings": "본문의 구버전 0.2.2를 0.3.0 후보로 갱신. 실제 OS 설치 UI를 이 화면으로 검증하지 않음."
+      },
+      {
+        "nodeId": "78:776",
+        "name": "Live / Dark / System theme",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "2f3f28b0b05e392b68ed4c89cb9f9bd6de3c7e1e1d22682bb5b3201a715b12f9",
+        "disposition": "updated-and-rechecked",
+        "findings": "다크 미입력 3명 안내/CTA 갱신. 저장된 +1과 나머지 E 표시, 대비·줄바꿈 확인."
+      },
+      {
+        "nodeId": "78:793",
+        "name": "Desktop / Score overview and entry",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "5dc58fe8ed063b95db88fbd6b98efcc015ad92480aeb3cfe6b67de6ffa62c04a",
+        "disposition": "updated-and-rechecked",
+        "findings": "9홀 개요와 2/9홀 완료, 첫 홀 +1 저장 표시를 일치시킴. 실제 앱은 HTML 표와 편집 입력을 사용."
+      },
+      {
+        "nodeId": "78:833",
+        "name": "Desktop / Photo approval review",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "1cdeb178692e6b8f1652dd193b4e80c1359e56b8a71b6001cb42b46735717c13",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "원본 카드와 충돌 검토의 960px 2열, 적용 대상/선택 해제 계층 확인. 실제 앱의 원본 이미지는 합성 표가 아닌 업로드 사진."
+      },
+      {
+        "nodeId": "78:847",
+        "name": "Desktop / Rule settings",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "0efa05ba307eef765a43efbdca08e3bd0dddd5ce87cfc82a365fa70d18214cd9",
+        "disposition": "updated-and-rechecked",
+        "findings": "계산 예시의 받을 방향과 피연산자 갱신. 펼친 예시 상태를 나타내며 앱 기본값은 접힘."
+      },
+      {
+        "nodeId": "84:995",
+        "name": "Prototype / Preset JSON · system file selection",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "1591dc0d74f96d5a9b9a226097fd36fa31bb1d24b7b670ad84a495be60559d31",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "시스템 파일 선택을 설명하는 mock. 실제 OS 파일 선택 UI와의 시각적 일치를 요구하지 않음."
+      },
+      {
+        "nodeId": "84:1007",
+        "name": "Photo / Scorecard selected · ready to read",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "b2449114e0c0a8509ad65bc62327952d3c62295c232c17f3a9d26fe517cd7cc9",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "선택한 사진의 양식/선수와 판독 CTA 확인. 앱은 실제 파일명·썸네일·영역 편집을 추가 제공."
+      },
+      {
+        "nodeId": "84:1029",
+        "name": "Photo / Applied · scorecard",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "4631cb0e7776190dc0f701b2ea99f29ffeb32b22f0e5979cbc256841bc972e0b",
+        "disposition": "updated-and-rechecked",
+        "findings": "사진 적용 성공 안내 아래 미입력 3명 파 채움 안내/CTA 갱신. 적용 3셀은 여러 홀에 걸칠 수 있는 예시."
+      },
+      {
+        "nodeId": "84:1233",
+        "name": "Photo / Confirm leaving review",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "60e5e4a7af874af127d822a216e21a70d7c8a45810eb232be31ca55d5aa67096",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "미적용 내용이 사라짐을 설명하고 계속 검토를 우선 표시. 앱은 이탈 확인 대화상자로 표현."
+      },
+      {
+        "nodeId": "84:1256",
+        "name": "Live / Next hole / 8 players / 390",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "97879ae8ac5e2d2a91c88ce110fb527f803140eaae0a1307bce9d51e9f3038f4",
+        "disposition": "updated-and-rechecked",
+        "findings": "8명 다음 홀의 미입력 8명 안내/CTA 갱신. 스크롤 하단 선수는 정지 프레임 밖."
+      },
+      {
+        "nodeId": "84:1385",
+        "name": "Live / Next hole / 4 players / 320",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "f4b3c39baed507b7248d5a78ac2dddc0e679db6867e6c8f5c0f66766f897ae00",
+        "disposition": "updated-and-rechecked",
+        "findings": "320px 다음 홀의 미입력 4명 안내/CTA 갱신. 텍스트/버튼 잘림 없음."
+      },
+      {
+        "nodeId": "84:1466",
+        "name": "Desktop / Photo approval saved",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "ddb226f2820f6073fbf427704f89df74b695daaa0cadb4204295c59718701499",
+        "disposition": "updated-and-rechecked",
+        "findings": "성공 배너가 세 번째 열을 만들어 개요를 좁히던 배치를 개요 안으로 이동. 9홀 개요와 2/9홀 완료, 첫 선수 4+4=8 및 현재 홀 점수를 일치시킴."
+      },
+      {
+        "nodeId": "86:1315",
+        "name": "Data protection / Setup · already started",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "c7a21a239c5b6e2d6b51791e1ed11cf2cae1257da8c0a87680181f2caf7e221b",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "이미 시작한 라운드 안내와 기존 열기/새 라운드의 두 선택을 확인. 앱 중복 생성 방지 회귀와 연결."
+      },
+      {
+        "nodeId": "86:1332",
+        "name": "Data protection / Result · arithmetic range recovery",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "cfcdd81a835c55836abac03a3e8efa0fa88bf66234eed734eb92f8c80ee08967",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "원본 보관 설명·전체 백업·환산율 0 사본이 식별됨. 헤드라인 2줄은 정상 줄바꿈."
+      },
+      {
+        "nodeId": "86:1350",
+        "name": "Data protection / Backup · unchanged merge preview",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "d3e47dd8560410181b49133e28bc4f0770e5c011f06fe94fd862136ca5ba238d",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "동일 자료 병합 버튼의 비활성, 이미 같은 기록과 이전 복구 지점 유지 설명을 확인."
+      },
+      {
+        "nodeId": "91:1337",
+        "name": "Data protection / Screen error · preserve original",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "bfa0e8433140a2bc1fe9584b4cfb3143f4188f43a12a98dfb7674ec4827be5f5",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "화면 실패에서도 내려받기/복구/홈 재시도 동작이 분명함. 실제 앱의 모든 오류 유형을 이 한 시안으로 보장하지 않음."
+      },
+      {
+        "nodeId": "91:1346",
+        "name": "Data protection / Backup · damaged record replace preview",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "6bead85e0675e403b81a9330b390b2402c0aab21acc313be02f6374affa7bc2c",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "손상 기록의 안전한 대체 이름, 교체 영향 수, 먼저 내려받기와 취소를 확인. 실제 오류 주입 캡처와 연결."
+      },
+      {
+        "nodeId": "91:1390",
+        "name": "Live / Two-tab conflict · stored score and unsaved draft",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "e73247d8d2b141ab31e613ee6bf94708942393b5a217ccd57109952f6ec90f23",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "내 입력 3과 저장 총타 5를 분리하고 재저장/저장된 값 사용 선택이 분명함. 앱의 현재 수치·오류 문구는 데이터에 따라 변함."
+      },
+      {
+        "nodeId": "95:1385",
+        "name": "Live / Conflict resolved · 3 gross",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "fa996d2b64d571c786b03f3f794c467d545e179a873b5bf93f6ebb1031ce04f1",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "충돌 해결 후 3타 저장, 다른 선수 미입력 구분 확인. 전체 입력 화면을 축약한 설명 상태."
+      },
+      {
+        "nodeId": "95:1423",
+        "name": "Live / Conflict resolved · 5 gross",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "db2b61f3afa6ce85807efa62df177acc698e2a16b41dafa6fd3d1ef42c6fc506",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "충돌 해결 후 5타 저장, 다른 선수 미입력 구분 확인. 전체 입력 화면을 축약한 설명 상태."
+      },
+      {
+        "nodeId": "95:1461",
+        "name": "Backup / File selection · no restore pending",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "8a4187535f77be016e055baa85fd9041f42712e97e66f6f34e1e1ff0559bae3e",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "복원 미리보기 없는 기본 백업 상태 확인. 앱의 실제 복원 활동 기록은 조건부로 노출."
+      },
+      {
+        "nodeId": "95:1475",
+        "name": "Backup / Choose a sample JSON",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "bd641aa09ff2a725a89ad5ef1377cb5870f1a18061224fc41b20c189563c4c3f",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "샘플 JSON 선택용 mock. OS 파일 선택창을 재현한 실제 캡처가 아님."
+      },
+      {
+        "nodeId": "95:1491",
+        "name": "Backup / Restored · previous snapshot available",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "6bde154d84b6608e1ecd9a8a9d1b0473bb91b11fea276254757a6a72daa79cee",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "복원 완료와 복원 직전 보관본 의미가 구분됨. 앱은 보관본 복구/내려받기 컨트롤을 더 상세히 표시."
+      },
+      {
+        "nodeId": "95:1507",
+        "name": "Result / Recovery copy · original retained",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "5d4aea8171721f958e4c008db61cb91e7c3483f5ce41a8234fac9661877df054",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "환산율 0 복구 사본과 원본 보존을 명시한 축약 상태. 앱에서는 완전한 스코어카드를 함께 표시."
+      },
+      {
+        "nodeId": "95:1519",
+        "name": "Photo / Source A · selected score cell",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "2f6b7b31d5fec48245257e9ff87a40c625aeb6a5a6ec43966aa1c10b27299336",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "원본 A의 1홀 선수1 4타와 검토 셀 복귀 CTA 확인. 실제 앱은 사진 영역 확대/초점으로 구현."
+      },
+      {
+        "nodeId": "95:1535",
+        "name": "Photo / Source B · selected score cell",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "e15a27ba11f33f5ff87ed8930667d4621985f84152ccbf096dd532a4182b9021",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "원본 B의 같은 셀 5타를 A와 구별. 사진 품질·인식 정확도 검증은 포함하지 않음."
+      },
+      {
+        "nodeId": "95:1619",
+        "name": "Backup / Download requested · device confirmation",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "91d24e21804a75f8b7f1ec9af41aa3a858f88b97831f45fa39e4e4189e6c9aa0",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "다운로드 요청과 파일 저장 완료를 구분하는 문구 확인. 실제 OS 다운로드 위치 확인은 별도."
+      },
+      {
+        "nodeId": "95:1631",
+        "name": "Help / Android install",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "e270618d394daf576d32e0c20614a3d269fdaf7916a7036035846550b0f23366",
+        "disposition": "updated-and-rechecked",
+        "findings": "Android 선택 상태와 설치 안내 확인, 버전 0.3.0 후보 갱신. 실제 Android 설치 성공은 미검증."
+      },
+      {
+        "nodeId": "95:1557",
+        "name": "Home / Round dashboard · recovery retry",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "4d33cbe07319bdcc1bbb70ca5bc4aedcf5299dbbfec0f1b678d0c8f763f6730e",
+        "disposition": "reviewed-intentional-runtime-differences",
+        "findings": "4개 홀 완료→5번 홀 이어서 입력의 진행률/CTA 일치. 예시 날짜는 시나리오 데이터이며 앱은 현재 날짜."
+      },
+      {
+        "nodeId": "96:1533",
+        "name": "Live / New round · no entered holes",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "027739e179352ca32ab82208b4219f161138eb12aed4542d4af50863eae3be1d",
+        "disposition": "updated-and-rechecked",
+        "findings": "새 라운드 미입력 4명과 파 채움 CTA 갱신. 0/18홀 표시와 저장 상태 구분 확인."
+      },
+      {
+        "nodeId": "96:1550",
+        "name": "Live / First missing hole · resumed",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "e81a74d0919fd3ae5dc628e010a80b1893bef2245ce41419228904e62ac9f693",
+        "disposition": "updated-and-rechecked",
+        "findings": "4홀 완료 후 5번 홀 미입력 4명 안내/CTA 갱신. 실제 앱의 편집 위치 복원은 회귀로 확인."
+      },
+      {
+        "nodeId": "96:1567",
+        "name": "Live / Correction copy · original finalized",
+        "renderReviewed": true,
+        "scope": "visible full-frame Figma render; clipped scroll content is not replayed",
+        "renderSha256": "74b76c14195c7d9a5d7722912f715011e6d5de787f127a3ba5dc07407b26a6f8",
+        "disposition": "updated-and-rechecked",
+        "findings": "18/18홀 정정 사본은 모든 현재 홀 타수 저장 안내로 수정. 파 채움이 없는 저장/다음 CTA 유지."
+      }
+    ],
+    "finalStructure": {
+      "pageId": "72:223",
+      "pageName": "노치 · UX 0.3.0 (후보)",
+      "screenCount": 53,
+      "existingScreenCount": 50,
+      "addedScreenCount": 3,
+      "prototypeActions": 105,
+      "navigateActions": 102,
+      "backActions": 3,
+      "invalidNavigationTargets": []
+    },
+    "savedExamples": [
+      "design-20261210/figma-desktop-photo-before.png",
+      "design-20261210/figma-desktop-photo-after.png",
+      "design-20261210/figma-desktop-live-after.png",
+      "design-20261210/figma-live-320-after.png",
+      "design-20261210/figma-result-provisional-after.png",
+      "design-20261210/figma-help-version-after.png",
+      "design-20261210/figma-live-dark-after.png"
+    ],
+    "outstanding": [
+      "All 50 runtime states have not been pixel-matched to the Figma frames.",
+      "Native file dialogs, OS install, device gestures, screen readers and full prototype scroll replay are outside this static review.",
+      "Current runtime capture results are separately tracked in browserTrace."
+    ]
   }
 }

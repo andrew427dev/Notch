@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 import {execFileSync,spawn} from 'node:child_process'
 import {createServer} from 'node:http'
 import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises'
+import {writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {chromium,expect} from '@playwright/test'
@@ -21,6 +22,8 @@ await mkdir(artifacts,{recursive:true})
 const temp=await mkdtemp(join(tmpdir(),'notch-preservation-'))
 const result={schema:1,startedAt:new Date().toISOString(),source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),platform:process.platform,node:process.version,archives:[],candidateBuild:null,upgrades:[],interruptions:[],benchmarks:[],status:'running'}
 const persist=()=>writeFile(output,JSON.stringify(result,null,2)+'\n')
+async function stage(name){result.stage=name;await persist();console.log('[Notch QA] '+name)}
+async function bounded(work,ms,label){let timer;try{return await Promise.race([work(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label+' exceeded '+ms+' ms')),ms)})])}finally{clearTimeout(timer)}}
 let vite,server,browser,processBrowser
 let mode='v018',killOnSignal
 const archives=new Map()
@@ -115,6 +118,7 @@ async function serve(){
   return 'http://127.0.0.1:'+server.address().port
 }
 async function upgrade(origin,from,to){
+  await stage('upgrade '+from+' -> '+to)
   mode=from
   const target=archives.get(to)
   assert(target,'Missing upgrade target '+to)
@@ -191,6 +195,7 @@ async function launchProcess(profile){
 async function interruptions(origin){
   mode='candidate'
   for(const operation of ['score','restore']){
+    await stage('interrupted '+operation+' transaction')
     const profile=join(temp,'profile-'+operation)
     processBrowser=await launchProcess(profile)
     const page=await processBrowser.context.newPage();await page.goto(origin+'/__qa__/')
@@ -229,12 +234,16 @@ async function interruptions(origin){
     assert.deepEqual(await readStore(completed),committed,operation+' completed write survives abrupt restart')
     if(operation==='restore')assert.deepEqual(committed.point.data,before.current)
     result.interruptions.push({operation,pendingWriteKilled:true,oldCurrentAndCheckpointPreserved:true,committedWriteKilled:true,newCurrentAndCheckpointPreserved:true,signal:'SIGKILL',scope:'isolated persistent Chromium process group, actual storage module'})
-    await processBrowser.browser.close();processBrowser=undefined;await persist()
+    // CDP disconnect semantics must not leave the externally spawned browser
+    // alive and keep the Node runner or HTTP server open after assertions.
+    try{await processBrowser.browser.close()}finally{processBrowser.kill();processBrowser=undefined}
+    await persist()
   }
 }
 async function benchmarks(origin){
   mode='candidate';browser=await chromium.launch()
   for(const shape of ['independent','correction-chain'])for(const count of [100,1000,10000]){
+    await stage('scale '+shape+' '+count)
     const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(120000)
     await page.goto(origin+'/__qa__/')
     const metrics=await page.evaluate(async({shape,count})=>{
@@ -259,10 +268,11 @@ async function benchmarks(origin){
     assert.equal(metrics.rounds,count);assert.equal(metrics.restoredRounds,count);assert.equal(metrics.searchMatches,count)
     assert.equal(metrics.families,shape==='independent'?count:1);assert.equal(metrics.statisticsRounds,shape==='independent'?count:1)
     const started=performance.now();await page.goto(origin+'/#/history');await expect(page.getByRole('heading',{name:'저장한 라운드',level:2,exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음')
-    metrics.times.historyRenderMs=Math.round(performance.now()-started)
+    metrics.times.historyColdOpenMs=Math.round(performance.now()-started)
     const search=performance.now();await page.getByRole('searchbox',{name:'라운드 검색',exact:true}).fill('검색 대상');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음');metrics.times.historySearchMs=Math.round(performance.now()-search)
-    const statistics=performance.now();await page.goto(origin+'/#/stats');await expect(page.locator('summary').filter({hasText:/^집계한 라운드 \d+개$/})).toHaveText('집계한 라운드 '+metrics.statisticsRounds+'개');metrics.times.statisticsRenderMs=Math.round(performance.now()-statistics)
-    metrics.engineeringTargetsMs={historySearchMs:1000,singleRecordWriteMs:1000,historyRenderMs:2000,statisticsRenderMs:2000}
+    const statistics=performance.now();await page.goto(origin+'/#/stats');await expect(page.locator('summary').filter({hasText:/^집계한 라운드 \d+개$/})).toHaveText('집계한 라운드 '+metrics.statisticsRounds+'개');metrics.times.statisticsHashRouteMs=Math.round(performance.now()-statistics)
+    metrics.navigationScope={historyColdOpenMs:'Full navigation from /__qa__/ to /: app startup, IndexedDB read and splash included.',statisticsHashRouteMs:'Same-document fragment navigation from /#/history to /#/stats; application state remains loaded. Programmatic route navigation, not a physical button click.'}
+    metrics.engineeringTargetsMs={historySearchMs:1000,singleRecordWriteMs:1000,statisticsHashRouteMs:1000}
     metrics.targetExceeded=Object.entries(metrics.engineeringTargetsMs).filter(([key,budget])=>metrics.times[key]>budget).map(([key])=>key)
     metrics.supportClaim='Measurement only; target thresholds are investigation triggers, not a supported-size guarantee.'
     result.benchmarks.push(metrics);await context.close();await persist()
@@ -271,7 +281,10 @@ async function benchmarks(origin){
 }
 try{
   await loadCandidate();await loadArchives();const origin=await serve()
-  await upgrade(origin,'v018','v019');await upgrade(origin,'v019','candidate');await interruptions(origin);await benchmarks(origin)
+  await bounded(()=>upgrade(origin,'v018','v019'),120000,'Archived upgrade')
+  await bounded(()=>upgrade(origin,'v019','candidate'),120000,'Candidate upgrade')
+  await bounded(()=>interruptions(origin),180000,'Interrupted writes')
+  await bounded(()=>benchmarks(origin),600000,'Scale measurements')
   result.status='passed';result.completedAt=new Date().toISOString();await persist()
   console.log(JSON.stringify({status:result.status,archives:result.archives.length,upgradePairs:result.upgrades.length,interruptionCases:result.interruptions.length,benchmarkCases:result.benchmarks.length,output}))
 }catch(error){
@@ -281,8 +294,18 @@ try{
   const pages=(browser??processBrowser?.browser)?.contexts().flatMap(context=>context.pages()).filter(page=>!page.isClosed()).slice(-3)??[]
   for(const [index,page] of pages.entries())try{
     await page.screenshot({path:join(artifacts,'failure-'+index+'.png'),fullPage:true,timeout:5000})
-    await writeFile(join(artifacts,'failure-'+index+'.html'),await page.content())
+    await writeFile(join(artifacts,'failure-'+index+'.html'),await bounded(()=>page.content(),5000,'Failure HTML capture'))
   }catch{}
   throw error
 }
-finally{killOnSignal=undefined;processBrowser?.kill();await browser?.close().catch(()=>{});if(server)await new Promise(resolve=>server.close(resolve));await vite?.close();await rm(temp,{recursive:true,force:true})}
+finally{
+  // Leave time for the workflow's always-upload step even when a browser or
+  // Vite connection refuses graceful cleanup. This runner owns every process.
+  const cleanupWatchdog=setTimeout(()=>{result.status='failed';result.cleanupError='QA process cleanup exceeded 20 seconds';writeFileSync(output,JSON.stringify(result,null,2)+'\n');processBrowser?.kill();process.exit(1)},20000)
+  cleanupWatchdog.unref()
+  killOnSignal=undefined;processBrowser?.kill()
+  await bounded(()=>browser?.close(),5000,'Browser cleanup').catch(()=>{})
+  if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
+  await vite?.close();await rm(temp,{recursive:true,force:true})
+  clearTimeout(cleanupWatchdog)
+}

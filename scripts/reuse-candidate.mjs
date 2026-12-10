@@ -13,6 +13,16 @@ export function assertReusableCandidate({manifest,evidence,head,tree,currentTree
   if(!Number.isFinite(elapsed)||elapsed<0||elapsed>24*60*60*1000)throw Error('Candidate validation is older than 24 hours')
   assertCandidateChecks(evidence.checks)
 }
+// GitHub can omit a newly completed run from status=success queries and
+// return an empty pull_requests list after its PR has merged. The caller has
+// already bound this PR to the pushed merge commit; keep every run check local.
+export function selectReusableRun(api,pr,repo){
+  const runs=api('actions/workflows/pr-validation.yml/runs?event=pull_request&head_sha='+pr.head.sha+'&per_page=10').workflow_runs
+  return runs.find(run=>run.event==='pull_request'&&run.status==='completed'&&run.conclusion==='success'&&
+    run.path==='.github/workflows/pr-validation.yml'&&run.head_sha===pr.head.sha&&run.head_branch===pr.head.ref&&
+    run.repository?.full_name===repo&&run.head_repository?.full_name===repo&&Array.isArray(run.pull_requests)&&
+    (run.pull_requests.length===0||run.pull_requests.some(p=>p.number===pr.number)))
+}
 async function reuse(output){
   const repo=process.env.GITHUB_REPOSITORY,sha=process.env.GITHUB_SHA
   if(repo!=='andrew427dev/Notch'||process.env.GITHUB_EVENT_NAME!=='push'||process.env.GITHUB_REF!=='refs/heads/main')return false
@@ -21,8 +31,7 @@ async function reuse(output){
   if(!pr)return false
   const tree=api('git/commits/'+pr.head.sha).tree.sha,currentTree=api('git/commits/'+sha).tree.sha
   if(tree!==currentTree)return false
-  const runs=api('actions/workflows/pr-validation.yml/runs?event=pull_request&head_sha='+pr.head.sha+'&status=success&per_page=10').workflow_runs
-  const run=runs.find(r=>r.head_sha===pr.head.sha&&r.conclusion==='success'&&r.pull_requests?.some(p=>p.number===pr.number))
+  const run=selectReusableRun(api,pr,repo)
   if(!run)return false
   const artifact=api('actions/runs/'+run.id+'/artifacts').artifacts.find(a=>a.name==='notch-pages'&&!a.expired)
   if(!artifact||!/^sha256:[a-f0-9]{64}$/.test(artifact.digest??''))return false

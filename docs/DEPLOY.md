@@ -6,9 +6,11 @@ Cloudflare Pages 프로젝트 `notch`의 운영 버전은 0.2.8, 계산 엔진�
 
 12월 3일 `ee55392`의 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2를 통과한 CI ZIP을 Direct Upload했다. 공개 두 주소의 HTTP 자산·헤더·캐시, 264/264 회귀, 오프라인 재실행·점수 저장·독립 JSON 복원을 통과했다. 직전 v018의 복구용 파일은 [0.2.7 릴리스 초안](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)에 보관돼 있다.
 
-v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개를 비공개 GitHub 릴리스에 보관하고 재다운로드한 각 파일의 SHA-256이 원본과 일치함을 확인했다. [v019 보관본](https://github.com/andrew427dev/Notch/releases/tag/v019-notch-028) · [공개 검증](https://github.com/andrew427dev/Notch/actions/runs/47036265579/job/144013119546)
+v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개를 GitHub 릴리스에 보관하고 재다운로드한 각 파일의 SHA-256이 원본과 일치함을 확인했다. [v019 보관본](https://github.com/andrew427dev/Notch/releases/tag/v019-notch-028) · [공개 검증](https://github.com/andrew427dev/Notch/actions/runs/47036265579/job/144013119546)
 
-새 유료 API, 결제 연결·한도 상향·저장소 공개 전환·한도 우회용 자체 러너는 추가하지 않는다. Actions 제한 중에도 로컬 시험/문서/검토를 수행하되 실행하지 않은 검증은 보류한다. 무료 할당량은 실제 계정과 공식 정책을 배포 직전에 확인한다. 이 문서는 계정의 남은 무료량을 보증하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/) · [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+2026년 12월 10일 사용자 요청으로 `andrew427dev/Notch`를 Public으로 전환했다. GitHub 설정 화면과 API의 `visibility: public`을 모두 확인했다. 공개 저장소의 표준 GitHub-hosted 러너 실행 시간은 무료이며, 현재 워크플로의 `ubuntu-24.04`와 `macos-15`가 해당한다. 동시 실행·개별 작업 시간·저장 공간 등의 서비스 제한까지 없어지는 것은 아니다. [표준 러너](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job) · [Actions 사용과 제한](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+새 유료 API, 결제 연결·유료 러너·한도 우회용 자체 러너는 추가하지 않는다. 검증에 필요한 실행만 수행하고 기존 artifact 보존 기간과 읽기 전용 CI 권한을 유지한다. 실행하지 않은 검증은 보류하며 공개 전환 자체를 기능 시험 통과로 기록하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/)
 
 현재 앱에는 서버 Functions·유료 AI·OCR 언어팩/WASM 다운로드·Firebase 동기화 의존성이 없다. 자체 숫자 OCR 워커를 정적 자산에 포함한다.
 

@@ -2,9 +2,9 @@
 
 ## 현재 운영과 비용
 
-Cloudflare Pages 프로젝트 `notch`의 운영 버전은 0.2.8, 계산 엔진은 2.1.1이다. 배포 ID, ZIP 해시 및 공개 파일 해시는 [v019 릴리스 명세](releases/v019-notch-028.json)에 기록했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://20e27405.notch-ave.pages.dev/) · [운영 검증](qa/release-0.2.8.md)
+Cloudflare Pages 프로젝트 `notch`의 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [진행 중 공개 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)
 
-12월 3일 `ee55392`의 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2를 통과한 CI ZIP을 Direct Upload했다. 공개 두 주소의 HTTP 자산·헤더·캐시, 264/264 회귀, 오프라인 재실행·점수 저장·독립 JSON 복원을 통과했다. 직전 v018의 복구용 파일은 [0.2.7 릴리스 초안](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)에 보관돼 있다.
+직전 0.2.8은 12월 3일 `ee55392`의 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2를 통과한 CI ZIP을 Direct Upload했다. 공개 두 주소의 HTTP 자산·헤더·캐시, 264/264 회귀, 오프라인 재실행·점수 저장·독립 JSON 복원을 통과했다. 직전 v018의 복구용 파일은 [0.2.7 릴리스 초안](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)에 보관돼 있다.
 
 v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개를 GitHub 릴리스에 보관하고 재다운로드한 각 파일의 SHA-256이 원본과 일치함을 확인했다. [v019 보관본](https://github.com/andrew427dev/Notch/releases/tag/v019-notch-028) · [공개 검증](https://github.com/andrew427dev/Notch/actions/runs/47036265579/job/144013119546)
 
@@ -13,6 +13,14 @@ v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개
 새 유료 API, 결제 연결·유료 러너·한도 우회용 자체 러너는 추가하지 않는다. 검증에 필요한 실행만 수행하고 기존 artifact 보존 기간과 읽기 전용 CI 권한을 유지한다. 실행하지 않은 검증은 보류하며 공개 전환 자체를 기능 시험 통과로 기록하지 않는다. [Cloudflare 제한](https://developers.cloudflare.com/pages/platform/limits/)
 
 현재 앱에는 서버 Functions·유료 AI·OCR 언어팩/WASM 다운로드·Firebase 동기화 의존성이 없다. 자체 숫자 OCR 워커를 정적 자산에 포함한다.
+
+## 0.3.0 배포 확인과 릴리스 잔여 단계 · 2026-12-11
+
+검증 소스 `04f8db1`의 [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)는 단위·통합 **137/137**, Chromium/WebKit **242/242**, 구버전 복구 **2/2**, 의존성 취약점 **0건**과 빌드·포장을 통과했다. 같은 소스의 [보존·규모 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 실제 구버전 업데이트 **2쌍**, 저장·복원 각각 미완료/완료 직후 강제 종료 **4상황**, 독립/정정 기록 100·1,000·10,000개 **6사례**를 통과하고 정상 종료했다. [PR #26](https://github.com/andrew427dev/Notch/pull/26)은 main `2991162dfe8877de499e04f051683d532ac0fecf`로 병합됐다. 후보 패키지는 [artifact 16421333536](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421333536)이며 안쪽 `notch-pages.zip`의 SHA256은 `8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add`다. 다운로드한 원본과 이 해시의 일치를 확인했다. 실제 빌드 source는 `04f8db1fd04ef57f9b532f66b37392f75e199794`이며 main merge SHA와 구분한다.
+
+후보 원본 3파일은 GitHub draft에 보관하고 재다운로드 해시를 대조했다. 운영 배포는 확인했으며 최종 6파일 릴리스 발행·재다운로드 대조는 아직 미완료다. [후보 근거와 릴리스 잔여 단계](qa/candidate-0.3.0.md).
+
+운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json). [공개 브라우저·오프라인·독립 복원 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)은 진행 중이며, 최종 6파일 릴리스 발행·재다운로드 대조는 미완료다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다. 위 CI의 같은 ZIP이 이미 배포되었으므로 중복 업로드하지 않는다. 배포 명세 반영 뒤 공개 검증과 릴리스 완료 증거를 생성한다.
 
 ## 빌드·검증·포장
 
@@ -41,7 +49,7 @@ CI도 이 순서로 실행한다. advisory 단계에서 오류가 발생해도 �
 
 ### main 필수 검사 도입 시 확인할 점
 
-비공개 개인 저장소의 보호 브랜치는 GitHub Pro에서 지원된다. 12월 1일 `87374f7`의 GitHub check 이름은 소스와 운영 검사가 모두 `verify`였다. 같은 이름은 어떤 검증이 성공했는지 구분할 수 없고, 워크플로 전체에 경로 필터가 있으면 문서 전용 PR 등에서 필수 검사가 대기로 남는다. 필수 검사를 설정할 때는 소스 검사의 고유한 이름을 사용하고, 모든 대상 PR에서 그 이름으로 검증 결과가 보고되는지 먼저 확인한다. [보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [필수 검사와 경로 필터](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+12월 1일 검토 당시에는 비공개 개인 저장소의 보호 브랜치와 GitHub Pro 조건을 검토했다. 현재 저장소는 Public이며 당시 요금제 전제를 현재 제한으로 적용하지 않는다. 12월 1일 `87374f7`의 GitHub check 이름은 소스와 운영 검사가 모두 `verify`였다. 같은 이름은 어떤 검증이 성공했는지 구분할 수 없고, 워크플로 전체에 경로 필터가 있으면 문서 전용 PR 등에서 필수 검사가 대기로 남는다. 필수 검사를 설정할 때는 소스 검사의 고유한 이름을 사용하고, 모든 대상 PR에서 그 이름으로 검증 결과가 보고되는지 먼저 확인한다. [보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [필수 검사와 경로 필터](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 ## 2.1.1 기록이 있는 기기의 롤백
 

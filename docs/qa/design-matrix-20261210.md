@@ -64,7 +64,7 @@
 | [84:1385](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=84-1385) | Live / Next hole / 4 players / 320 | 320×568 · 기본 라이트 | `#/live/{id}` | 편집 위치 유지, 미입력·파·초안·저장 오류·충돌 구분 | deep-input, input-position, round-write, concurrent-editors, score-course-conflict | B1 CTA/이동 정책 갱신. 시안 고정 인원·높이는 앱 반응형과 의도된 차이 |
 | [84:1466](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=84-1466) | Desktop / Photo approval saved | 1360×1114 · 기본 라이트 | `#/live/{id}` | 편집 위치 유지, 미입력·파·초안·저장 오류·충돌 구분 | deep-input, input-position, round-write, concurrent-editors, score-course-conflict | B1 CTA/이동 정책 갱신. 시안 고정 인원·높이는 앱 반응형과 의도된 차이 |
 | [86:1315](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=86-1315) | Data protection / Setup · already started | 390×844 · 기본 라이트 | `#/setup` | 코스·선수·룰 요약, 초안 보존, 이미 시작한 기록 중복 생성 방지 | setup-design, ux-release, ux-improvements | B5 3개 섹션·이동 버튼·오류 초점·프리셋 구버전 표시 추가 |
-| [86:1332](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=86-1332) | Data protection / Result · arithmetic range recovery | 390×844 · 기본 라이트 | `#/result/{id}` | 잠정/확정/정정/범위 복구 구분, 순포인트·받을/줄 방향·고정 report | match-settlement, ui-audit, result-sharing, audit-followup | B3/B4 정보 위계·결과 공유 추가. 과거 시안 전체 배치는 추가 시각 대조 필요 |
+| [86:1332](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=86-1332) | Data protection / Result · arithmetic range recovery | 390×844 · 기본 라이트 | `#/result/{id}` · `#/live/{id}` | 잠정/확정/정정/범위 복구 구분, 순포인트·받을/줄 방향·고정 report | round-write, match-settlement, ui-audit, result-sharing, audit-followup | 결과 시안에 대응하는 복구 기능을 live 경로에서 캡처. 두 경로 전체 배치 동일성은 미검증 |
 | [86:1350](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=86-1350) | Data protection / Backup · unchanged merge preview | 390×844 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
 | [91:1337](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=91-1337) | Data protection / Screen error · preserve original | 390×844 · 기본 라이트 | `#/오류가 발생한 경로 → backup` | 렌더 실패 시 기존 원본 보존 및 백업 진입 | audit-followup, security-headers | Figma는 오류 예시, 앱은 실제 오류 경계를 통해 진입 |
 | [91:1346](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=91-1346) | Data protection / Backup · damaged record replace preview | 390×911 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
@@ -74,7 +74,7 @@
 | [95:1461](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1461) | Backup / File selection · no restore pending | 390×844 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
 | [95:1475](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1475) | Backup / Choose a sample JSON | 390×844 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
 | [95:1491](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1491) | Backup / Restored · previous snapshot available | 390×844 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
-| [95:1507](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1507) | Result / Recovery copy · original retained | 390×844 · 기본 라이트 | `#/result/{id}` | 잠정/확정/정정/범위 복구 구분, 순포인트·받을/줄 방향·고정 report | match-settlement, ui-audit, result-sharing, audit-followup | B3/B4 정보 위계·결과 공유 추가. 과거 시안 전체 배치는 추가 시각 대조 필요 |
+| [95:1507](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1507) | Result / Recovery copy · original retained | 390×844 · 기본 라이트 | `#/result/{id}` · `#/live/{id}` | 잠정/확정/정정/범위 복구 구분, 순포인트·받을/줄 방향·고정 report | round-write, match-settlement, ui-audit, result-sharing, audit-followup | 결과 시안에 대응하는 복구 기능을 live 경로에서 캡처. 두 경로 전체 배치 동일성은 미검증 |
 | [95:1519](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1519) | Photo / Source A · selected score cell | 390×844 · 기본 라이트 | `#/photo/{id}` | 선택·매핑·취소·교정·충돌·원본 복귀·이탈 보존 | photo-audit, photo-preservation, photo-par-and-install, audit-followup | A2/B6 자원 제한·영역 손잡이·문맥 라벨 추가. 충돌 외 셀 적용 정책 유지 |
 | [95:1535](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1535) | Photo / Source B · selected score cell | 390×844 · 기본 라이트 | `#/photo/{id}` | 선택·매핑·취소·교정·충돌·원본 복귀·이탈 보존 | photo-audit, photo-preservation, photo-par-and-install, audit-followup | A2/B6 자원 제한·영역 손잡이·문맥 라벨 추가. 충돌 외 셀 적용 정책 유지 |
 | [95:1619](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=95-1619) | Backup / Download requested · device confirmation | 390×844 · 기본 라이트 | `#/backup` | 최신 저장본 내보내기, 미변경 병합 차단, 전체 복원·직전 보관본 원자성 | backup-current, audit-followup, round | 다운로드 요청과 파일 저장 성공 구분. OS 파일 선택과 실제 브라우저 동작은 의도된 차이 |
@@ -114,7 +114,7 @@ UX 페이지 이름을 **노치 · UX 0.3.0 (후보)**로 표시했다. 검토 �
 
 ## 실제 회귀 추적
 
-아래는 50개 상태를 **검사 제목과 실제 단언 범위**에 대응한 표다. 동일 경로의 테스트가 통과해도 시안 전체가 재생됐다고 세지 않는다. [초기 후보 실행](https://github.com/andrew427dev/Notch/actions/runs/48558377133)의 browser-tests.json을 검사 제목·파일·엔진별로 대조했다. 전체 실행은 **233 통과 / 5 실패**이며 배포 통과로 간주하지 않는다. 각 표의 통과는 해당 단언에만 적용된다. 신규 캡처 E39/E40 및 수정 후 통합 재실행은 별도 확인한다.
+아래는 50개 상태를 **검사 제목과 실제 단언 범위**에 대응한 표다. 동일 경로의 검사 통과를 시안 전체 재생으로 세지 않는다. [최종 후보 실행](https://github.com/andrew427dev/Notch/actions/runs/48579111480) `04f8db1`은 API에서 **completed/success**를 확인했고, browser-tests.json에서 40개 검사 제목·파일과 양 엔진 결과 **80건 모두 통과**를 정확히 대응했다. 전체 브라우저 회귀는 **242 통과 / 실패 0 / 건너뜀 0 / 불안정 0**, 구버전 복원은 **2/2 통과**다. 화면의 독립 시각 검토 원본은 여전히 `cb70f69` 실행의 50개 PNG이며 당시 **241/242**와 E17 Chromium 시간 초과 이력을 보존한다. 앱 배포 자산 동일성은 아래 최종 후보 절에 별도 기록했고, 후보 통과를 운영 배포 완료로 표시하지 않는다.
 
 | 노드 | 검사 | 실제 단언 범위 | 남는 차이 |
 |---|---|---|---|
@@ -148,21 +148,21 @@ UX 페이지 이름을 **노치 · UX 0.3.0 (후보)**로 표시했다. 검토 �
 | 84:1256 | E04 | 8명 상태에서 다음 홀 명시 이동 | 320px 시험, 시안 390px 차이 |
 | 84:1385 | E04 | 320px 다음 홀 명시 이동 | 8명 시험, 시안 4명 차이 |
 | 84:1466 | E24 | 승인한 OCR 후보 스코어카드 반영 | 1360px 저장 후 화면의 전용 캡처 없음 |
-| 86:1315 | E26 | 소비한 설정 재개 시 중복 생성 방지 | 시안 고정 오류 배치 전체 대조 별도 |
-| 86:1332 | E27 | 환산 범위 경고·원본 포함 백업·복구 사본 | 가상 범위 초과 데이터 시험 |
-| 86:1350 | E28 | 미변경 병합 비활성·기존 보관본 보존 | 실제 브라우저 저장소 정책은 기기 별도 |
-| 91:1337 | E29 | 렌더 오류 복구 경로와 원본 데이터 보존 | 오류 주입 시험이며 모든 렌더 실패 유형 아님 |
-| 91:1346 | E29 | 렌더 실패 후 손상 기록의 교체 영향 펼침·원본 보관 | 오류 주입 상태 캡처이며 모든 손상 유형을 보장하지 않음 |
+| 86:1315 | E26 | 소비한 설정 재개 시 중복 생성 방지 | 기존 시작 기록의 합성 데이터이며 모든 초안 재진입 조합은 아님 |
+| 86:1332 | E27 | 환산 범위 경고·원본 포함 백업·복구 사본 | 시안은 result 경로, 캡처는 live 경로의 동일 보호 기능. 두 경로 배치 동일성은 미검증 |
+| 86:1350 | E28 | 미변경 병합 비활성·기존 보관본 보존 | fullPage 이미지의 고정 하단 메뉴 중첩은 별도 스크롤 접근성 검증으로 세지 않음 |
+| 91:1337 | E29 | 렌더 오류 복구 경로와 원본 데이터 보존 | 렌더 오류 주입이며 모든 오류 유형을 보장하지 않음 |
+| 91:1346 | E29 | 렌더 실패 후 손상 기록의 교체 영향 펼침·원본 보관 | 합성 손상 기록. fullPage 이미지의 고정 메뉴 중첩으로 조작 가능 여부를 확정하지 않음 |
 | 91:1390 | E31 | 다른 탭 저장값과 충돌 초안 구분 | 표시 수치/배치는 시험 데이터와 다름 |
 | 95:1385 | E31 | 충돌 초안 버리기 후 저장값 복구 | 3타 예시 수치 동등성 미확인 |
 | 95:1423 | E31 | 충돌 초안의 명시적 재시도 | 5타 예시 수치 동등성 미확인 |
 | 95:1461 | E32 | 취소 후 늦은 파일 미리보기 재등장 차단 | OS 파일 대화상자 표시 자체 미검증 |
 | 95:1475 | E17 | JSON 파일 입력과 복원 | Figma 샘플 선택 mock이며 실제 OS UI 미검증 |
-| 95:1491 | E28 | 교체 전 보관본 생성·리로드 후 복구 | 실제 다운로드 폴더 보관 상태 미검증 |
-| 95:1507 | E27 | 원본 보존 및 연결된 복구 사본 생성 | 결과 경로 배치 전체 대조 별도 |
+| 95:1491 | E28 | 교체 전 보관본 생성·리로드 후 복구 | 완료 문구가 fullPage 캡처에서 고정 하단 메뉴와 겹침. 복원 동작은 E28 단언 통과이며 모든 뷰포트 가림 검증은 아님 |
+| 95:1507 | E27 | 원본 보존 및 연결된 복구 사본 생성 | 시안의 결과 경로와 다른 live 복구 사본. 원본과 사본 연결은 E27 데이터 단언으로 확인 |
 | 95:1519 | E14, E25 | 선택 셀에서 원본 확대/초점 및 복귀 | A/B별 정확한 시안 셀/사진 대응 미확인 |
 | 95:1535 | E14, E25 | 다른 출처 원본 대조와 승인 무효화 | A/B별 정확한 시안 셀/사진 대응 미확인 |
-| 95:1619 | E17 | 브라우저 download 이벤트와 JSON 읽기 | 기기 다운로드 앱 저장 확인은 별도 |
+| 95:1619 | E17, E29 | E29 다운로드 내용 검사·요청 상태 캡처, E17 다른 창 최신 기록 백업·복원 | 최종 04f8db1 E17/E29 양 엔진 통과. PNG는 cb70의 E29이며 당시 E17 Chromium 시간 초과 이력 유지. 실제 기기 파일 앱 저장은 범위 밖 |
 | 95:1631 | E20 | Android 안내 전환 | 실제 Android 설치/독립 실행 미검증 |
 | 95:1557 | E33, E34 | 저장소 재시도·실제 진행률 홈 재개 | OS 종료 후 복원 별도 |
 | 96:1533 | E01, E34 | 새 라운드 미입력 첫 홀과 저장 진행률 | 모든 4명 미입력 배치 전체 대조 미완료 |
@@ -173,46 +173,46 @@ UX 페이지 이름을 **노치 · UX 0.3.0 (후보)**로 표시했다. 검토 �
 
 | 검사 | 파일·정확한 제목 | 후보 실행 결과 |
 |---|---|---|
-| E01 | [input-position](../../e2e/input-position.spec.ts) · new four-player input stays on the same hole for the final player’s consecutive plus clicks | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E02 | [ux-improvements](../../e2e/ux-improvements.spec.ts) · editing status follows draft and inline error cannot overlap the next player | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E03 | [deep-input](../../e2e/deep-input.spec.ts) · failed score save preserves the draft and blocks default confirmation until retry succeeds | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E04 | [screens](../../e2e/screens.spec.ts) · eight players and long names remain usable on a 320px phone | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E05 | [round](../../e2e/round.spec.ts) · 320 pixel viewport and unloaded score are distinct | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E06 | [setup-design](../../e2e/setup-design.spec.ts) · setup summaries update and keyboard actions reach field errors and section headings | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E07 | [setup-design](../../e2e/setup-design.spec.ts) · simple rules retain effective advanced summary and hide unusable game removal | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E08 | [ui-audit](../../e2e/ui-audit.spec.ts) · the builder exposes only the scoring settings each game uses | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E09 | [library-followup](../../e2e/library-followup.spec.ts) · empty presets keep creation and basic games visible without an empty search | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E10 | [ux-improvements](../../e2e/ux-improvements.spec.ts) · completed result promotes finalization and names audit score operands | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E11 | [result-sharing](../../e2e/result-sharing.spec.ts) · selected player ledger states receiving and paying with labeled operands | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E12 | [round](../../e2e/round.spec.ts) · preset reuse, snapshot, offline reload, frozen report and backup restore | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E13 | [photo-preservation](../../e2e/photo-preservation.spec.ts) · dark personal-card mapping keeps the selected player and preserves separate grid settings | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E14 | [photo-audit](../../e2e/photo-audit.spec.ts) · removing a conflicting source clears approvals and mobile original view receives focus | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E15 | [photo-followup](../../e2e/photo-followup.spec.ts) · preparation can be cancelled while an image read hangs, preserving existing photos | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E16 | [photo-preservation](../../e2e/photo-preservation.spec.ts) · photo edits survive a same-revision replacement, finalization and removal in another tab | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E17 | [backup-current](../../e2e/backup-current.spec.ts) · backup reads records saved by another visible window and restores them independently | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E18 | [library-followup](../../e2e/library-followup.spec.ts) · participant and environment filters preserve correction families and a latest-version link | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E19 | [ux-release](../../e2e/ux-release.spec.ts) · history keeps search, return focus and correction families, and all-participant statistics explain scope | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E20 | [photo-par-and-install](../../e2e/photo-par-and-install.spec.ts) · installation guide selects the mobile platform, supports switching and explains offline availability | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E21 | [round](../../e2e/round.spec.ts) · screen relative input, assist metadata, theme and local persistence | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E22 | [screens](../../e2e/screens.spec.ts) · nine task screens share navigation and use their task layouts at 1360 | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E23 | [preset-import-race](../../e2e/preset-import-race.spec.ts) · cancelling file selection and declining replacement preserve the draft; the same file can be selected again | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E24 | [round](../../e2e/round.spec.ts) · multiple local OCR images require review before atomic score import | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E25 | [ux-release](../../e2e/ux-release.spec.ts) · 144 OCR cells use bounded hole groups, retain selections and return from original before guarded exit | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E26 | [round-write](../../e2e/round-write.spec.ts) · reopening a consumed setup preserves one round and its saved score | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E27 | [round-write](../../e2e/round-write.spec.ts) · archive backup opens its original range-limited scorecard and creates an explicit linked copy | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E28 | [ux-release](../../e2e/ux-release.spec.ts) · replace preview creates an atomic recovery copy and can restore it after a reload | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E29 | [audit-followup](../../e2e/audit-followup.spec.ts) · render failures expose a recovery path without deleting stored scores | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E30 | [preset-recovery](../../e2e/preset-recovery.spec.ts) · legacy missing preset preview can be cancelled and restored with its original frozen ledger | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E31 | [round](../../e2e/round.spec.ts) · two tabs keep the stored score and let the player discard or explicitly retry a conflicting draft | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E32 | [audit-followup](../../e2e/audit-followup.spec.ts) · late backup file cannot replace a newer preview or reappear after cancellation | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E33 | [ux-release](../../e2e/ux-release.spec.ts) · initial storage refusal offers a safe retry without clearing existing data | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E34 | [brand](../../e2e/brand.spec.ts) · photo setup and active round home use actual saved progress | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E35 | [input-position](../../e2e/input-position.spec.ts) · direct/restored entry pins a recovered hole through direct input, reload, and another-tab refresh | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E36 | [library-followup](../../e2e/library-followup.spec.ts) · reuse previews historical preset rules and creates new blank IDs without changing the source | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E37 | [result-sharing](../../e2e/result-sharing.spec.ts) · sharing is previewed, anonymized, copied locally and saved as a PNG | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E38 | [photo-followup](../../e2e/photo-followup.spec.ts) · crop keyboard controls use the displayed rotated image coordinates and score fields name their cell | [Chromium 통과, WebKit **실패**](https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071) |
-| E39 | [design-state-captures](../../e2e/design-state-captures.spec.ts) · capture reusable configuration, result sharing and crop editing at 390px | 다음 후보 실행 대기 |
-| E40 | [design-state-captures](../../e2e/design-state-captures.spec.ts) · capture reusable configuration, result sharing and crop editing at 1360px | 다음 후보 실행 대기 |
+| E01 | [input-position](../../e2e/input-position.spec.ts) · new four-player input stays on the same hole for the final player’s consecutive plus clicks | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E02 | [ux-improvements](../../e2e/ux-improvements.spec.ts) · editing status follows draft and inline error cannot overlap the next player | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E03 | [deep-input](../../e2e/deep-input.spec.ts) · failed score save preserves the draft and blocks default confirmation until retry succeeds | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E04 | [screens](../../e2e/screens.spec.ts) · eight players and long names remain usable on a 320px phone | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E05 | [round](../../e2e/round.spec.ts) · 320 pixel viewport and unloaded score are distinct | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E06 | [setup-design](../../e2e/setup-design.spec.ts) · setup summaries update and keyboard actions reach field errors and section headings | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E07 | [setup-design](../../e2e/setup-design.spec.ts) · simple rules retain effective advanced summary and hide unusable game removal | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E08 | [ui-audit](../../e2e/ui-audit.spec.ts) · the builder exposes only the scoring settings each game uses | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E09 | [library-followup](../../e2e/library-followup.spec.ts) · empty presets keep creation and basic games visible without an empty search | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E10 | [ux-improvements](../../e2e/ux-improvements.spec.ts) · completed result promotes finalization and names audit score operands | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E11 | [result-sharing](../../e2e/result-sharing.spec.ts) · selected player ledger states receiving and paying with labeled operands | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E12 | [round](../../e2e/round.spec.ts) · preset reuse, snapshot, offline reload, frozen report and backup restore | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E13 | [photo-preservation](../../e2e/photo-preservation.spec.ts) · dark personal-card mapping keeps the selected player and preserves separate grid settings | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E14 | [photo-audit](../../e2e/photo-audit.spec.ts) · removing a conflicting source clears approvals and mobile original view receives focus | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E15 | [photo-followup](../../e2e/photo-followup.spec.ts) · preparation can be cancelled while an image read hangs, preserving existing photos | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E16 | [photo-preservation](../../e2e/photo-preservation.spec.ts) · photo edits survive a same-revision replacement, finalization and removal in another tab | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E17 | [backup-current](../../e2e/backup-current.spec.ts) · backup reads records saved by another visible window and restores them independently | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E18 | [library-followup](../../e2e/library-followup.spec.ts) · participant and environment filters preserve correction families and a latest-version link | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E19 | [ux-release](../../e2e/ux-release.spec.ts) · history keeps search, return focus and correction families, and all-participant statistics explain scope | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E20 | [photo-par-and-install](../../e2e/photo-par-and-install.spec.ts) · installation guide selects the mobile platform, supports switching and explains offline availability | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E21 | [round](../../e2e/round.spec.ts) · screen relative input, assist metadata, theme and local persistence | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E22 | [screens](../../e2e/screens.spec.ts) · nine task screens share navigation and use their task layouts at 1360 | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E23 | [preset-import-race](../../e2e/preset-import-race.spec.ts) · cancelling file selection and declining replacement preserve the draft; the same file can be selected again | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E24 | [round](../../e2e/round.spec.ts) · multiple local OCR images require review before atomic score import | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E25 | [ux-release](../../e2e/ux-release.spec.ts) · 144 OCR cells use bounded hole groups, retain selections and return from original before guarded exit | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E26 | [round-write](../../e2e/round-write.spec.ts) · reopening a consumed setup preserves one round and its saved score | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E27 | [round-write](../../e2e/round-write.spec.ts) · archive backup opens its original range-limited scorecard and creates an explicit linked copy | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E28 | [ux-release](../../e2e/ux-release.spec.ts) · replace preview creates an atomic recovery copy and can restore it after a reload | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E29 | [audit-followup](../../e2e/audit-followup.spec.ts) · render failures expose a recovery path without deleting stored scores | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E30 | [preset-recovery](../../e2e/preset-recovery.spec.ts) · legacy missing preset preview can be cancelled and restored with its original frozen ledger | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E31 | [round](../../e2e/round.spec.ts) · two tabs keep the stored score and let the player discard or explicitly retry a conflicting draft | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E32 | [audit-followup](../../e2e/audit-followup.spec.ts) · late backup file cannot replace a newer preview or reappear after cancellation | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E33 | [ux-release](../../e2e/ux-release.spec.ts) · initial storage refusal offers a safe retry without clearing existing data | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E34 | [brand](../../e2e/brand.spec.ts) · photo setup and active round home use actual saved progress | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E35 | [input-position](../../e2e/input-position.spec.ts) · direct/restored entry pins a recovered hole through direct input, reload, and another-tab refresh | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E36 | [library-followup](../../e2e/library-followup.spec.ts) · reuse previews historical preset rules and creates new blank IDs without changing the source | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E37 | [result-sharing](../../e2e/result-sharing.spec.ts) · sharing is previewed, anonymized, copied locally and saved as a PNG | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E38 | [photo-followup](../../e2e/photo-followup.spec.ts) · crop keyboard controls use the displayed rotated image coordinates and score fields name their cell | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E39 | [design-state-captures](../../e2e/design-state-captures.spec.ts) · capture reusable configuration, result sharing and crop editing at 390px | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
+| E40 | [design-state-captures](../../e2e/design-state-captures.spec.ts) · capture reusable configuration, result sharing and crop editing at 1360px | [Chromium 통과, WebKit 통과](https://github.com/andrew427dev/Notch/actions/runs/48579111480/job/149268064863) |
 
 ## 초기 후보 실제 화면 검토
 
@@ -220,13 +220,97 @@ UX 페이지 이름을 **노치 · UX 0.3.0 (후보)**로 표시했다. 검토 �
 
 - 설정 요약과 3개 이동 버튼, 고급 규칙 요약과 접힌 계산 예시, 모바일 입력의 미입력/저장 구분, 잠정 결과의 계속 입력 우선순위를 확인했다.
 - 넓은 화면의 코스/선수 2열, 전체 스코어카드와 입력의 분리, 사진 선택/교정 영역, 프리셋 목록/기본 게임, 기록/관리 및 백업 2열이 겹치지 않는다. 테이블 내부 가로 스크롤과 문서 전체 가로 넘침은 구분했다.
-- **390px 기록 날짜 필드가 부모보다 넓어 우측 여백을 침범**하는 문제를 발견했다. 날짜 입력의 최소 너비를 제한하고 420px 이하 기록 필터는 1열로 수정했다. 기존 390/1360/320px 시나리오에 부모 경계와 실제 날짜 입력 단언을 추가했다. 수정 후 CI 결과로 재확인한다.
+- **390px 기록 날짜 필드가 부모보다 넓어 우측 여백을 침범**하는 문제를 발견했다. 날짜 입력의 최소 너비를 제한하고 420px 이하 기록 필터는 1열로 수정했다. 기존 390/1360/320px 시나리오에 부모 경계와 실제 날짜 입력 단언을 추가했다. 후속 `253f042`의 390/1360px 이미지와 320/390/1360px 날짜 경계·입력 단언 통과로 개선을 확인했다.
 - 통계 캡처는 확정 기록 없는 상태, 사진 캡처는 파일 선택 전 상태이며, 결과 캡처는 2명·18홀 중 1홀의 잠정 상태다. 화면 아래 내용과 OS 파일 선택 UI, 모든 50개 시안 상태를 이 18장으로 검증했다고 주장하지 않는다.
-- 초기 실행의 5개 실패(320px 긴 이름 공유 2, WebKit 사진 영역 편집 1, 접힌 룰 예시 검사 위치 2)는 별도 수정 담당이 처리 중이다. 이 18개 대표 캡처의 정상 표시로 실패를 상쇄하지 않는다.
+- 초기 실행의 5개 실패(320px 긴 이름 공유 2, WebKit 사진 영역 편집 1, 접힌 룰 예시 검사 위치 2)는 당시 결과다. 후속 `253f042` 결과는 아래에 별도로 기록하며 이 18개 대표 캡처의 정상 표시로 실패를 상쇄하지 않는다.
+
+## 후속 후보 `253f042` 실제 화면 검토 · 이전 실행
+
+이 절은 당시 239/242 실행의 판정이다. 아래 `cb70f69` 결과가 이후 후보의 상태이며 두 실행을 섞어 통과로 세지 않는다.
+
+[실행 결과](https://github.com/andrew427dev/Notch/actions/runs/48568270853)와 [responsive-screen-qa artifact](https://github.com/andrew427dev/Notch/actions/runs/48568270853/artifacts/16418735161)의 **49개 PNG**를 확인했다. **30장은 직접 열어 검토**했고, **19장은 이전 독립 검토본과 SHA-256이 완전히 같은 파일**임을 확인해 그 판정을 연결했다. 49장은 공통 9개 경로의 18장, 재사용·공유·영역 편집 관련 15장, 보호·복구 8개 상태의 양 엔진 16장이다. 고유 Figma 상태 49개를 모두 실제 앱에서 재생했다는 뜻은 아니다. 파일별 해시·검토 방식·이전 실행은 JSON `browserTrace.visualReview.files`에 기록했다.
+
+- 390px 기록 날짜 필드는 1열로 배치되어 우측 여백 안에 들어오며 1360px 2열도 부모 경계 안에 들어온다. 기존 320/390/1360px 회귀의 날짜 경계·편집 값 검사가 통과했다.
+- 재사용 미리보기의 4명·9홀 유지, 선수·핸디·현재 라운드 룰 설명을 확인했다. 390px 대화상자는 내부 스크롤을 사용하므로 한 장에서 하단 행동 전체를 봤다고 세지 않는다.
+- 공유 이미지 4장은 잠정 1/9홀, `+6 / +2 / -2 / -6 P`, 상대별 6개 방향과 금액, 실제 지급과 다른 장부라는 설명을 포함한다. 일부 페이지 미리보기는 뷰포트 아래가 잘리지만 생성 이미지 자체는 별도 캡처로 확인했다.
+- 1360px 양 엔진 및 Chromium 390px 영역 편집은 네 손잡이·키보드 왼쪽 위 1% 상태를 확인했다. **WebKit 390px 크롭은 33px 문서 가로 넘침 단언 실패로 캡처가 생성되지 않았다.** 이미지 1장 누락을 통과로 세지 않는다.
+- [실패 evidence](https://github.com/andrew427dev/Notch/actions/runs/48568270853/artifacts/16418020817)의 3개 화면도 확인했다. WebKit 크롭 2건은 `scrollWidth 423 / viewport 390`, 긴 이름 8명 공유 1건은 `340 / 320`으로 실패했다. 이미지는 보이는 영역이 맞아도 브라우저의 전체 가로 넘침을 반박하지 않는다. 후속 수정 후보에서 다시 확인한다.
+- 고정 하단 메뉴·주 행동이 `fullPage` 캡처의 본문 중간에 겹쳐 찍히는 경우가 있다. 캡처만으로 실제 스크롤 중 가림·클릭·초점 접근성을 완료했다고 판단하지 않는다. 특히 복원 완료 문구가 가려진 `95:1491`의 문구 시각 판정은 보류하고 기능 단언 통과와 구분했다.
+
+| 신규 대표 시안 | 실제 이미지 파일 | 단언·시각 판정 |
+|---|---|---|
+| 131:1701 구성 재사용 | `mobile-{chromium,webkit}-{390,1360}-reuse-preview.png` 4장 | E36 기능 단언 양 엔진 통과. E39/E40의 재사용 단계와 이미지 확인. 390px 모달 내부 스크롤 범위 구분 |
+| 131:1722 결과 공유 | `mobile-{chromium,webkit}-{390,1360}-share-{preview,image}.png` 8장 | E37 기능 단언 양 엔진 통과. E39/E40 공유 단계와 실제 생성 이미지 확인. 긴 이름 8명 320px 별도 회귀 실패와 구분 |
+| 131:1745 영역 편집 | `mobile-chromium-390-crop-editor.png`, `mobile-{chromium,webkit}-1360-crop-editor.png` 3장 | E40 양 엔진 통과. E38/E39 WebKit 390px 가로 넘침 실패와 누락 이미지 1장을 명시 |
+
+| Figma 상태 | 실제 캡처 경로 | 캡처 검사·결과 | 확인한 내용과 한계 |
+|---|---|---|---|
+| 86:1315 | `#/setup` | [E26 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-86-1315-mobile-{chromium,webkit}.png` | 이미 시작한 라운드 안내·이어 열기·새 라운드 CTA 확인. 기존 시작 기록의 합성 데이터이며 모든 초안 재진입 조합은 아님 |
+| 86:1332 | `#/live/{id}` | [E27 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-86-1332-mobile-{chromium,webkit}.png` | 환산 범위 경고·원본 백업·환산율 0 복구 사본 CTA 확인. 시안은 result 경로, 캡처는 live 경로의 동일 보호 기능. 두 경로 배치 동일성은 미검증 |
+| 86:1350 | `#/backup` | [E28 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-86-1350-mobile-{chromium,webkit}.png` | 0개 추가·이미 같은 기록 안내·병합 확인 비활성 확인. fullPage 이미지의 고정 하단 메뉴 중첩은 별도 스크롤 접근성 검증으로 세지 않음 |
+| 91:1337 | `#/home → error boundary` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-91-1337-mobile-{chromium,webkit}.png` | 오류 제목 초점 표시·원본 보존 설명·3개 복구 행동 확인. 렌더 오류 주입이며 모든 오류 유형을 보장하지 않음 |
+| 91:1346 | `#/backup` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-91-1346-mobile-{chromium,webkit}.png` | 손상 제목 대체 문구·바뀌는 기록 1개·영향 펼침·백업/취소/교체 CTA 확인. 합성 손상 기록. fullPage 이미지의 고정 메뉴 중첩으로 조작 가능 여부를 확정하지 않음 |
+| 95:1491 | `#/backup` | [E28 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-95-1491-mobile-{chromium,webkit}.png` | 복원 시각과 복원 전 보관본 항목 확인; 완료 문구 시각 판정 보류. 완료 문구가 fullPage 캡처에서 고정 하단 메뉴와 겹침. 복원 동작은 E28 단언 통과이며 모든 뷰포트 가림 검증은 아님 |
+| 95:1507 | `#/live/{copyId}` | [E27 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-95-1507-mobile-{chromium,webkit}.png` | 환산 복구 사본 제목·17번 홀·16/18 진행률·미입력 2명 CTA 확인. 시안의 결과 경로와 다른 live 복구 사본. 원본과 사본 연결은 E27 데이터 단언으로 확인 |
+| 95:1619 | `#/backup` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48568270853/job/149229398043) · `state-95-1619-mobile-{chromium,webkit}.png` | 내보내기 요청 시각·요청 내용과 현재 기록 일치 설명 확인. E29가 캡처 생성, E17/E29가 다운로드 내용 검사. 고정 메뉴에 가려진 문구는 시각 판정에서 제외; 기기 파일 앱 저장은 자동 시험 범위 밖 |
+
+양 엔진 16개 보호·복구 PNG는 위 artifact에 포함된다. 86:1332·95:1507은 결과 경로 시안에 대응하는 보호 행동을 **live 경로에서** 재생했으며 결과 화면 전체 배치 동일성을 주장하지 않는다. 95:1619의 캡처 생성 위치는 E29이고 별도 최신 기록 다운로드 단언은 E17이므로 대응표에 둘 다 연결했다.
+
+OCR 품질 근거에서 기울어진 표본을 언급할 경우 **기울기+우측 하단 일부 잘림 합성 표본**으로 한정한다. 이 표본의 결과는 모든 기울어진 실물 카드의 정확도를 뜻하지 않는다. 이 디자인 캡처의 합성 카드와 OCR 품질 시험 표본도 구분한다.
+
+## 후속 후보 `cb70f69` 실제 화면 검토 · 캡처 시점의 결과
+
+이 절의 화면과 241/242 판정은 `cb70f69` 실행 당시 결과다. 최종 `04f8db1`의 242/242 통과를 이 캡처 실행에 소급하지 않는다.
+
+[실행](https://github.com/andrew427dev/Notch/actions/runs/48574432743) · [작업 로그](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381) · [responsive-screen-qa artifact](https://github.com/andrew427dev/Notch/actions/runs/48574432743/artifacts/16420976174) · 소스 `cb70f695e06ed7abde2c3bd146d5320960dd5734`.
+
+**50개 PNG** 중 이전 `253f042`와 SHA-256이 같은 **34장**은 기존 독립 검토 판정을 연결했고, **변경 15장과 신규 1장, 총 16장**을 직접 열어 확인했다. 구성은 공통 화면 18장, 재사용·공유·영역 편집 16장, 보호·복구 8개 상태의 양 엔진 16장이다. 이 수는 고유 Figma 50개 상태의 실제 앱 전체 재생 수가 아니다. 파일별 해시·검토 방식은 JSON `browserTrace.visualReview.files`, 이전 판정은 `visualReviews`에 보존했다.
+
+| 범위 | 이번 결과 | 확인 내용과 한계 |
+|---|---|---|
+| 전체 자동 회귀 | 241/242 통과, E17 Chromium 60초 시간 초과 | WebKit 전체 통과. 이 후보 전체를 배포 통과로 세지 않음 |
+| 구성 재사용 `131:1701` | 4개 PNG, E36/E39/E40 양 엔진 통과 | 1360px 양 엔진 변경본에서 가져올 설정 4개·4명·9홀·원래 룰·취소/설정 열기 확인. 390px 2장은 이전과 같은 바이트이며 모달 내부 스크롤 한계 유지 |
+| 결과 공유 `131:1722` | 8개 PNG, E37/E39/E40 양 엔진 통과 | 8장은 이전과 같은 바이트. 기존 320px 긴 이름 8명 WebKit 넘침 회귀도 이번에 통과 |
+| 영역 편집 `131:1745` | 4개 PNG, E38/E39/E40 양 엔진 통과 | WebKit 390px 신규 이미지를 포함한 4장 직접 검토. 네 손잡이·왼쪽 위 초점·1/0/100/100%·회전 0·안내/읽기 CTA의 화면 내 배치 확인 |
+| 공통 결과 화면 | 390/1360px 변경본 2장 | 선택 화살표와 이름이 필드 안에 표시됨. 잠정 결과·이어 입력·미입력 홀·확정 비활성 정보 위계 유지 |
+| 보호·복구 상태 | 양 엔진 16개 PNG, E26–E29 통과 | 변경 8장 직접 검토, 동일 8장 이전 판정 연결. 아래 경로 차이와 캡처 가림 한계를 유지 |
+
+변경 파일은 `1360-result.png`, `390-result.png`, Chromium 390px/1360px 및 WebKit 1360px `crop-editor`, 양 엔진 1360px `reuse-preview`, 양 엔진 `state-86-1350`, `state-91-1346`, `state-95-1491`, `state-95-1619`의 15장이다. 신규 파일은 `mobile-webkit-390-crop-editor.png`이다. 재사용/백업 화면의 실행 시각 차이는 예상되는 동적 값으로 구분했다. 이번 변경분에서 추가 시각 결함은 확인되지 않았다.
+
+| Figma 상태 | 실제 경로·캡처 | 기능 근거·시각 판정 |
+|---|---|---|
+| 86:1315 | `#/setup` · `state-86-1315-mobile-{chromium,webkit}.png` | [E26 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 이미 시작한 라운드 안내·이어 열기·새 라운드 CTA 확인. 기존 시작 기록의 합성 데이터이며 모든 초안 재진입 조합은 아님 |
+| 86:1332 | `#/live/{id}` · `state-86-1332-mobile-{chromium,webkit}.png` | [E27 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 환산 범위 경고·원본 백업·환산율 0 복구 사본 CTA 확인. 시안은 result 경로, 캡처는 live 경로의 동일 보호 기능. 두 경로 배치 동일성은 미검증 |
+| 86:1350 | `#/backup` · `state-86-1350-mobile-{chromium,webkit}.png` | [E28 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 0개 추가·이미 같은 기록 안내·병합 확인 비활성 확인. fullPage 이미지의 고정 하단 메뉴 중첩은 별도 스크롤 접근성 검증으로 세지 않음 |
+| 91:1337 | `#/home → error boundary` · `state-91-1337-mobile-{chromium,webkit}.png` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 오류 제목 초점 표시·원본 보존 설명·3개 복구 행동 확인. 렌더 오류 주입이며 모든 오류 유형을 보장하지 않음 |
+| 91:1346 | `#/backup` · `state-91-1346-mobile-{chromium,webkit}.png` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 손상 제목 대체 문구·바뀌는 기록 1개·영향 펼침·백업/취소/교체 CTA 확인. 합성 손상 기록. fullPage 이미지의 고정 메뉴 중첩으로 조작 가능 여부를 확정하지 않음 |
+| 95:1491 | `#/backup` · `state-95-1491-mobile-{chromium,webkit}.png` | [E28 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 복원 시각과 복원 전 보관본 항목 확인; 완료 문구 시각 판정 보류. cb70 fullPage에서도 Chromium 완료 문구 일부와 WebKit 완료 문구가 고정 메뉴에 가려짐. 시각 판정 보류. E28 기능 단언 통과는 별도 근거이며 모든 뷰포트 가림 검증은 아님 |
+| 95:1507 | `#/live/{copyId}` · `state-95-1507-mobile-{chromium,webkit}.png` | [E27 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). 환산 복구 사본 제목·17번 홀·16/18 진행률·미입력 2명 CTA 확인. 시안의 결과 경로와 다른 live 복구 사본. 원본과 사본 연결은 E27 데이터 단언으로 확인 |
+| 95:1619 | `#/backup` · `state-95-1619-mobile-{chromium,webkit}.png` | [E29 양 엔진 통과](https://github.com/andrew427dev/Notch/actions/runs/48574432743/job/149251174381). E29 내보내기 요청 시각과 현재 기록 일치 설명 확인; WebKit에서 가려진 문구는 시각 판정 제외. 캡처는 E29 양 엔진 통과로 생성. 별도 E17 최신 다른 창 기록 백업·복원은 Chromium 60초 시간 초과, WebKit 통과. E29 화면으로 E17 실패를 상쇄하지 않음. 기기 파일 앱 저장은 자동 시험 범위 밖 |
+
+86:1332·95:1507은 Figma 결과 화면의 보호 행동을 live 경로에서 재생한 자료다. 95:1619의 PNG는 **E29**에서 생성됐고, 별도 **E17**의 다른 창 최신 기록 백업·복원 Chromium 실패를 이 캡처로 통과 처리하지 않았다. 95:1491의 복원 완료 문구는 이번 fullPage 이미지에서도 고정 메뉴에 가려져 문구 시각 판정을 보류했다. E28의 복원 기능 단언 통과와 실제 뷰포트의 스크롤·초점·클릭 가림 검증을 구분한다.
+
+OCR 품질 근거는 **기울기+우측 하단 일부 잘림 합성 표본**에 한정하며 모든 기울어진 실물 카드의 인식 정확도로 일반화하지 않는다. 디자인 캡처의 합성 표도 별도 자료다.
+
+## 최종 후보 `04f8db1` 확인과 시각 근거 연결
+
+[최종 실행](https://github.com/andrew427dev/Notch/actions/runs/48579111480)의 `completed/success`를 GitHub API에서 확인했다. 소스는 `04f8db1fd04ef57f9b532f66b37392f75e199794`이며 단위·통합 **137/137**, 브라우저 **242/242**, 구버전 복원 **2/2**를 통과했다. 브라우저 결과 JSON에서 E17을 포함한 위 카탈로그 40개 검사의 양 엔진 80건을 다시 대응했다. 설정 검사·후보 포장·PR 게이트도 성공했다.
+
+| 구분 | 근거 | 판정 |
+|---|---|---|
+| 시각 검토 원본 | `cb70f69`, 실행 48574432743, artifact 16420976174 | PNG 50장: 직접 16장 + 이전과 SHA 동일 34장. 캡처 당시 회귀 241/242와 E17 시간 초과 유지 |
+| 최종 기능 검사 | `04f8db1`, [실행 48579111480](https://github.com/andrew427dev/Notch/actions/runs/48579111480), [측정 artifact](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421738299) | 브라우저 242/242, E17 양 엔진 통과. 이전 실패를 삭제하지 않고 후속 성공으로 연결 |
+| 앱 배포 자산 | cb70/04f8 보존·성능 JSON의 candidateBuild 및 최종 build-manifest | 공개 자산 10개와 `_headers`의 SHA-256 11개 모두 동일. 캐시 버전 `golf-ledger-50074f83e8061e26` 동일 |
+| 최종 화면 artifact | [16421977697](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421977697) | 존재·해시는 확인했다. 이번 단계에서 전체를 다시 열거나 이전 50장과 픽셀 동일하다고 판정하지 않음 |
+| 운영 배포 | 후보 검사와 별도 단계 | 캡처 검토 당시 운영은0.2.8. 후속0.3.0 배포·공개 검증은 [운영 QA](release-0.3.0.md)에서 별도 판정 |
+
+E17의 기존 대기는 이름이 같은 heading을 찾았는데, 저장이 끝나기 전에도 편집기의 **H2**에 그 이름이 나타날 수 있었다. [13867f1](https://github.com/andrew427dev/Notch/commit/13867f1)은 `#/presets`로 이동한 뒤 저장 목록의 **H3 카드**가 보일 때까지 기다리도록 바꿨다. [04f8db1](https://github.com/andrew427dev/Notch/commit/04f8db1)은 프리셋 가져오기 경쟁 검사 준비 단계에도 같은 완료 조건을 적용했다. 다른 창 최신 기록·백업 내용·독립 복원·가져오기 경쟁의 검증 내용은 유지했고 제한 시간을 늘리지 않았다. `cb70f69..04f8db1` 변경 파일은 이 E2E 두 파일뿐이다.
+
+따라서 최종 기능 통과와 기존 시각 근거를 연결할 수 있지만, 저장소 커밋·manifest 식별값과 실행 시점은 구분한다. 고정 메뉴가 겹친 fullPage 캡처, 모달 내부 스크롤, 결과/live 경로 차이, 모든 50개 Figma 상태의 실제 앱 전체 재생 및 실기기 미검증 한계는 남는다. OCR 근거도 **기울기+우측 하단 일부 잘림 합성 표본**의 범위를 넘기지 않는다.
 
 ## 남은 실제 검증
 
-- 초기 후보의 전체 자동 회귀와 대표 18개 화면을 실행/검토했다. 5개 실패와 날짜 필드 보완, 신규 3개 기능 캡처를 수정 후보에서 다시 검증한다.
+- 최종 후보 `04f8db1`는 242/242 브라우저 회귀와 2/2 구버전 복원을 통과했다. 독립 시각 근거는 같은 앱 배포 자산을 가진 cb70의 PNG 50장 대조다. 운영 배포와 배포 후 검증은 별도 절차이며 이 문서로 완료 처리하지 않는다.
 - 50개 상태의 모든 실화면·확대·초점 복귀·동적 오류 조합을 독립 대조한 결과는 아직 아니다.
 - 실제 Chrome의 설정·입력·결과·백업·영역 편집 키보드와 200%/400% 결과·백업 조작은 별도 실행 기록으로 확인했다. 사진 타수 셀 승인과 모든 상태·배율 조합은 이 검증에 포함되지 않는다.
 - 실제 사용자에게 저장/이동, 받을/줄 방향, 잠정/확정 구분을 설명하게 하는 이해도 시험은 미수행이다.

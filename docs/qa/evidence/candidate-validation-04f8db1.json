@@ -1,0 +1,42 @@
+{
+  "kind": "notch-candidate-validation",
+  "status": "passed",
+  "checkedAt": "2026-12-10T15:38:30.164Z",
+  "source": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+  "inputSha256": "60c566d684af65e791d285f20c5b105a723e208707eef0198ed05ac34cc08b49",
+  "version": "0.3.0",
+  "engine": "2.1.1",
+  "uploadZipSha256": "8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add",
+  "buildManifestSha256": "e66cd1057e4c592636cd3b4c6385bdff414f1f46a2d2571f24f9ee8b2c5c3e54",
+  "checks": {
+    "unit": {
+      "passed": 137,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 242,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rollback": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "dependencies": {
+      "status": "passed",
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "checkedAt": "2026-12-10T15:21:42.223Z"
+    }
+  },
+  "workflowRun": "48579111480",
+  "scope": "Candidate tests only; published, device and real-photo checks are separate."
+}

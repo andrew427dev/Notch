@@ -1,0 +1,27 @@
+{
+  "kind": "notch-candidate-draft-archive-verification",
+  "status": "passed",
+  "checkedAt": "2026-12-11T00:43:24.453154+09:00",
+  "source": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+  "release": "v020-notch-030",
+  "draft": true,
+  "url": "https://github.com/andrew427dev/Notch/releases/tag/untagged-9f82517489c41c47ab15",
+  "files": [
+    {
+      "name": "notch-pages.zip",
+      "bytes": 164186,
+      "sha256": "8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add"
+    },
+    {
+      "name": "build-manifest.json",
+      "bytes": 2291,
+      "sha256": "d766504df9f1b14cd041c189246a90914e60d38250f4129f060e935bb37de908"
+    },
+    {
+      "name": "candidate-validation.json",
+      "bytes": 1108,
+      "sha256": "cf96ed13876d69fca8371238f6151025a69080135ecc0fdb8592de7419ef95c5"
+    }
+  ],
+  "scope": "Candidate three-file archive only. Production deployment and six-file release completion are pending."
+}

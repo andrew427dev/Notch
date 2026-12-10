@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-10T16:20:51.632Z",
+  "tag": "v020-notch-030",
+  "files": {
+    "notch-pages.zip": "8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add",
+    "build-manifest.json": "d766504df9f1b14cd041c189246a90914e60d38250f4129f060e935bb37de908",
+    "candidate-validation.json": "cf96ed13876d69fca8371238f6151025a69080135ecc0fdb8592de7419ef95c5",
+    "v020-notch-030.json": "783755b553322d66f5370c4e44760870fc41b32fe992c967fd28a637ed45d8cb",
+    "published-http.json": "4300b105ea3655c6caa9e547afd5eeebfc9fb9ccd371b9a667ae48dfeb8a996a",
+    "release-completion.json": "35c484cc67fb9eec1156f6bf1beff2e36114e0a169c52f0d02808d9e31e3825e"
+  }
+}

@@ -1,12 +1,12 @@
 # Notch 0.3.0 후속 구현 · 2026-12-10
 
-사용자 요청에 따라 [전면 재검토](full-review-20261210.md)의 후속 구현을 병렬 진행했다. **2026-12-11 현재 최종 후보 검증과 PR #26 병합, 동일 ZIP의 0.3.0/v020 운영 배포를 확인했으며 공개 검증은 진행 중이다.** 앱 0.3.0, 계산 엔진 2.1.1, IndexedDB schema 1을 사용한다. 실물 검증은 마지막 단계에 유지한다.
+사용자 요청에 따라 [전면 재검토](full-review-20261210.md)의 후속 구현을 병렬 진행했다. **2026-12-11 현재 최종 후보 검증과 PR #26 병합, 동일 ZIP의 0.3.0/v020 운영 배포와 공개 재검증2의372/372·오프라인·독립 복원을 완료했다.** 앱 0.3.0, 계산 엔진 2.1.1, IndexedDB schema 1을 사용한다. 실물 검증은 마지막 단계에 유지한다.
 
 ## 최종 검증·병합·운영 배포
 
 검증 소스 `04f8db1`의 [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)는 단위·통합 **137/137**, Chromium/WebKit **242/242**, 구버전 복구 **2/2**, 의존성 취약점 **0건**과 빌드·포장을 통과했다. 같은 소스의 [보존·규모 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 실제 구버전 업데이트 **2쌍**, 저장·복원 각각 미완료/완료 직후 강제 종료 **4상황**, 독립/정정 기록 100·1,000·10,000개 **6사례**를 통과하고 정상 종료했다. [PR #26](https://github.com/andrew427dev/Notch/pull/26)은 main `2991162dfe8877de499e04f051683d532ac0fecf`로 병합됐다. 두 workflow는 GitHub API에서 `completed/success`와 마지막 정리 단계까지 확인했다. 실제 빌드 source는 `04f8db1fd04ef57f9b532f66b37392f75e199794`다.
 
-[배포 후보 artifact](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421333536)의 안쪽 ZIP SHA256은 `8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add`이며 다운로드한 원본과 대조했다. 운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](evidence/v020-http-root-20261211.json). [공개 브라우저·오프라인·독립 복원 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)은 진행 중이며, 최종 6파일 릴리스 발행·재다운로드 대조는 미완료다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다. [v020 명세](../releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이고 고정 주소는 [be8af3c0](https://be8af3c0.notch-ave.pages.dev/)다. 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. 직전 0.2.8의 HTTP·264개 공개 회귀 결과를 0.3.0 운영 검사로 사용하지 않는다.
+[배포 후보 artifact](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421333536)의 안쪽 ZIP SHA256은 `8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add`이며 다운로드한 원본과 대조했다. 운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](evidence/v020-http-root-20261211.json). [공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)는 **372/372**와 HTTP·메뉴·Chromium/WebKit 오프라인 재열기·정식 주소 오프라인 점수·독립 JSON 복원을 모두 통과했다. 최종 6파일 릴리스를 발행하고 재다운로드 SHA256 대조까지 완료했다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다. [v020 명세](../releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이고 고정 주소는 [be8af3c0](https://be8af3c0.notch-ave.pages.dev/)다. 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. 직전 0.2.8의 HTTP·264개 공개 회귀 결과를 0.3.0 운영 검사로 사용하지 않는다.
 
 | 작업 | 반영 내용 | 현재 검증 범위 |
 |---|---|---|
@@ -20,8 +20,8 @@
 | A1/A6 보존·규모 | 실제 v018/v019 ZIP, 같은 origin 업데이트, SIGKILL 저장/복원 원자성, 독립/정정100·1000·10000 측정 | 최종 source의 업데이트2쌍·강제 종료4상황·규모6사례 통과 및 workflow 정상 종료 |
 | A4/A5 디자인·접근성 | Figma 기존50화면 전부 렌더 검토, 최종53화면·105연결/오류0, 18상태40노드 보완. 키보드·reflow 회귀 | [대응표](design-matrix-20261210.md). cb70 캡처50장 대조(동일해시34장+변경/신규16장 직접 확인), 최종 앱 자산 동일·회귀 통과. 실제 Chrome 메뉴 확대·키보드 확인. 전체 시안 상태·실물 화면 읽기는 별도 |
 | 백업 변경 표시 | 실제 저장소 내용 SHA256 비교, 다른 탭/복원 revision 구분, 저장 성공 대신 요청 표현 유지 | 단위 및 브라우저 회귀 통과 |
-| 릴리스 증거 | 후보 실행 근거 별도 JSON, ZIP·명세·공개 CI 연결 요약, 보관본 재다운로드 해시 도구 | fail-closed 단위·최종 candidate-validation 생성 및 운영 배포 확인. 최종6파일 릴리스 발행·재다운로드 대조는 미완료 |
-| CI 중복 | 24시간 이내 같은 저장소 PR의 같은 Git tree·입력 지문·lock·성공 근거·artifact/ZIP 해시만 재사용 | 근거 부족 시 전체 실행. 병합 실행은 전체 검사 fallback. CI 전용 [PR #29](https://github.com/andrew427dev/Notch/pull/29)의 회귀4개 추가 후 로컬141/141 통과, 미병합. 배포 소스137/137과 구분 |
+| 릴리스 증거 | 후보 실행 근거 별도 JSON, ZIP·명세·공개 CI 연결 요약, 보관본 재다운로드 해시 도구 | fail-closed 단위·최종 candidate-validation 생성 및 운영 배포 확인. 최종6파일 릴리스 발행·재다운로드 SHA256 대조 완료 |
+| CI 중복 | 24시간 이내 같은 저장소 PR의 같은 Git tree·입력 지문·lock·성공 근거·artifact/ZIP 해시만 재사용 | 초기 병합은 전체 검사 fallback. [PR #29](https://github.com/andrew427dev/Notch/pull/29)의141/242/2·필수 gate 통과 및 main a3cc7c0 병합 완료. [main 실행](https://github.com/andrew427dev/Notch/actions/runs/48589291592)에서4cdc954 후보 재사용·의존성 재조회 성공. [근거](evidence/ci-reuse-20261211.json). 배포 소스04f8db1의137/137과 구분 |
 
 ## 수정·실행 이력
 
@@ -30,6 +30,8 @@
 구버전 공개 회귀는 `published-e2e/v0.2.8`에 원본을 보관해 새 UI 검사가 이전 운영본을 잘못 검사하지 않도록 했다. 첫 보존 검증은 읽기 전용 CI 토큰으로 draft v018 릴리스를 내려받지 못해 브라우저 실행 전에 중단됐다. 실제 v018 ZIP의 고정 해시를 확인한 QA fixture를 추가하고, v018→v019 및 v019→후보 업데이트를 각각 검사하도록 보완했다. 브라우저 정리 문제를 고친 253f042에서 정상 성공을 확인했으며, 최종 04f8db1에서도 다시 통과했다.
 
 253f042의 전체 브라우저 회귀는 **239/242**였다. Chromium 공유 이미지 생성과 기존 계산 예시는 통과했으나 WebKit 공유320px·사진390px의 문서 너비3사례가 남았다. native select의 내부 overflow를 보완하고 원래 너비 단언은 유지했다. 이후 저장 결과를 기다리는 두 E2E의 대기 조건을 보완했고, 최종 04f8db1에서 **242/242**를 통과했다. 04f8db1과 cb70f69의 앱 코드는 같으며 그 사이에는 이 두 테스트 대기 조건만 바뀌었다.
+
+공개 1차는371/372로 앱 이동 전 Chromium `browser.newContext` SIGSEGV 1건이 있었다. [같은 명세의 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/job/149296761606)에서372/372(13.1분)와 HTTP·메뉴·양 엔진 오프라인·정식 주소 오프라인 점수/독립 복원을 모두 통과했다. 첫 실패는 [운영 QA](release-0.3.0.md)에 이력으로 보존한다.
 
 ## App 책임 분리와 직접 확인
 
@@ -41,10 +43,10 @@
 
 ## 남은 범위
 
-Cloudflare 동일 ZIP 배포는 확인했다. 공개 브라우저·오프라인·독립 복원 및 최종6파일 릴리스 발행·재다운로드 대조가 남아 있으며 중복 업로드하지 않는다. 캡처 가림·설계와 실제 경로 차이 등의 한계는 [디자인 대응표](design-matrix-20261210.md)를 따른다. 사진 타수 셀 승인·다양한 실사진, 실물 설치·터치·가상 키보드·VoiceOver/TalkBack·저메모리도 별도다. 규모 측정은 합성 데이터의 특정 Ubuntu/Chromium 실행이며 지원 상한이나 모바일 안전 용량을 보장하지 않는다.
+Cloudflare 동일 ZIP 배포는 확인했다. 공개 브라우저372/372·오프라인·독립 복원 및 최종6파일 릴리스 발행·재다운로드 대조까지 완료했다. 배포를 중복 업로드하지 않는다. 캡처 가림·설계와 실제 경로 차이 등의 한계는 [디자인 대응표](design-matrix-20261210.md)를 따른다. 사진 타수 셀 승인·다양한 실사진, 실물 설치·터치·가상 키보드·VoiceOver/TalkBack·저메모리도 별도다. 규모 측정은 합성 데이터의 특정 Ubuntu/Chromium 실행이며 지원 상한이나 모바일 안전 용량을 보장하지 않는다.
 
 GPS·SNS·송금·계정/클라우드·팀/여러 방은 기존 합의대로 차기 범위다. 과제 보고서·시연 영상·제출 작업은 이 개발 작업에 포함하지 않는다.
 
 근거: [사진](photo-followup-20261210.md), [최종 보존·성능 측정](preservation-performance-20261210.md), [디자인](design-matrix-20261210.md), [구현 계획](followup-plan-20261203.md), [제품 수용 기준](product-design-review-20261203.md). 최종 source의 보존 판정은 이 문서 최상단의 04f8db1 CI 링크를 따른다.
 
-후보 원본3파일의 draft 보관·재다운로드 대조는 완료했다. [후보 0.3.0 QA](candidate-0.3.0.md)의 범위이며 운영 배포 확인과 별개로 최종6파일 릴리스 발행·재다운로드 대조는 아직 미완료다.
+후보 원본3파일의 draft 보관 이후 최종6파일의 정식 발행·재다운로드 대조까지 완료했다. [후보 0.3.0 QA](candidate-0.3.0.md)와 [운영·보관 QA](release-0.3.0.md)에 각각 근거를 남겼다.

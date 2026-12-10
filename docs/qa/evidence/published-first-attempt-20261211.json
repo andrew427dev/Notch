@@ -1,0 +1,35 @@
+{
+  "run": 48584142446,
+  "attempt": 1,
+  "job": 149285944470,
+  "source": "e95a65c6f49e581d844138534a888faa0bae2302",
+  "release": "v020-notch-030",
+  "conclusion": "failure",
+  "checks": {
+    "http": "passed",
+    "menus": "passed",
+    "offlineChromium": "passed",
+    "offlineWebKit": "passed",
+    "canonicalOfflineAndIndependentRestore": "passed",
+    "browser": {
+      "passed": 371,
+      "failed": 1,
+      "total": 372
+    }
+  },
+  "failure": {
+    "project": "origin-1-chromium",
+    "file": "e2e/ux-release.spec.ts",
+    "line": 110,
+    "name": "history keeps search, return focus and correction families, and all-participant statistics explain scope",
+    "phase": "browser.newContext",
+    "error": "Target page, context or browser has been closed",
+    "processSignal": "11 SEGV_MAPERR",
+    "scope": "Failed while creating the context, before this test navigated the app. A complete successful published run is still required."
+  },
+  "artifact": {
+    "id": 16424426375,
+    "name": "published-qa-evidence",
+    "sha256": "f762648deedfac62ae194fc899b0408a7fb76da448866d26c5e5d800cfe8581a"
+  }
+}

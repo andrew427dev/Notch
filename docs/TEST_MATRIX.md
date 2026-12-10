@@ -2,11 +2,13 @@
 
 ## 0.3.0 배포·검증 상태 · 2026-12-11
 
-검증 소스 `04f8db1`의 [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)는 단위·통합 **137/137**, Chromium/WebKit **242/242**, 구버전 복구 **2/2**, 의존성 취약점 **0건**과 빌드·포장을 통과했다. 같은 소스의 [보존·규모 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 실제 구버전 업데이트 **2쌍**, 저장·복원 각각 미완료/완료 직후 강제 종료 **4상황**, 독립/정정 기록 100·1,000·10,000개 **6사례**를 통과하고 정상 종료했다. [PR #26](https://github.com/andrew427dev/Notch/pull/26)은 main `2991162dfe8877de499e04f051683d532ac0fecf`로 병합됐다. 운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json). [공개 브라우저·오프라인·독립 복원 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)은 진행 중이며, 최종 6파일 릴리스 발행·재다운로드 대조는 미완료다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다.
+검증 소스 `04f8db1`의 [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)는 단위·통합 **137/137**, Chromium/WebKit **242/242**, 구버전 복구 **2/2**, 의존성 취약점 **0건**과 빌드·포장을 통과했다. 같은 소스의 [보존·규모 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 실제 구버전 업데이트 **2쌍**, 저장·복원 각각 미완료/완료 직후 강제 종료 **4상황**, 독립/정정 기록 100·1,000·10,000개 **6사례**를 통과하고 정상 종료했다. [PR #26](https://github.com/andrew427dev/Notch/pull/26)은 main `2991162dfe8877de499e04f051683d532ac0fecf`로 병합됐다. 운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json). [공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)는 **372/372**와 HTTP·메뉴·Chromium/WebKit 오프라인 재열기·정식 주소 오프라인 점수·독립 JSON 복원을 모두 통과했다. 최종 6파일 릴리스를 발행하고 재다운로드 SHA256 대조까지 완료했다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다.
 
-후보 원본 3파일은 GitHub draft에 보관하고 재다운로드 해시를 대조했다. 운영 배포는 확인했으며 최종 6파일 릴리스 발행·재다운로드 대조는 아직 미완료다. [후보 근거와 릴리스 잔여 단계](qa/candidate-0.3.0.md).
+후보 원본 3파일의 초안 보관에 이어 [v020 정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v020-notch-030)를 발행했다. 운영 완료 근거를 포함한 최종 6파일을 다시 내려받아 SHA256이 모두 일치함을 확인했다. [후보 원본과 검증 범위](qa/candidate-0.3.0.md). [최종 보관 대조](qa/evidence/v020-archive-verification.json).
 
-[v020 명세](releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이며, 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합됐다. 직전 [공개 실행](https://github.com/andrew427dev/Notch/actions/runs/48583093139)은 v019 명세로 배포 전환 중 검사하여 00:41:34 KST에 `caches.has(v019)`가 false였고 후속 v020 실행으로 대체하며 취소했다. 이 취소 실행을 0.3.0 통과 또는 새 기능 회귀 실패로 판정하지 않는다. 후속 v020 공개 실행은 HTTP·메뉴·오프라인 재실행·독립 백업 복원 단계를 통과했고 전체 브라우저 회귀가 진행 중이다.
+[v020 명세](releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이며, 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합됐다. 직전 [공개 실행](https://github.com/andrew427dev/Notch/actions/runs/48583093139)은 v019 명세로 배포 전환 중 검사하여 00:41:34 KST에 `caches.has(v019)`가 false였고 후속 v020 실행으로 대체하며 취소했다. 이 취소 실행을 0.3.0 통과 또는 새 기능 회귀 실패로 판정하지 않는다. 후속 v020 [1차 실행](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/1)은 HTTP·메뉴·오프라인·독립 복원을 통과했으나 전체 회귀371/372에서 앱 이동 전 Chromium `browser.newContext`의 SIGSEGV 1건을 남겼다. 같은 명세·앱·검사의 [2차 실행](https://github.com/andrew427dev/Notch/actions/runs/48584142446/job/149296761606)은 completed/success, 전체372/372(13.1분) 및 모든 부가 검증을 통과했다. 첫 실패는 이력으로 유지하며 성공한 2차 실행을 현재 판정으로 사용한다.
+
+공개 재검증 원본 artifact는 `16425193248`, SHA256 `fe1577d4c46ec1ecc5c84f74e11b4ba28390479544e945fdfdecd7cc01047f7d`다. CI 전용 PR #29도141/242/2·필수 gate를 통과하고 a3cc7c0으로 병합했다. [main 실행](https://github.com/andrew427dev/Notch/actions/runs/48589291592)은 동일 tree의 검증 소스4cdc954 후보 재사용과 의존성 재조회를 통과했다. [재사용 근거](qa/evidence/ci-reuse-20261211.json). 이 후보 재사용 결과는 실제 배포 원본04f8db1/ZIP을 대체하지 않는다.
 
 실제 Chrome의 설정→입력→결과→백업·사진 선택/crop 키보드 및 200%/400%를 확인했다. cb70 앱 코드의 400% native 선수 선택에서도 선수2 +1P→선수1 −1P 갱신을 확인했다. [직접 검증과 한계](qa/keyboard-zoom-20261210.md) · [후속 소스·검증 근거](qa/followup-implementation-20261210.md)
 
@@ -171,4 +173,4 @@ Chromium과 WebKit에서 320×568, 390×844, 844×390, 1360×830, 1720×1233 크
 | 디자인·접근성 | Figma50상태와 실제 검사 연결·추가 상태 캡처·설정 키보드/오류 초점·날짜 필드 경계 | [대응표](qa/design-matrix-20261210.md) |
 | 백업·릴리스 | 최신 저장소 지문·실패 시 이전 활동 유지·미완료/허위 성공 근거 거부 | backup-followup, candidate-evidence, release-completion |
 
-실사진의 다른 양식, 실물 설치·키보드·VoiceOver/TalkBack과 메모리 검증은 별도로 남긴다. 구버전 0.2.8 공개 회귀는 동결된 published-e2e/v0.2.8을 선택한다. 현재 운영 0.3.0은 v020 명세와 해당 버전의 공개 suite를 사용하며 완료 결과를 기다린다.
+실사진의 다른 양식, 실물 설치·키보드·VoiceOver/TalkBack과 메모리 검증은 별도로 남긴다. 구버전 0.2.8 공개 회귀는 동결된 published-e2e/v0.2.8을 선택한다. 현재 운영 0.3.0은 v020 명세와 해당 버전의 공개 suite를 사용한 재검증2에서372/372를 통과했다.

@@ -2,7 +2,7 @@
 
 ## 현재 운영과 비용
 
-Cloudflare Pages 프로젝트 `notch`의 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [진행 중 공개 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)
+Cloudflare Pages 프로젝트 `notch`의 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [통과한 공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)
 
 직전 0.2.8은 12월 3일 `ee55392`의 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2를 통과한 CI ZIP을 Direct Upload했다. 공개 두 주소의 HTTP 자산·헤더·캐시, 264/264 회귀, 오프라인 재실행·점수 저장·독립 JSON 복원을 통과했다. 직전 v018의 복구용 파일은 [0.2.7 릴리스 초안](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)에 보관돼 있다.
 
@@ -18,13 +18,13 @@ v019의 배포 ZIP·빌드 명세·릴리스 명세·HTTP 결과·CI 요약 5개
 
 검증 소스 `04f8db1`의 [후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)는 단위·통합 **137/137**, Chromium/WebKit **242/242**, 구버전 복구 **2/2**, 의존성 취약점 **0건**과 빌드·포장을 통과했다. 같은 소스의 [보존·규모 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 실제 구버전 업데이트 **2쌍**, 저장·복원 각각 미완료/완료 직후 강제 종료 **4상황**, 독립/정정 기록 100·1,000·10,000개 **6사례**를 통과하고 정상 종료했다. [PR #26](https://github.com/andrew427dev/Notch/pull/26)은 main `2991162dfe8877de499e04f051683d532ac0fecf`로 병합됐다. 후보 패키지는 [artifact 16421333536](https://github.com/andrew427dev/Notch/actions/runs/48579111480/artifacts/16421333536)이며 안쪽 `notch-pages.zip`의 SHA256은 `8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add`다. 다운로드한 원본과 이 해시의 일치를 확인했다. 실제 빌드 source는 `04f8db1fd04ef57f9b532f66b37392f75e199794`이며 main merge SHA와 구분한다.
 
-후보 원본 3파일은 GitHub draft에 보관하고 재다운로드 해시를 대조했다. 운영 배포는 확인했으며 최종 6파일 릴리스 발행·재다운로드 대조는 아직 미완료다. [후보 근거와 릴리스 잔여 단계](qa/candidate-0.3.0.md).
+후보 원본 3파일의 초안 보관에 이어 [v020 정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v020-notch-030)를 발행했다. 운영 완료 근거를 포함한 최종 6파일을 다시 내려받아 SHA256이 모두 일치함을 확인했다. [후보 원본과 검증 범위](qa/candidate-0.3.0.md). [최종 보관 대조](qa/evidence/v020-archive-verification.json).
 
-운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json). [공개 브라우저·오프라인·독립 복원 검증](https://github.com/andrew427dev/Notch/actions/runs/48584142446)은 진행 중이며, 최종 6파일 릴리스 발행·재다운로드 대조는 미완료다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다. 위 CI의 같은 ZIP이 이미 배포되었으므로 중복 업로드하지 않는다. 배포 명세 반영 뒤 공개 검증과 릴리스 완료 증거를 생성한다.
+운영은 **0.3.0/v020**이며 검증한 04f8db1의 동일 ZIP 배포를 확인했다. 정식·고정 주소의 각 10개 공개 자산·4개 보안 헤더·캐시가 후보와 일치한다. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json). [공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)는 **372/372**와 HTTP·메뉴·Chromium/WebKit 오프라인 재열기·정식 주소 오프라인 점수·독립 JSON 복원을 모두 통과했다. 최종 6파일 릴리스를 발행하고 재다운로드 SHA256 대조까지 완료했다. 실물 기기와 추가 실제 카드 양식 검증도 미완료다. 위 CI의 같은 ZIP이 이미 배포되었으므로 중복 업로드하지 않는다. 공개 검증 성공 근거와 원본 후보를 연결한 완료 증거를 생성하고 최종6파일을 발행·재다운로드 대조했다.
 
 ## 빌드·검증·포장
 
-0.3.0부터 후보 CI는 `candidate-validation.json`에 실제 단위·브라우저·롤백·의존성 결과를 기록한다. main 병합 시 동일 Git tree·입력 지문·lock·24시간 이내 성공 근거·artifact/ZIP 해시가 모두 일치할 때만 기존 ZIP을 재사용한다. 원래 검증한 source를 그대로 보존하며, 근거 부족 시 전체 검사를 실행한다. 의존성 조회와 운영 검증은 생략하지 않는다.
+0.3.0부터 후보 CI는 `candidate-validation.json`에 실제 단위·브라우저·롤백·의존성 결과를 기록한다. main 병합 시 동일 Git tree·입력 지문·lock·24시간 이내 성공 근거·artifact/ZIP 해시가 모두 일치할 때만 기존 ZIP을 재사용한다. 원래 검증한 source를 그대로 보존하며, 근거 부족 시 전체 검사를 실행한다. 의존성 조회와 운영 검증은 생략하지 않는다. PR #29는141/242/2·필수 gate를 통과하고 a3cc7c0으로 병합했다. [main 실행](https://github.com/andrew427dev/Notch/actions/runs/48589291592)에서 4cdc954의 검증된 후보 재사용(`reuse=true`)과 의존성 재조회 성공을 확인했다. [실제 재사용 근거](qa/evidence/ci-reuse-20261211.json). 이 CI 재사용 artifact와 운영에 이미 배포한04f8db1의 원본 ZIP은 별도로 기록한다.
 
 수동 `Verify Notch`의 `layout_only=true`는 좁은 WebKit 회귀3개를 조사하는 전용 작업이다. 전체 후보 job과 패키징을 실행하지 않으므로 이 성공을 배포 근거로 사용하지 않는다. PR 필수 검사는 항상 전체 후보 경로를 사용한다.
 

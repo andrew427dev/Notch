@@ -10,6 +10,9 @@ test.afterEach(async({page},info)=>{
       })})
     const baseline=measure(),experiments=[]
     const styles=[
+      ['native-select','select{appearance:none!important}'],
+      ['hide-select','select{display:none!important}'],
+      ['hide-overflow-select','select{overflow:hidden!important}'],
       ['fixed-grid','.photo-source details[open],.photo-source fieldset,.result-share[open]{grid-template-columns:minmax(0,1fr)}'],
       ['block-details','.photo-source details[open],.result-share[open]{display:block}'],
       ['clip-details','.photo-source details,.result-share{overflow:clip}'],

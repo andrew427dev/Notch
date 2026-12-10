@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/qa-preservation-performance.mjs'
+      - 'qa-fixtures/releases/**'
       - '.github/workflows/preservation-performance.yml'
       - 'package*.json'
   workflow_dispatch:

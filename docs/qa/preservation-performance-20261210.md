@@ -20,6 +20,7 @@
 | 항목 | 검사와 성공 조건 | 해석의 한계 |
 |---|---|---|
 | 실제 v018→v019 | 동일 localhost origin에서 해시 검증된 ZIP 파일 세트만 교체. 기존 서비스워커의 update/activate를 거침 | 모의 서비스워커 또는 새 origin에 JSON만 복원한 시험과 구별 |
+| 실제 v019→현재 후보 | 별도 깨끗한 브라우저 context에서 v019부터 같은 흐름을 다시 실행. 후보의 `.notch-build.json` 소스·입력 지문·전체 dist 해시를 먼저 대조하고 고정한 파일 세트 제공 | 과거 v018→v019 결과와 JSON `upgrades`의 별도 항목으로 기록. 후보 버전·소스·캐시도 함께 기록 |
 | 기록·초안 | 확정 원본·확정 정정본·진행본, 프리셋 2개 버전, 같은 열린 탭의 설정/룰 초안과 미저장 타수 보존 | 닫은 탭의 세션 초안이나 미저장 타수가 영구 복원된다는 보장은 하지 않음 |
 | 오프라인·복원 | 명시적 타수 저장 후 네트워크 차단, 새 탭의 확정본 열기, 백업 다운로드, 완전히 새 context의 복원 대조 | 실물 설치·완전 종료는 마지막 A8에서 별도 확인 |
 | 트랜잭션 중단 | 임시 프로필의 별도 Chromium 프로세스 그룹을 SIGKILL. 실제 `storage.write`의 current/복원 checkpoint put 직후 트랜잭션을 열어 둔 채 중단 | page.close·정상 context.close와 구별. 합성 데이터·후보 소스 모듈 대상이며 OS 전원 차단 시험은 아님 |
@@ -36,6 +37,6 @@ Linux에서 의존성·Chromium 설치와 후보 빌드 후:
 node --experimental-strip-types scripts/qa-preservation-performance.mjs
 ```
 
-기본적으로 `gh release download`가 읽기 권한으로 실제 보관 ZIP을 받는다. 이미 내려받은 파일을 검증 입력으로 쓰려면 `NOTCH_V018_ZIP`과 `NOTCH_V019_ZIP`을 지정한다. 입력 파일 경로를 바꿔도 ZIP/내부 파일 해시 검사는 생략되지 않는다. `NOTCH_QA_OUTPUT`으로 JSON 출력 위치를 지정할 수 있다.
+v018 draft는 CI의 읽기 토큰으로 접근할 수 없으므로 실제 내려받아 검증한 [고정 ZIP fixture](../../qa-fixtures/releases/README.md)를 사용한다. v019는 `gh release download`가 읽기 권한으로 실제 보관 ZIP을 받는다. 이미 내려받은 파일을 검증 입력으로 쓰려면 `NOTCH_V018_ZIP`과 `NOTCH_V019_ZIP`을 지정한다. 입력 파일 경로를 바꿔도 ZIP/내부 파일 해시 검사는 생략되지 않는다. 안전하지 않은 ZIP 경로·중복 항목을 거부하고 선택한 파일만 메모리로 읽으며 파일시스템에 압축 경로를 풀지 않는다. `NOTCH_QA_OUTPUT`으로 JSON 출력 위치를 지정할 수 있다.
 
 실패하면 완료한 항목과 오류를 같은 JSON에 남긴다. 실패한 실행을 부분 통과만으로 최종 성공이라 표시하지 않는다. 개별 결과는 같은 소스 SHA의 후보 CI·공개 배포 검증과 함께 읽는다.

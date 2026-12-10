@@ -1576,5 +1576,1461 @@
       }
     ],
     "scope": "Representative wording/state alignment; full 50-screen visual replay not performed"
+  },
+  "pageName": "노치 · UX 0.3.0 (후보)",
+  "candidateDesign": {
+    "version": "0.3.0 candidate",
+    "productionAtReview": "0.2.8",
+    "existingScreenCount": 50,
+    "addedScreenCount": 3,
+    "prototypeLinksForNewStates": 0,
+    "note": "New representative layouts are not a pixel-equivalent browser capture; existing 105 links preserved."
+  },
+  "addedScreens": [
+    {
+      "id": "131:1701",
+      "name": "History / Reuse configuration preview · 2026-12-10",
+      "width": 390,
+      "height": 750,
+      "route": "#/history",
+      "snapshot": "design-20261210/figma-reuse.png",
+      "tests": [
+        "E36",
+        "E39",
+        "E40"
+      ],
+      "difference": "Runtime is a native modal with checkboxes; design summarizes all selected settings."
+    },
+    {
+      "id": "131:1722",
+      "name": "Result / Local share preview · 2026-12-10",
+      "width": 390,
+      "height": 755,
+      "route": "#/result/{id}",
+      "snapshot": "design-20261210/figma-share.png",
+      "tests": [
+        "E37",
+        "E39",
+        "E40"
+      ],
+      "difference": "Runtime textarea and PNG include full report; design uses editable representative content."
+    },
+    {
+      "id": "131:1745",
+      "name": "Photo / Crop keyboard adjustment · 2026-12-10",
+      "width": 390,
+      "height": 1058,
+      "route": "#/photo/{id}",
+      "snapshot": "design-20261210/figma-crop.png",
+      "tests": [
+        "E38",
+        "E39",
+        "E40"
+      ],
+      "difference": "Runtime handles overlay image; design expands four labeled controls and shows 3-hole source excerpt."
+    }
+  ],
+  "browserTrace": {
+    "resultStatus": "initial candidate: 233 passed, 5 failed; follow-up verification required",
+    "tests": {
+      "E01": {
+        "file": "e2e/input-position.spec.ts",
+        "title": "new four-player input stays on the same hole for the final player’s consecutive plus clicks",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2926,
+            "line": 33,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3669,
+            "line": 33,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E02": {
+        "file": "e2e/ux-improvements.spec.ts",
+        "title": "editing status follows draft and inline error cannot overlap the next player",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2511,
+            "line": 21,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3172,
+            "line": 21,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E03": {
+        "file": "e2e/deep-input.spec.ts",
+        "title": "failed score save preserves the draft and blocks default confirmation until retry succeeds",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2613,
+            "line": 75,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 4356,
+            "line": 75,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E04": {
+        "file": "e2e/screens.spec.ts",
+        "title": "eight players and long names remain usable on a 320px phone",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2702,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3399,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E05": {
+        "file": "e2e/round.spec.ts",
+        "title": "320 pixel viewport and unloaded score are distinct",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2383,
+            "line": 138,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2866,
+            "line": 138,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E06": {
+        "file": "e2e/setup-design.spec.ts",
+        "title": "setup summaries update and keyboard actions reach field errors and section headings",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 3419,
+            "line": 11,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 4034,
+            "line": 11,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E07": {
+        "file": "e2e/setup-design.spec.ts",
+        "title": "simple rules retain effective advanced summary and hide unusable game removal",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2395,
+            "line": 29,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2805,
+            "line": 29,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E08": {
+        "file": "e2e/ui-audit.spec.ts",
+        "title": "the builder exposes only the scoring settings each game uses",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2211,
+            "line": 26,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2632,
+            "line": 26,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E09": {
+        "file": "e2e/library-followup.spec.ts",
+        "title": "empty presets keep creation and basic games visible without an empty search",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2157,
+            "line": 101,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2341,
+            "line": 101,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E10": {
+        "file": "e2e/ux-improvements.spec.ts",
+        "title": "completed result promotes finalization and names audit score operands",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2902,
+            "line": 32,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3812,
+            "line": 32,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E11": {
+        "file": "e2e/result-sharing.spec.ts",
+        "title": "selected player ledger states receiving and paying with labeled operands",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2316,
+            "line": 19,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2711,
+            "line": 19,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E12": {
+        "file": "e2e/round.spec.ts",
+        "title": "preset reuse, snapshot, offline reload, frozen report and backup restore",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 11141,
+            "line": 88,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 12697,
+            "line": 88,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E13": {
+        "file": "e2e/photo-preservation.spec.ts",
+        "title": "dark personal-card mapping keeps the selected player and preserves separate grid settings",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 3171,
+            "line": 13,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 4593,
+            "line": 13,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E14": {
+        "file": "e2e/photo-audit.spec.ts",
+        "title": "removing a conflicting source clears approvals and mobile original view receives focus",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2963,
+            "line": 35,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 4323,
+            "line": 35,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E15": {
+        "file": "e2e/photo-followup.spec.ts",
+        "title": "preparation can be cancelled while an image read hangs, preserving existing photos",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2638,
+            "line": 21,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3167,
+            "line": 21,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E16": {
+        "file": "e2e/photo-preservation.spec.ts",
+        "title": "photo edits survive a same-revision replacement, finalization and removal in another tab",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 5024,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 6714,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E17": {
+        "file": "e2e/backup-current.spec.ts",
+        "title": "backup reads records saved by another visible window and restores them independently",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 6953,
+            "line": 12,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 8134,
+            "line": 12,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E18": {
+        "file": "e2e/library-followup.spec.ts",
+        "title": "participant and environment filters preserve correction families and a latest-version link",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2590,
+            "line": 69,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2959,
+            "line": 69,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E19": {
+        "file": "e2e/ux-release.spec.ts",
+        "title": "history keeps search, return focus and correction families, and all-participant statistics explain scope",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 3226,
+            "line": 107,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 4069,
+            "line": 107,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E20": {
+        "file": "e2e/photo-par-and-install.spec.ts",
+        "title": "installation guide selects the mobile platform, supports switching and explains offline availability",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2190,
+            "line": 66,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2509,
+            "line": 66,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E21": {
+        "file": "e2e/round.spec.ts",
+        "title": "screen relative input, assist metadata, theme and local persistence",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 4819,
+            "line": 249,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 5616,
+            "line": 249,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E22": {
+        "file": "e2e/screens.spec.ts",
+        "title": "nine task screens share navigation and use their task layouts at 1360",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 4914,
+            "line": 5,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 6050,
+            "line": 5,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E23": {
+        "file": "e2e/preset-import-race.spec.ts",
+        "title": "cancelling file selection and declining replacement preserve the draft; the same file can be selected again",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2620,
+            "line": 124,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3318,
+            "line": 124,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E24": {
+        "file": "e2e/round.spec.ts",
+        "title": "multiple local OCR images require review before atomic score import",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2908,
+            "line": 129,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3720,
+            "line": 129,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E25": {
+        "file": "e2e/ux-release.spec.ts",
+        "title": "144 OCR cells use bounded hole groups, retain selections and return from original before guarded exit",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 3398,
+            "line": 116,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 5731,
+            "line": 116,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E26": {
+        "file": "e2e/round-write.spec.ts",
+        "title": "reopening a consumed setup preserves one round and its saved score",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2453,
+            "line": 196,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2871,
+            "line": 196,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E27": {
+        "file": "e2e/round-write.spec.ts",
+        "title": "archive backup opens its original range-limited scorecard and creates an explicit linked copy",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2535,
+            "line": 246,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2961,
+            "line": 246,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E28": {
+        "file": "e2e/ux-release.spec.ts",
+        "title": "replace preview creates an atomic recovery copy and can restore it after a reload",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 4614,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 5502,
+            "line": 70,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E29": {
+        "file": "e2e/audit-followup.spec.ts",
+        "title": "render failures expose a recovery path without deleting stored scores",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2801,
+            "line": 63,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3403,
+            "line": 63,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E30": {
+        "file": "e2e/preset-recovery.spec.ts",
+        "title": "legacy missing preset preview can be cancelled and restored with its original frozen ledger",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 4609,
+            "line": 55,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 5135,
+            "line": 55,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E31": {
+        "file": "e2e/round.spec.ts",
+        "title": "two tabs keep the stored score and let the player discard or explicitly retry a conflicting draft",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 11325,
+            "line": 200,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 12657,
+            "line": 200,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E32": {
+        "file": "e2e/audit-followup.spec.ts",
+        "title": "late backup file cannot replace a newer preview or reappear after cancellation",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2375,
+            "line": 35,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 2558,
+            "line": 35,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E33": {
+        "file": "e2e/ux-release.spec.ts",
+        "title": "initial storage refusal offers a safe retry without clearing existing data",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 465,
+            "line": 100,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 903,
+            "line": 100,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E34": {
+        "file": "e2e/brand.spec.ts",
+        "title": "photo setup and active round home use actual saved progress",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2496,
+            "line": 105,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3077,
+            "line": 105,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E35": {
+        "file": "e2e/input-position.spec.ts",
+        "title": "direct/restored entry pins a recovered hole through direct input, reload, and another-tab refresh",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 8634,
+            "line": 52,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 9929,
+            "line": 52,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E36": {
+        "file": "e2e/library-followup.spec.ts",
+        "title": "reuse previews historical preset rules and creates new blank IDs without changing the source",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2502,
+            "line": 25,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3210,
+            "line": 25,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E37": {
+        "file": "e2e/result-sharing.spec.ts",
+        "title": "sharing is previewed, anonymized, copied locally and saved as a PNG",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2586,
+            "line": 31,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "passed",
+            "durationMs": 3249,
+            "line": 31,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E38": {
+        "file": "e2e/photo-followup.spec.ts",
+        "title": "crop keyboard controls use the displayed rotated image coordinates and score fields name their cell",
+        "results": [
+          {
+            "project": "mobile-chromium",
+            "status": "passed",
+            "durationMs": 2876,
+            "line": 63,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          },
+          {
+            "project": "mobile-webkit",
+            "status": "failed",
+            "durationMs": 3489,
+            "line": 63,
+            "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+            "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+            "sha": "e64706157fb91b3954801f606d15d3f07e18bd13"
+          }
+        ]
+      },
+      "E39": {
+        "file": "e2e/design-state-captures.spec.ts",
+        "title": "capture reusable configuration, result sharing and crop editing at 390px",
+        "results": []
+      },
+      "E40": {
+        "file": "e2e/design-state-captures.spec.ts",
+        "title": "capture reusable configuration, result sharing and crop editing at 1360px",
+        "results": []
+      }
+    },
+    "states": [
+      {
+        "nodeId": "74:231",
+        "tests": [
+          "E01"
+        ],
+        "assertedBehavior": "4명 저장 후 같은 홀 유지",
+        "unverifiedOrDifferent": "Figma 390px 저장 화면의 모든 문구/배치 직접 대조는 별도"
+      },
+      {
+        "nodeId": "74:297",
+        "tests": [
+          "E02"
+        ],
+        "assertedBehavior": "편집 중 상태와 인라인 오류 배치",
+        "unverifiedOrDifferent": "시안 고정 인원/높이와 전체 동일성 미확인"
+      },
+      {
+        "nodeId": "74:363",
+        "tests": [
+          "E03"
+        ],
+        "assertedBehavior": "저장 실패 초안 보존 및 명시 재시도",
+        "unverifiedOrDifferent": "오류별 시각 상태 전체 대조 미완료"
+      },
+      {
+        "nodeId": "74:429",
+        "tests": [
+          "E04"
+        ],
+        "assertedBehavior": "8명·긴 이름·미입력 및 다음 홀",
+        "unverifiedOrDifferent": "시험 너비 320px, 시안 390px와 다름"
+      },
+      {
+        "nodeId": "74:539",
+        "tests": [
+          "E05"
+        ],
+        "assertedBehavior": "320px 미입력과 저장값 구분",
+        "unverifiedOrDifferent": "시안은 4명, 시험 인원은 별도 조건"
+      },
+      {
+        "nodeId": "74:605",
+        "tests": [
+          "E06"
+        ],
+        "assertedBehavior": "설정 요약·키보드 이동·오류 초점",
+        "unverifiedOrDifferent": "전체 시안 픽셀 동등성 미확인"
+      },
+      {
+        "nodeId": "74:645",
+        "tests": [
+          "E07"
+        ],
+        "assertedBehavior": "간편 요약·0한도·예시 접힘·제외 버튼",
+        "unverifiedOrDifferent": "시안 대표 문구만 갱신"
+      },
+      {
+        "nodeId": "74:683",
+        "tests": [
+          "E08"
+        ],
+        "assertedBehavior": "게임별 관련 고급 설정 노출",
+        "unverifiedOrDifferent": "전체 배치/모든 룰 조합 미확인"
+      },
+      {
+        "nodeId": "74:711",
+        "tests": [
+          "E09",
+          "E12"
+        ],
+        "assertedBehavior": "빈 검색 생략 및 프리셋 저장/사용",
+        "unverifiedOrDifferent": "상태별 라이브러리 전체 시각 대조 미완료"
+      },
+      {
+        "nodeId": "74:753",
+        "tests": [
+          "E10"
+        ],
+        "assertedBehavior": "완료 결과 확정 CTA와 피연산자",
+        "unverifiedOrDifferent": "대표 4선수 표 배치 전체 대조 별도"
+      },
+      {
+        "nodeId": "74:792",
+        "tests": [
+          "E11"
+        ],
+        "assertedBehavior": "부분 입력 순포인트·받을/줄 장부",
+        "unverifiedOrDifferent": "시안 예시 수치와 시험 데이터 다름"
+      },
+      {
+        "nodeId": "74:814",
+        "tests": [
+          "E12",
+          "E19"
+        ],
+        "assertedBehavior": "확정 report 보존·정정 사본",
+        "unverifiedOrDifferent": "정정 후 모든 시각 상태 대조 별도"
+      },
+      {
+        "nodeId": "74:836",
+        "tests": [
+          "E13"
+        ],
+        "assertedBehavior": "사진 양식·선수 연결·설정 보존",
+        "unverifiedOrDifferent": "개인 카드 시험으로 일반 표 전체를 보장하지 않음"
+      },
+      {
+        "nodeId": "74:858",
+        "tests": [
+          "E14"
+        ],
+        "assertedBehavior": "충돌 출처 제거·승인 초기화·원본 초점",
+        "unverifiedOrDifferent": "모든 충돌/필터 조합 미확인"
+      },
+      {
+        "nodeId": "74:888",
+        "tests": [
+          "E15",
+          "E16"
+        ],
+        "assertedBehavior": "준비 취소·외부 변경 보존",
+        "unverifiedOrDifferent": "모든 OCR 실패 시각 상태 미확인"
+      },
+      {
+        "nodeId": "74:905",
+        "tests": [
+          "E17"
+        ],
+        "assertedBehavior": "다른 창 최신 저장본 내보내기/복원",
+        "unverifiedOrDifferent": "기기 파일 저장 완료는 자동 시험 범위 밖"
+      },
+      {
+        "nodeId": "74:926",
+        "tests": [
+          "E18",
+          "E19"
+        ],
+        "assertedBehavior": "검색·환경·정정 계보·초점 복귀",
+        "unverifiedOrDifferent": "시안 데이터/레이아웃과 전체 동일성 미확인"
+      },
+      {
+        "nodeId": "74:958",
+        "tests": [
+          "E19"
+        ],
+        "assertedBehavior": "전체 참가자 합산 통계 설명",
+        "unverifiedOrDifferent": "모든 통계 빈 상태/데이터 조합 미확인"
+      },
+      {
+        "nodeId": "74:983",
+        "tests": [
+          "E20"
+        ],
+        "assertedBehavior": "설치 안내의 플랫폼 선택/전환",
+        "unverifiedOrDifferent": "실제 OS 설치 대화상자 미검증"
+      },
+      {
+        "nodeId": "78:776",
+        "tests": [
+          "E21"
+        ],
+        "assertedBehavior": "테마·스크린 상대 입력·저장",
+        "unverifiedOrDifferent": "시안 390px 다크 4명 전체 시각 대조 별도"
+      },
+      {
+        "nodeId": "78:793",
+        "tests": [
+          "E22"
+        ],
+        "assertedBehavior": "1360px 전체 스코어카드와 편집 이동",
+        "unverifiedOrDifferent": "2명 시험이며 시안 4명/높이와 다름"
+      },
+      {
+        "nodeId": "78:833",
+        "tests": [
+          "E24",
+          "E25"
+        ],
+        "assertedBehavior": "사진 후보 검토와 승인/원본 복귀",
+        "unverifiedOrDifferent": "960px 데스크톱 승인 배치 전용 재생 없음"
+      },
+      {
+        "nodeId": "78:847",
+        "tests": [
+          "E22"
+        ],
+        "assertedBehavior": "1360px 룰 설정·배판 추가·저장",
+        "unverifiedOrDifferent": "시안 960px과 너비 다름"
+      },
+      {
+        "nodeId": "84:995",
+        "tests": [
+          "E23"
+        ],
+        "assertedBehavior": "파일 선택 취소·중복 선택·초안 보존",
+        "unverifiedOrDifferent": "Figma OS 파일 선택 mock은 실제 OS 시각 검증 아님"
+      },
+      {
+        "nodeId": "84:1007",
+        "tests": [
+          "E13",
+          "E24"
+        ],
+        "assertedBehavior": "사진 선택·매핑 후 판독/검토",
+        "unverifiedOrDifferent": "모든 카드 양식의 판독 전 배치 미확인"
+      },
+      {
+        "nodeId": "84:1029",
+        "tests": [
+          "E24"
+        ],
+        "assertedBehavior": "확인한 후보만 원자적으로 스코어카드 반영",
+        "unverifiedOrDifferent": "합성 카드이며 실제 촬영 품질 미검증"
+      },
+      {
+        "nodeId": "84:1233",
+        "tests": [
+          "E25"
+        ],
+        "assertedBehavior": "검토값 보존·원본 복귀·이탈 경고",
+        "unverifiedOrDifferent": "실기기 제스처 뒤로가기 별도"
+      },
+      {
+        "nodeId": "84:1256",
+        "tests": [
+          "E04"
+        ],
+        "assertedBehavior": "8명 상태에서 다음 홀 명시 이동",
+        "unverifiedOrDifferent": "320px 시험, 시안 390px 차이"
+      },
+      {
+        "nodeId": "84:1385",
+        "tests": [
+          "E04"
+        ],
+        "assertedBehavior": "320px 다음 홀 명시 이동",
+        "unverifiedOrDifferent": "8명 시험, 시안 4명 차이"
+      },
+      {
+        "nodeId": "84:1466",
+        "tests": [
+          "E24"
+        ],
+        "assertedBehavior": "승인한 OCR 후보 스코어카드 반영",
+        "unverifiedOrDifferent": "1360px 저장 후 화면의 전용 캡처 없음"
+      },
+      {
+        "nodeId": "86:1315",
+        "tests": [
+          "E26"
+        ],
+        "assertedBehavior": "소비한 설정 재개 시 중복 생성 방지",
+        "unverifiedOrDifferent": "시안 고정 오류 배치 전체 대조 별도"
+      },
+      {
+        "nodeId": "86:1332",
+        "tests": [
+          "E27"
+        ],
+        "assertedBehavior": "환산 범위 경고·원본 포함 백업·복구 사본",
+        "unverifiedOrDifferent": "가상 범위 초과 데이터 시험"
+      },
+      {
+        "nodeId": "86:1350",
+        "tests": [
+          "E28"
+        ],
+        "assertedBehavior": "미변경 병합 비활성·기존 보관본 보존",
+        "unverifiedOrDifferent": "실제 브라우저 저장소 정책은 기기 별도"
+      },
+      {
+        "nodeId": "91:1337",
+        "tests": [
+          "E29"
+        ],
+        "assertedBehavior": "렌더 오류 복구 경로와 원본 데이터 보존",
+        "unverifiedOrDifferent": "오류 주입 시험이며 모든 렌더 실패 유형 아님"
+      },
+      {
+        "nodeId": "91:1346",
+        "tests": [
+          "E30"
+        ],
+        "assertedBehavior": "이전 백업 검증/취소/동결 결과 복원",
+        "unverifiedOrDifferent": "손상 기록 전체 교체 경고의 동일 상황 전용 시험 없음"
+      },
+      {
+        "nodeId": "91:1390",
+        "tests": [
+          "E31"
+        ],
+        "assertedBehavior": "다른 탭 저장값과 충돌 초안 구분",
+        "unverifiedOrDifferent": "표시 수치/배치는 시험 데이터와 다름"
+      },
+      {
+        "nodeId": "95:1385",
+        "tests": [
+          "E31"
+        ],
+        "assertedBehavior": "충돌 초안 버리기 후 저장값 복구",
+        "unverifiedOrDifferent": "3타 예시 수치 동등성 미확인"
+      },
+      {
+        "nodeId": "95:1423",
+        "tests": [
+          "E31"
+        ],
+        "assertedBehavior": "충돌 초안의 명시적 재시도",
+        "unverifiedOrDifferent": "5타 예시 수치 동등성 미확인"
+      },
+      {
+        "nodeId": "95:1461",
+        "tests": [
+          "E32"
+        ],
+        "assertedBehavior": "취소 후 늦은 파일 미리보기 재등장 차단",
+        "unverifiedOrDifferent": "OS 파일 대화상자 표시 자체 미검증"
+      },
+      {
+        "nodeId": "95:1475",
+        "tests": [
+          "E17"
+        ],
+        "assertedBehavior": "JSON 파일 입력과 복원",
+        "unverifiedOrDifferent": "Figma 샘플 선택 mock이며 실제 OS UI 미검증"
+      },
+      {
+        "nodeId": "95:1491",
+        "tests": [
+          "E28"
+        ],
+        "assertedBehavior": "교체 전 보관본 생성·리로드 후 복구",
+        "unverifiedOrDifferent": "실제 다운로드 폴더 보관 상태 미검증"
+      },
+      {
+        "nodeId": "95:1507",
+        "tests": [
+          "E27"
+        ],
+        "assertedBehavior": "원본 보존 및 연결된 복구 사본 생성",
+        "unverifiedOrDifferent": "결과 경로 배치 전체 대조 별도"
+      },
+      {
+        "nodeId": "95:1519",
+        "tests": [
+          "E14",
+          "E25"
+        ],
+        "assertedBehavior": "선택 셀에서 원본 확대/초점 및 복귀",
+        "unverifiedOrDifferent": "A/B별 정확한 시안 셀/사진 대응 미확인"
+      },
+      {
+        "nodeId": "95:1535",
+        "tests": [
+          "E14",
+          "E25"
+        ],
+        "assertedBehavior": "다른 출처 원본 대조와 승인 무효화",
+        "unverifiedOrDifferent": "A/B별 정확한 시안 셀/사진 대응 미확인"
+      },
+      {
+        "nodeId": "95:1619",
+        "tests": [
+          "E17"
+        ],
+        "assertedBehavior": "브라우저 download 이벤트와 JSON 읽기",
+        "unverifiedOrDifferent": "기기 다운로드 앱 저장 확인은 별도"
+      },
+      {
+        "nodeId": "95:1631",
+        "tests": [
+          "E20"
+        ],
+        "assertedBehavior": "Android 안내 전환",
+        "unverifiedOrDifferent": "실제 Android 설치/독립 실행 미검증"
+      },
+      {
+        "nodeId": "95:1557",
+        "tests": [
+          "E33",
+          "E34"
+        ],
+        "assertedBehavior": "저장소 재시도·실제 진행률 홈 재개",
+        "unverifiedOrDifferent": "OS 종료 후 복원 별도"
+      },
+      {
+        "nodeId": "96:1533",
+        "tests": [
+          "E01",
+          "E34"
+        ],
+        "assertedBehavior": "새 라운드 미입력 첫 홀과 저장 진행률",
+        "unverifiedOrDifferent": "모든 4명 미입력 배치 전체 대조 미완료"
+      },
+      {
+        "nodeId": "96:1550",
+        "tests": [
+          "E35"
+        ],
+        "assertedBehavior": "복구한 홀 위치 유지·새로고침·다른 탭",
+        "unverifiedOrDifferent": "홈 최초 미입력 탐색의 모든 조합 별도"
+      },
+      {
+        "nodeId": "96:1567",
+        "tests": [
+          "E12",
+          "E19"
+        ],
+        "assertedBehavior": "확정 원본 보존하며 정정 사본 편집",
+        "unverifiedOrDifferent": "실제 정정 계보 전체 시각 대조 별도"
+      }
+    ],
+    "runs": [
+      {
+        "url": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+        "jobUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133/job/149193787071",
+        "sha": "e64706157fb91b3954801f606d15d3f07e18bd13",
+        "stats": {
+          "startTime": "2026-12-10T13:38:42.768Z",
+          "duration": 957885.833,
+          "expected": 233,
+          "skipped": 0,
+          "unexpected": 5,
+          "flaky": 0
+        },
+        "reportArtifactId": 16411248995,
+        "reportSha256": "229abd41e63ef63aa08c0171af165dcd8efd1f5d9c6c8e1e2d0e397485104705",
+        "screensArtifactId": 16411338923
+      }
+    ],
+    "visualReview": {
+      "runUrl": "https://github.com/andrew427dev/Notch/actions/runs/48558377133",
+      "artifactId": 16411338923,
+      "files": [
+        "390-setup.png",
+        "390-builder.png",
+        "390-live.png",
+        "390-result.png",
+        "390-photo.png",
+        "390-presets.png",
+        "390-history.png",
+        "390-backup.png",
+        "390-stats.png",
+        "1360-setup.png",
+        "1360-builder.png",
+        "1360-live.png",
+        "1360-result.png",
+        "1360-photo.png",
+        "1360-presets.png",
+        "1360-history.png",
+        "1360-backup.png",
+        "1360-stats.png"
+      ],
+      "count": 18,
+      "project": "mobile-chromium",
+      "conditions": [
+        "390x844 CSS pixels, dark, DPR 2.625",
+        "1360x830 CSS pixels, light, DPR 2.625"
+      ],
+      "reviewed": true,
+      "findings": [
+        {
+          "file": "390-history.png",
+          "finding": "Date input exceeds its field and intrudes into the page right gutter",
+          "fix": "Date input min-width/max-width and single-column history filters below 420px",
+          "validation": "Added parent-bounds and editable-value assertions to existing screens tests; next CI required"
+        }
+      ],
+      "limits": [
+        "Viewport captures are not full-page visual coverage",
+        "Two-player fixtures, empty photo intake and empty stats do not cover all 50 Figma states",
+        "OS file input language and date display follow runner locale",
+        "Other failing share/crop states are outside these 18 captures"
+      ]
+    }
   }
 }

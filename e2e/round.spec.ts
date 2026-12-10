@@ -163,6 +163,7 @@ test('changing or deleting a preset preserves the active round and exported rule
   await expect(presetName).toHaveValue('모임')
   await expect(page.getByRole('heading',{name:'모임',exact:true})).toBeVisible()
   await page.getByLabel('타당 기준 P').fill('3')
+  await page.locator('.rule-preview').getByText('룰 설명과 계산 예시',{exact:true}).click()
   await expect(page.getByText('스트로크 3 P',{exact:true})).toBeVisible()
   await click('프리셋 저장')
   const savedPreset=page.getByRole('region',{name:'모임',exact:true})

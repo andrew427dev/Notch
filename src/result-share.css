@@ -1,7 +1,8 @@
-.result-settlement .ledger-box{order:0}.result-settlement .rank-panel{order:1}
+.result-settlement.result-grid{min-width:0;grid-template-columns:minmax(0,1fr)}
+.result-settlement .ledger-box{order:0;grid-template-columns:minmax(0,1fr)}.result-settlement .rank-panel{order:1}
 .result-settlement .ledger-box h2{margin:0;font-size:20px}.result-settlement .ledger-box>strong{font-size:30px}
-.result-settlement .ledger-box label{display:grid;gap:6px;font-size:14px}
-.result-settlement .ledger-box select{width:100%;max-width:100%;min-height:48px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--ink);font:inherit}
+.result-settlement .ledger-box label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:6px;font-size:14px}
+.result-settlement .ledger-box select{width:100%;min-width:0;max-width:100%;min-height:48px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--ink);font:inherit;text-overflow:ellipsis}
 .result-settlement .ledger-line summary{align-items:start}.result-settlement .ledger-line summary>span{min-width:0}
 .result-settlement .ledger-line summary small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
 .result-settlement .ledger-line b{text-align:right;white-space:nowrap}
@@ -12,7 +13,7 @@
 .share-preview-label textarea{width:100%;min-width:0;max-width:100%;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:400;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}
 .share-preview-label textarea:focus-visible{outline:3px solid var(--action);outline-offset:2px}
 .share-actions{display:flex;gap:8px;flex-wrap:wrap}.share-actions button{flex:1;min-width:130px}
-.share-image{display:grid;gap:10px;margin:0}.share-image img{display:block;width:100%;max-width:600px;border:1px solid var(--line);border-radius:10px}.share-image figcaption{font-size:13px;color:var(--muted)}
+.share-image{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px;margin:0}.share-image img{display:block;width:100%;min-width:0;max-width:600px;border:1px solid var(--line);border-radius:10px}.share-image figcaption{font-size:13px;color:var(--muted)}
 .result-share [role=alert]{padding:10px;background:var(--warn-bg);color:var(--warn);border-radius:9px}
 @media(min-width:850px){.result-settlement.result-grid{grid-template-columns:minmax(260px,1fr) minmax(0,1.4fr)}}
 @media(max-width:380px){.result-settlement .ledger-line summary{flex-wrap:wrap}.share-actions button{min-width:100%}}

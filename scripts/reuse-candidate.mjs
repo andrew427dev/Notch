@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {buildInputs,digest} from './build-context.mjs'
+import {assertCandidateChecks} from './candidate-evidence.mjs'
 
 export function assertReusableCandidate({manifest,evidence,head,tree,currentTree,inputs,version,lockSha256,now=Date.now()}){
   if(tree!==currentTree||inputs.sourceStatus!=='committed')throw Error('Candidate tree differs from committed main')
@@ -10,8 +11,7 @@ export function assertReusableCandidate({manifest,evidence,head,tree,currentTree
   if(evidence.kind!=='notch-candidate-validation'||evidence.status!=='passed'||evidence.source!==head||evidence.inputSha256!==inputs.inputSha256||evidence.uploadZipSha256!==manifest.uploadZipSha256||evidence.buildManifestSha256!==digest(JSON.stringify(manifest)))throw Error('Candidate validation evidence differs')
   const elapsed=now-Date.parse(evidence.checkedAt)
   if(!Number.isFinite(elapsed)||elapsed<0||elapsed>24*60*60*1000)throw Error('Candidate validation is older than 24 hours')
-  for(const name of ['unit','browser','rollback']){const result=evidence.checks?.[name];if(!result||result.passed<1||result.failed!==0||result.skipped!==0)throw Error('Missing completed '+name+' evidence')}
-  if(evidence.checks?.dependencies?.status!=='passed')throw Error('Missing dependency evidence')
+  assertCandidateChecks(evidence.checks)
 }
 async function reuse(output){
   const repo=process.env.GITHUB_REPOSITORY,sha=process.env.GITHUB_SHA

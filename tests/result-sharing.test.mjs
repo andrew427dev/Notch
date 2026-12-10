@@ -65,3 +65,12 @@ test('share filename neutralizes unsafe characters and labels only known stroke 
   assert.equal(labeledReason('선수 전체 한도',source.rules),'선수 전체 한도')
   assert.equal(labeledReason('최종 총타 차이 × 0.5',source.rules),'최종 총타 차이 × 0.5')
 })
+
+test('long image paragraphs keep canvas font measurement work bounded',()=>{
+  const text='긴 이름 '.repeat(200)
+  let calls=0
+  const lines=wrapShareLines(text,60,value=>{calls++;return Array.from(value).length})
+  assert.equal(lines.join(''),text)
+  assert.ok(lines.every(line=>Array.from(line).length<=60))
+  assert.ok(calls<300,`font shaping called ${calls} times`)
+})

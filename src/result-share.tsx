@@ -15,7 +15,10 @@ export async function resultImage(text:string):Promise<Blob>{
   context.fillStyle='#f6f6fd';context.fillRect(0,0,canvas.width,canvas.height)
   context.font=font;context.textBaseline='top';context.fillStyle='#202334'
   for(let index=0;index<lines.length;index++)context.fillText(lines[index],padding,padding+index*lineHeight)
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('이미지를 만들지 못했습니다. 텍스트 복사를 사용하세요.')),'image/png'))
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('이미지 준비가 지연됐습니다. 다시 시도하거나 텍스트 복사를 사용하세요.')),15000)
+    canvas.toBlob(blob=>{clearTimeout(timer);blob?resolve(blob):reject(Error('이미지를 만들지 못했습니다. 텍스트 복사를 사용하세요.'))},'image/png')
+  })
 }
 
 export function ResultShare({round,report}:{round:Saved;report:RoundReport}){

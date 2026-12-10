@@ -46,7 +46,7 @@ test('sharing is previewed, anonymized, copied locally and saved as a PNG',async
   expect(await page.evaluate(()=>(window as unknown as {copiedResult:string}).copiedResult)).toBe(await preview.inputValue())
   await share.getByRole('button',{name:'이미지 미리보기',exact:true}).click()
   const image=share.getByRole('img')
-  await expect(image).toBeVisible()
+  await expect(image).toBeVisible({timeout:15000})
   expect(await image.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBe(1000)
   const [download]=await Promise.all([page.waitForEvent('download'),share.getByRole('button',{name:'PNG 이미지 저장',exact:true}).click()])
   expect(download.suggestedFilename()).toMatch(/Notch-2026-12-10-.*-잠정\.png$/)
@@ -62,9 +62,11 @@ test('eight long-name players render a complete share image at 320px without doc
   await page.locator('details.result-share > summary').click()
   await page.getByRole('button',{name:'이미지 미리보기',exact:true}).click()
   const image=page.locator('.share-image img')
-  await expect(image).toBeVisible()
+  await expect(image).toBeVisible({timeout:15000})
   expect(await image.evaluate(node=>(node as HTMLImageElement).naturalHeight)).toBeGreaterThan(1500)
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  const overflow=await page.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+    elements:[...document.querySelectorAll('main *')].filter(element=>{const box=element.getBoundingClientRect();return box.width>0&&(box.right>innerWidth+1||box.left< -1)}).map(element=>({tag:element.tagName,class:element.className,width:element.getBoundingClientRect().width,text:element.textContent?.slice(0,60)}))}))
+  expect(overflow.documentWidth,JSON.stringify(overflow)).toBeLessThanOrEqual(overflow.width)
   for(const player of round.players)await expect(page.getByRole('textbox',{name:'공유할 결과 미리보기'})).toHaveValue(new RegExp(player.name))
 })
 

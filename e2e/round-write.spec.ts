@@ -1,4 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
+import {captureState} from './capture-state'
 import {defaults} from '../src/engine'
 import {empty,exportBackup,setScore,type Saved} from '../src/records'
 
@@ -200,6 +201,7 @@ test('reopening a consumed setup preserves one round and its saved score', async
   await expect(page.getByLabel('선수 1 타수', {exact:true})).toHaveValue('+1')
   await page.getByRole('button', {name:'이전 화면'}).click()
   await expect(page.getByRole('heading', {name:'이미 시작한 라운드입니다'})).toBeVisible()
+  await captureState(page,'86:1315')
   await page.getByRole('button', {name:'라운드 열기'}).click()
   await expect(page).toHaveURL(url)
   const rounds = await storedRounds(page)
@@ -262,8 +264,10 @@ test('archive backup opens its original range-limited scorecard and creates an e
   await page.getByRole('button',{name:'환산 범위 확인',exact:true}).click()
   await expect(page.getByRole('heading',{name:'환산 범위 확인 필요',exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:'원본 포함 전체 백업 내려받기'})).toBeVisible()
+  await captureState(page,'86:1332')
   await page.getByRole('button',{name:'환산율 0으로 복구 사본 만들기'}).click()
   await expect(page.getByRole('heading',{name:'17번 홀',exact:true})).toBeVisible()
+  await captureState(page,'95:1507')
   const rounds=await storedRounds(page)
   expect(rounds).toHaveLength(3)
   expect(rounds[1]).toEqual(original)

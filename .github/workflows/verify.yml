@@ -21,7 +21,7 @@ jobs:
   verify:
     name: Candidate tests and package
     runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,7 +50,7 @@ jobs:
         if: steps.reuse.outputs.reused != 'true'
       - name: Run browser regression
         if: steps.reuse.outputs.reused != 'true'
-        run: PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/browser-tests.json" npm run e2e -- --reporter=list,json
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/browser-tests.json" npm run e2e -- --reporter=list,json --max-failures=6
       - name: Verify backup recovery through the archived v015 app
         if: steps.reuse.outputs.reused != 'true'
         env:

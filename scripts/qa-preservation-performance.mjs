@@ -10,6 +10,7 @@ import {createServer as createViteServer} from 'vite'
 import {defaults,ENGINE} from '../src/engine.ts'
 import {empty,finalize,correction,savePreset,exportBackup,parseBackup} from '../src/records.ts'
 import {mediaTypes} from './release-assets.mjs'
+import {buildInputs,buildFiles,assertBuildContext} from './build-context.mjs'
 
 // This deliberately launches and kills an isolated browser process. Never run
 // against a user's Chrome profile or production origin; Linux CI only.
@@ -18,7 +19,7 @@ const output=resolve(process.env.NOTCH_QA_OUTPUT??'qa-preservation-performance.j
 const artifacts=resolve(process.env.NOTCH_QA_DIR??'qa-followup')
 await mkdir(artifacts,{recursive:true})
 const temp=await mkdtemp(join(tmpdir(),'notch-preservation-'))
-const result={schema:1,startedAt:new Date().toISOString(),source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),platform:process.platform,node:process.version,archives:[],upgrade:null,interruptions:[],benchmarks:[],status:'running'}
+const result={schema:1,startedAt:new Date().toISOString(),source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),platform:process.platform,node:process.version,archives:[],candidateBuild:null,upgrades:[],interruptions:[],benchmarks:[],status:'running'}
 const persist=()=>writeFile(output,JSON.stringify(result,null,2)+'\n')
 let vite,server,browser,processBrowser
 let mode='v018',killOnSignal
@@ -51,17 +52,45 @@ async function loadArchives(){
     const manifest=JSON.parse(await readFile('docs/releases/'+name+'.json','utf8'))
     const dir=join(temp,key);await mkdir(dir)
     const override=process.env['NOTCH_'+key.toUpperCase()+'_ZIP']
-    const zip=override??join(dir,'notch-pages.zip')
-    if(!override)execFileSync('gh',['release','download',name,'--repo',process.env.GITHUB_REPOSITORY??'andrew427dev/Notch','--pattern','notch-pages.zip','--dir',dir],{stdio:['ignore','pipe','pipe']})
+    // Draft releases are not available to the CI contents:read token. Keep the
+    // small, already verified v018 public-app ZIP as a fixed test fixture;
+    // never broaden CI permissions or publish the draft to work around that.
+    const zip=override??(key==='v018'?resolve('qa-fixtures/releases/v018-notch-027.zip'):join(dir,'notch-pages.zip'))
+    if(!override&&key!=='v018')execFileSync('gh',['release','download',name,'--repo',process.env.GITHUB_REPOSITORY??'andrew427dev/Notch','--pattern','notch-pages.zip','--dir',dir],{stdio:['ignore','pipe','pipe']})
     const bytes=await readFile(zip),sha=createHash('sha256').update(bytes).digest('hex')
     assert.equal(sha,manifest.uploadZipSha256,name+' ZIP hash')
+    const entries=execFileSync('unzip',['-Z1',zip],{encoding:'utf8'}).trim().split('\n')
+    assert.equal(new Set(entries).size,entries.length,'Duplicate ZIP entries')
+    for(const entry of entries)assert(!entry.startsWith('/')&&!entry.includes('\\')&&!/^[A-Za-z]:/.test(entry)&&!entry.split('/').includes('..'),'Unsafe ZIP path: '+entry)
     const files=new Map()
     for(const [path,hash] of Object.entries(manifest.assets)){
+      assert(entries.includes(path)&&!/[\*?\[\]]/.test(path),'Missing or ambiguous manifest asset: '+path)
+      // Read only a manifest-selected entry into memory; never extract ZIP
+      // paths into the workspace or rely on filenames supplied by the archive.
       const body=execFileSync('unzip',['-p',zip,path]);assert.equal(createHash('sha256').update(body).digest('hex'),hash,name+' '+path);files.set('/'+path,body)
     }
-    archives.set(key,{manifest,files});result.archives.push({release:name,zipSha256:sha,publicAssets:files.size,matched:true})
+    archives.set(key,{manifest,files});result.archives.push({release:name,zipSha256:sha,publicAssets:files.size,matched:true,source:override?'explicit-local-file':key==='v018'?'verified-repository-fixture':'published-github-release'})
   }
   await persist()
+}
+async function loadCandidate(){
+  // Check before this run writes its JSON/HTML evidence. Serve an immutable
+  // in-memory snapshot of exactly these verified dist bytes in both upgrades.
+  const context=JSON.parse(await readFile('.notch-build.json','utf8'))
+  assertBuildContext(context,buildInputs(),buildFiles())
+  assert.equal(context.inputs.source,result.source,'Candidate build must match checked-out source')
+  assert.equal(context.inputs.sourceStatus,'committed','Run the candidate upgrade on a committed CI source')
+  const files=new Map()
+  for(const [path,hash] of Object.entries(context.files)){
+    const body=await readFile(join('dist',path));assert.equal(createHash('sha256').update(body).digest('hex'),hash,'Candidate '+path)
+    if(!['_headers','_redirects'].includes(path))files.set('/'+path,body)
+  }
+  const cacheMatch=/\bconst cacheName=("[^"]+")/.exec(files.get('/sw.js').toString())
+  assert(cacheMatch,'Candidate SW cache version')
+  const cacheVersion=JSON.parse(cacheMatch[1])
+  const headers=Object.fromEntries((await readFile('dist/_headers','utf8')).split('\n').map(line=>/^\s*([A-Za-z-]+):\s*(.*)$/.exec(line)).filter(Boolean).map(match=>[match[1].toLowerCase(),match[2]]))
+  archives.set('candidate',{manifest:{version:context.version,source:context.inputs.source,cacheVersion,securityHeaders:headers},files})
+  result.candidateBuild={source:context.inputs.source,inputSha256:context.inputs.inputSha256,version:context.version,cacheVersion,publicAssets:files.size,assets:context.files,matched:true}
 }
 async function serve(){
   vite=await createViteServer({configFile:false,server:{middlewareMode:true},appType:'custom'})
@@ -85,7 +114,10 @@ async function serve(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   return 'http://127.0.0.1:'+server.address().port
 }
-async function upgrade(origin){
+async function upgrade(origin,from,to){
+  mode=from
+  const target=archives.get(to)
+  assert(target,'Missing upgrade target '+to)
   browser=await chromium.launch()
   const context=await browser.newContext({acceptDownloads:true,serviceWorkers:'allow'}),page=await context.newPage()
   page.setDefaultTimeout(30000)
@@ -105,16 +137,16 @@ async function upgrade(origin){
   const score=live.getByRole('spinbutton',{name:'검증 가 타수',exact:true})
   await score.fill('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
-  mode='v019'
+  mode=to
   await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await page.waitForFunction(async key=>{const cache=await caches.open('notch-worker-activation'),entry=await cache.match('/.notch-sw-activation');return entry&&(await entry.json()).active===key},archives.get('v019').manifest.cacheVersion)
+  await page.waitForFunction(async key=>{const cache=await caches.open('notch-worker-activation'),entry=await cache.match('/.notch-sw-activation');return entry&&(await entry.json()).active===key},target.manifest.cacheVersion)
   await expect(page.getByLabel('프리셋 이름',{exact:true})).toHaveValue('업데이트 중 룰 초안')
   await expect(score).toHaveValue('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')
   const afterDrafts=await page.evaluate(()=>({setup:sessionStorage.getItem('notch-setup-draft'),rule:sessionStorage.getItem('notch-rule-draft')}))
   assert.deepEqual(afterDrafts,drafts)
   await page.reload();await expect(page.getByLabel('프리셋 이름',{exact:true})).toHaveValue('업데이트 중 룰 초안')
-  const v019Script=[...archives.get('v019').files.keys()].find(k=>/^\/assets\/index-.*\.js$/.test(k))
-  await expect(page.locator('script[type=module]')).toHaveAttribute('src',v019Script)
+  const targetScript=[...target.files.keys()].find(k=>/^\/assets\/index-.*\.js$/.test(k))
+  await expect(page.locator('script[type=module]')).toHaveAttribute('src',targetScript)
   assert.deepEqual(await readStore(page),before)
   await score.press('Enter');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','saved')
   const saved=await readStore(live);assert.equal(saved.current.rounds[2].scores[8][0],6)
@@ -130,7 +162,7 @@ async function upgrade(origin){
   await restored.goto(origin+'/#/backup');await restore(restored,parseBackup(rescued))
   const independent=(await readStore(restored)).current
   assert.deepEqual(independent.rounds,saved.current.rounds);assert.deepEqual(independent.presets,saved.current.presets)
-  result.upgrade={from:'v018',to:'v019',sameOrigin:true,preservedRounds:3,presetRevisions:2,setupAndRuleDraftDuringUpdate:true,unsavedScoreDuringUpdate:true,explicitScoreSaveAfterUpdate:true,offlineReload:true,offlineNewTab:true,independentBackupRestore:true}
+  result.upgrades.push({from,to,targetVersion:target.manifest.version,targetSource:target.manifest.source,targetCacheVersion:target.manifest.cacheVersion,sameOrigin:true,preservedRounds:3,presetRevisions:2,setupAndRuleDraftDuringUpdate:true,unsavedScoreDuringUpdate:true,explicitScoreSaveAfterUpdate:true,offlineReload:true,offlineNewTab:true,independentBackupRestore:true})
   await browser.close();browser=undefined;await persist()
 }
 async function launchProcess(profile){
@@ -215,9 +247,9 @@ async function benchmarks(origin){
     },{shape,count})
     assert.equal(metrics.rounds,count);assert.equal(metrics.restoredRounds,count);assert.equal(metrics.searchMatches,count)
     assert.equal(metrics.families,shape==='independent'?count:1);assert.equal(metrics.statisticsRounds,shape==='independent'?count:1)
-    const started=performance.now();await page.goto(origin+'/#/history');await expect(page.getByRole('heading',{name:'저장한 라운드',exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toContainText(String(metrics.families))
+    const started=performance.now();await page.goto(origin+'/#/history');await expect(page.getByRole('heading',{name:'저장한 라운드',exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음')
     metrics.times.historyRenderMs=Math.round(performance.now()-started)
-    const search=performance.now();await page.getByRole('searchbox').fill('검색 대상');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toContainText(String(metrics.families));metrics.times.historySearchMs=Math.round(performance.now()-search)
+    const search=performance.now();await page.getByRole('searchbox').fill('검색 대상');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await expect(page.getByRole('status').filter({hasText:/개 라운드 묶음/})).toHaveText(metrics.families+'개 라운드 묶음');metrics.times.historySearchMs=Math.round(performance.now()-search)
     const statistics=performance.now();await page.goto(origin+'/#/stats');await expect(page.getByText('집계한 라운드 '+metrics.statisticsRounds+'개',{exact:true})).toBeVisible();metrics.times.statisticsRenderMs=Math.round(performance.now()-statistics)
     metrics.engineeringTargetsMs={historySearchMs:1000,singleRecordWriteMs:1000,historyRenderMs:2000,statisticsRenderMs:2000}
     metrics.targetExceeded=Object.entries(metrics.engineeringTargetsMs).filter(([key,budget])=>metrics.times[key]>budget).map(([key])=>key)
@@ -227,9 +259,19 @@ async function benchmarks(origin){
   await browser.close();browser=undefined
 }
 try{
-  await loadArchives();const origin=await serve()
-  await upgrade(origin);await interruptions(origin);await benchmarks(origin)
+  await loadCandidate();await loadArchives();const origin=await serve()
+  await upgrade(origin,'v018','v019');await upgrade(origin,'v019','candidate');await interruptions(origin);await benchmarks(origin)
   result.status='passed';result.completedAt=new Date().toISOString();await persist()
-  console.log(JSON.stringify({status:result.status,archives:result.archives.length,upgrade:!!result.upgrade,interruptionCases:result.interruptions.length,benchmarkCases:result.benchmarks.length,output}))
-}catch(error){result.status='failed';result.error=String(error.stack??error);await persist();throw error}
+  console.log(JSON.stringify({status:result.status,archives:result.archives.length,upgradePairs:result.upgrades.length,interruptionCases:result.interruptions.length,benchmarkCases:result.benchmarks.length,output}))
+}catch(error){
+  result.status='failed';result.error=String(error.stack??error);await persist()
+  // All contexts contain synthetic QA data. Preserve the failed UI as well as
+  // the assertion so a locator failure is distinguishable from lost records.
+  const pages=(browser??processBrowser?.browser)?.contexts().flatMap(context=>context.pages()).filter(page=>!page.isClosed()).slice(-3)??[]
+  for(const [index,page] of pages.entries())try{
+    await page.screenshot({path:join(artifacts,'failure-'+index+'.png'),fullPage:true,timeout:5000})
+    await writeFile(join(artifacts,'failure-'+index+'.html'),await page.content())
+  }catch{}
+  throw error
+}
 finally{killOnSignal=undefined;processBrowser?.kill();await browser?.close().catch(()=>{});if(server)await new Promise(resolve=>server.close(resolve));await vite?.close();await rm(temp,{recursive:true,force:true})}

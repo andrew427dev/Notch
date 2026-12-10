@@ -22,6 +22,7 @@ test('published preset, frozen result, correction and backup restore',async({pag
   await unit.fill('')
   await unit.pressSequentially('10')
   await expect(unit).toHaveValue('10')
+  await page.locator('.rule-preview').getByText('룰 설명과 계산 예시',{exact:true}).click()
   await expect(page.getByText('스트로크 10 P',{exact:true})).toBeVisible()
   await page.getByLabel('프리셋 이름').fill('주말 10P')
   await page.getByRole('button',{name:'프리셋 저장'}).click()

@@ -74,12 +74,20 @@ export function wrapShareLines(text:string,maxWidth:number,measure:(text:string)
   const output:string[]=[]
   for(const paragraph of text.split('\n')){
     if(!paragraph){output.push('');continue}
-    let line=''
-    for(const char of Array.from(paragraph)){
-      if(line&&measure(line+char)>maxWidth){output.push(line);line=char}
-      else line+=char
+    const characters=Array.from(paragraph)
+    let offset=0
+    while(offset<characters.length){
+      let low=1,high=characters.length-offset
+      // Shaping every growing prefix repeatedly is slow for CJK fallback fonts.
+      // Locate a fitting line with logarithmic measurements instead.
+      while(low<high){
+        const middle=Math.ceil((low+high)/2)
+        if(measure(characters.slice(offset,offset+middle).join(''))<=maxWidth)low=middle
+        else high=middle-1
+      }
+      output.push(characters.slice(offset,offset+low).join(''))
+      offset+=low
     }
-    output.push(line)
   }
   return output
 }

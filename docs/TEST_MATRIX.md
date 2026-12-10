@@ -6,7 +6,7 @@
 
 후보 원본 3파일은 GitHub draft에 보관하고 재다운로드 해시를 대조했다. 운영 배포는 확인했으며 최종 6파일 릴리스 발행·재다운로드 대조는 아직 미완료다. [후보 근거와 릴리스 잔여 단계](qa/candidate-0.3.0.md).
 
-[v020 명세](releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이며, 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합됐다. 직전 [공개 실행](https://github.com/andrew427dev/Notch/actions/runs/48583093139)은 v019 명세로 배포 전환 중 검사하여 00:41:34 KST에 `caches.has(v019)`가 false였고 후속 v020 실행으로 대체하며 취소했다. 이 취소 실행을 0.3.0 통과 또는 새 기능 회귀 실패로 판정하지 않는다. 후속 v020 공개 실행은 시작했으나 GitHub API의 일시 5xx로 최종 상태를 아직 확인하지 못했다.
+[v020 명세](releases/v020-notch-030.json)의 배포 ID는 `be8af3c0-3264-412f-9452-c2b1ee32f865`이며, 배포 명세는 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합됐다. 직전 [공개 실행](https://github.com/andrew427dev/Notch/actions/runs/48583093139)은 v019 명세로 배포 전환 중 검사하여 00:41:34 KST에 `caches.has(v019)`가 false였고 후속 v020 실행으로 대체하며 취소했다. 이 취소 실행을 0.3.0 통과 또는 새 기능 회귀 실패로 판정하지 않는다. 후속 v020 공개 실행은 HTTP·메뉴·오프라인 재실행·독립 백업 복원 단계를 통과했고 전체 브라우저 회귀가 진행 중이다.
 
 실제 Chrome의 설정→입력→결과→백업·사진 선택/crop 키보드 및 200%/400%를 확인했다. cb70 앱 코드의 400% native 선수 선택에서도 선수2 +1P→선수1 −1P 갱신을 확인했다. [직접 검증과 한계](qa/keyboard-zoom-20261210.md) · [후속 소스·검증 근거](qa/followup-implementation-20261210.md)
 

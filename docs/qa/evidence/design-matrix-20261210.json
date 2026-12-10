@@ -7928,7 +7928,7 @@
           }
         ]
       },
-      "deployment": "Candidate validation is not deployment; production was 0.2.8 at this documentation update."
+      "deployment": "Candidate validation is not deployment; production was 0.2.8 at the pre-deployment candidate review; later v020 deployment is recorded in release-0.3.0.md."
     }
   },
   "figmaVisualReview": {

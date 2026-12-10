@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import './overflow-diagnostics'
 
 async function openPhoto(page:Page){
   await page.goto('/#/setup')

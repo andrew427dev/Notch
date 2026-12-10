@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import './overflow-diagnostics'
 import {defaults,ENGINE} from '../src/engine'
 
 function fixture(count=4,holes=9){

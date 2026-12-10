@@ -138,7 +138,18 @@ async function upgrade(origin,from,to){
   await score.fill('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
   mode=to
-  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
+  await page.evaluate(async()=>{
+    const previous=navigator.serviceWorker.controller
+    // The activation metadata is written before clients.claim(). Wait for this
+    // document's actual controller replacement before testing a fresh load.
+    await new Promise((resolve,reject)=>{
+      const cleanup=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',changed)}
+      const changed=()=>{if(navigator.serviceWorker.controller!==previous){cleanup();resolve(true)}}
+      const timer=setTimeout(()=>{cleanup();reject(Error('The new service worker did not claim this document'))},30000)
+      navigator.serviceWorker.addEventListener('controllerchange',changed)
+      navigator.serviceWorker.ready.then(reg=>reg.update()).then(changed).catch(error=>{cleanup();reject(error)})
+    })
+  })
   await page.waitForFunction(async key=>{const cache=await caches.open('notch-worker-activation'),entry=await cache.match('/.notch-sw-activation');return entry&&(await entry.json()).active===key},target.manifest.cacheVersion)
   await expect(page.getByLabel('프리셋 이름',{exact:true})).toHaveValue('업데이트 중 룰 초안')
   await expect(score).toHaveValue('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')

@@ -1,0 +1,269 @@
+{
+  "reviewDateKst": "2026-12-10",
+  "recordedAt": "2026-12-10T13:12:49.735595+00:00",
+  "baselineMain": "a885356c3d402b18a42265dc4b8c7b236bbd90bd",
+  "appSource": "ee55392d259dc8d8c5452d3a827b819bc5db265f",
+  "version": "0.2.8",
+  "engine": "2.1.1",
+  "repositoryStateBeforeReview": {
+    "openPullRequests": 0,
+    "openIssues": 0,
+    "inProgressWorkflows": 0,
+    "queuedWorkflows": 0
+  },
+  "localChecks": {
+    "unit": {
+      "passed": 104,
+      "failed": 0
+    },
+    "typeBuild": "passed",
+    "config": "passed",
+    "publicRebuildAssets": {
+      "matched": 10,
+      "mismatched": 0
+    },
+    "dependencyAudit": {
+      "status": "passed",
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "checkedAt": "2026-12-10T13:01:51.988Z"
+    },
+    "e2eCollection": {
+      "count": 182,
+      "files": 21,
+      "executionPerformed": false
+    }
+  },
+  "browserReview": {
+    "environment": "isolated localhost Chrome; rebuilt release-identical public assets",
+    "cssViewports": [
+      [
+        390,
+        844
+      ],
+      [
+        1360,
+        900
+      ]
+    ],
+    "players": 4,
+    "holes": 9,
+    "enteredHoles": 2,
+    "scores": [
+      [
+        5,
+        4,
+        4,
+        5
+      ],
+      [
+        4,
+        4,
+        4,
+        5
+      ]
+    ],
+    "totals": [
+      -1,
+      3,
+      3,
+      -5
+    ],
+    "b1AutoAdvanceReproduced": true,
+    "explicitPositionStays": true,
+    "backupDownload": "request observed; completion wait timed out; saved file and independent restore not verified"
+  },
+  "b1FunctionProbe": {
+    "noPositionFirstHole": [
+      1,
+      2
+    ],
+    "noPositionLastHole": [
+      9,
+      1
+    ],
+    "explicitPositionStays": true,
+    "savedCells": 36,
+    "final": false
+  },
+  "figma": {
+    "pages": 3,
+    "uxScreenFrames": 50,
+    "renderedNodes": [
+      "74:231",
+      "74:753",
+      "74:711"
+    ],
+    "fullPrototypeReplay": false
+  },
+  "notPerformedToday": [
+    "full Chromium/WebKit E2E",
+    "published UI/offline/independent restore suite",
+    "v018-to-v019 actual upgrade and process interruption",
+    "new real-photo OCR measurement",
+    "physical iOS/Android validation",
+    "large-library IDB/UI benchmark"
+  ],
+  "http": {
+    "status": "passed",
+    "checkedAt": "2026-12-10T13:01:44.787Z",
+    "scope": "HTTP assets, MIME, security headers and cache version only",
+    "manifest": "docs/releases/v019-notch-028.json",
+    "source": "ee55392d259dc8d8c5452d3a827b819bc5db265f",
+    "version": "0.2.8",
+    "appUrl": "https://notch-ave.pages.dev/",
+    "deployment": "https://notch-ave.pages.dev/",
+    "origins": [
+      {
+        "origin": "https://notch-ave.pages.dev",
+        "assets": [
+          {
+            "path": "assets/index-Cy56JZ-o.js",
+            "sha256": "691630ebbc776ca7ce1c5bcc9153ed7d0c8ee371706502d1a6cc5dfe6b245f6f",
+            "mime": "application/javascript",
+            "bytes": 381774
+          },
+          {
+            "path": "assets/index-DftEMpUm.css",
+            "sha256": "3993cd773bd696ab01bf3f4c2e0acadccfa434a7d800e3fd5af067963689a4a6",
+            "mime": "text/css; charset=utf-8",
+            "bytes": 30391
+          },
+          {
+            "path": "assets/ocr.worker-DpdkrYOm.js",
+            "sha256": "682d79dfc77bd63f89e84ae2f4ec1e8b0fa830a76744fdc136660beb44562d48",
+            "mime": "application/javascript",
+            "bytes": 8595
+          },
+          {
+            "path": "icon-180.png",
+            "sha256": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+            "mime": "image/png",
+            "bytes": 8242
+          },
+          {
+            "path": "icon-192.png",
+            "sha256": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+            "mime": "image/png",
+            "bytes": 8827
+          },
+          {
+            "path": "icon-512.png",
+            "sha256": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+            "mime": "image/png",
+            "bytes": 10033
+          },
+          {
+            "path": "index.html",
+            "sha256": "2aaa0cda43874f9ec6a972f71f7390276e87135a01b34e502b5741e6b3e0e9a8",
+            "mime": "text/html; charset=utf-8",
+            "bytes": 4332
+          },
+          {
+            "path": "manifest.webmanifest",
+            "sha256": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+            "mime": "application/manifest+json",
+            "bytes": 500
+          },
+          {
+            "path": "notch.svg",
+            "sha256": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+            "mime": "image/svg+xml",
+            "bytes": 549
+          },
+          {
+            "path": "sw.js",
+            "sha256": "a4282b9b18a0a4fdc81f71387ee57d88a4471e162b18d416aeb5974a6bd03e0e",
+            "mime": "application/javascript",
+            "bytes": 2529
+          }
+        ],
+        "securityHeaders": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "x-frame-options": "DENY"
+        },
+        "cacheVersion": "golf-ledger-5fcb6ebcdef24f23"
+      },
+      {
+        "origin": "https://20e27405.notch-ave.pages.dev",
+        "assets": [
+          {
+            "path": "assets/index-Cy56JZ-o.js",
+            "sha256": "691630ebbc776ca7ce1c5bcc9153ed7d0c8ee371706502d1a6cc5dfe6b245f6f",
+            "mime": "application/javascript",
+            "bytes": 381774
+          },
+          {
+            "path": "assets/index-DftEMpUm.css",
+            "sha256": "3993cd773bd696ab01bf3f4c2e0acadccfa434a7d800e3fd5af067963689a4a6",
+            "mime": "text/css; charset=utf-8",
+            "bytes": 30391
+          },
+          {
+            "path": "assets/ocr.worker-DpdkrYOm.js",
+            "sha256": "682d79dfc77bd63f89e84ae2f4ec1e8b0fa830a76744fdc136660beb44562d48",
+            "mime": "application/javascript",
+            "bytes": 8595
+          },
+          {
+            "path": "icon-180.png",
+            "sha256": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+            "mime": "image/png",
+            "bytes": 8242
+          },
+          {
+            "path": "icon-192.png",
+            "sha256": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+            "mime": "image/png",
+            "bytes": 8827
+          },
+          {
+            "path": "icon-512.png",
+            "sha256": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+            "mime": "image/png",
+            "bytes": 10033
+          },
+          {
+            "path": "index.html",
+            "sha256": "2aaa0cda43874f9ec6a972f71f7390276e87135a01b34e502b5741e6b3e0e9a8",
+            "mime": "text/html; charset=utf-8",
+            "bytes": 4332
+          },
+          {
+            "path": "manifest.webmanifest",
+            "sha256": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+            "mime": "application/manifest+json",
+            "bytes": 500
+          },
+          {
+            "path": "notch.svg",
+            "sha256": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+            "mime": "image/svg+xml",
+            "bytes": 549
+          },
+          {
+            "path": "sw.js",
+            "sha256": "a4282b9b18a0a4fdc81f71387ee57d88a4471e162b18d416aeb5974a6bd03e0e",
+            "mime": "application/javascript",
+            "bytes": 2529
+          }
+        ],
+        "securityHeaders": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "x-frame-options": "DENY"
+        },
+        "cacheVersion": "golf-ledger-5fcb6ebcdef24f23"
+      }
+    ]
+  }
+}

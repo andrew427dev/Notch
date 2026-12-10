@@ -30,7 +30,7 @@ test('editing status follows draft and inline error cannot overlap the next play
  await page.reload();await expect(input).toHaveValue('+3');await expect(row).toContainText('저장됨')
 })
 test('completed result promotes finalization and names audit score operands',async({page})=>{
- await start(page);for(let i=0;i<9;i++)await page.getByRole('button',{name:i<8?'저장하고 다음 홀':'현재 홀 저장·결과 보기',exact:true}).click()
+ await start(page);for(let i=0;i<9;i++)await page.getByRole('button',{name:i<8?/^(?:다음 홀|파로 채우고 다음 홀)$/:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click()
  await expect(page.getByRole('button',{name:'결과 확정',exact:true})).toHaveClass('primary')
  await expect(page.getByRole('button',{name:'스코어카드 계속',exact:true})).not.toHaveClass('primary')
  await page.getByText('홀별 계산 근거',{exact:true}).click();await page.getByText('1번 홀 · 0건',{exact:true}).click()
@@ -64,7 +64,7 @@ test('undo clears native validation after an invalid draft',async({page})=>{
  await expect(other).toHaveValue('invalid')
  await expect(other).toHaveAttribute('aria-invalid','true')
  await other.fill('E');await other.press('Enter')
- await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
+ await page.getByRole('button',{name:/^(?:다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
  await expect(page.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
 })
 

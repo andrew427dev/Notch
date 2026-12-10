@@ -11,6 +11,8 @@ import {finalRoundsForStats} from './statistics'
 import {loadDraft,saveDraft} from './drafts'
 import {BackupActivity,recordBackupActivity} from './backup-activity'
 import {readBackupSelection} from './import-files'
+import {createReusableRound,defaultReuseOptions,matchesHistory,type HistoryFilter,type ReuseOptions} from './round-reuse'
+import './library-followup.css'
 
 export type Commit=(change:(d:Library)=>void,message?:string,checkpoint?:boolean)=>Promise<boolean>
 export function LocalStorageNote(){return <p className="storage-note">현재 브라우저의 <b>{location.hostname}</b>에 저장합니다. 다른 기기·브라우저·주소와 자동 동기화되지 않습니다. 기록을 옮기거나 보관하려면 백업 파일을 사용하세요.</p>}
@@ -37,28 +39,65 @@ function CorrectionHistory({group,head,returnFocus,button}:{group:Saved[],head:S
   </details>
 }
 
-export function History({rounds,openRound,start,backup,stats,returnFocus}:{rounds:Saved[],openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void,returnFocus?:string}){
-  const initial=useRef(loadDraft<{query:string,status:string,date:string}>('history-filter',v=>v&&typeof v.query==='string'&&typeof v.status==='string'&&typeof v.date==='string'))
-  const [query,setQuery]=useState(initial.current?.query??''),[status,setStatus]=useState(initial.current?.status??'all'),[date,setDate]=useState(initial.current?.date??'')
-  useEffect(()=>{saveDraft('history-filter',{query,status,date})},[query,status,date])
-  const matches=(r:Saved)=>(!query||r.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))&&(!date||r.date===date)&&(status==='all'||(status==='final'?!!r.final:!r.final))
+function ReuseRoundDialog({source,db,reuse,close}:{source:Saved,db:Library,reuse:(round:Saved)=>void,close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [options,setOptions]=useState<ReuseOptions>(defaultReuseOptions),[problem,setProblem]=useState('')
+  const current=db.rounds.find(round=>round.id===source.id)
+  const preview=useMemo(()=>{
+    try{return current?{round:createReusableRound(current,db.presets,options),error:''}:{error:'이 라운드가 보관함에서 사라졌습니다. 기록 목록을 다시 확인하세요.'}}
+    catch(e){return {error:friendlyError(e)}}
+  },[current,db.presets,options])
+  useEffect(()=>{
+    const node=dialog.current,opener=document.activeElement
+    node?.showModal()
+    return()=>{node?.close();if(opener instanceof HTMLElement&&opener.isConnected)opener.focus({preventScroll:true})}
+  },[])
+  const labels:Record<keyof ReuseOptions,string>={course:'코스 이름·환경·파·난도',players:'선수 이름·순서',handicaps:'플레이 핸디',rules:'게임·배판·정산 룰'}
+  const round=preview.round
+  function apply(){
+    if(!current)return
+    try{const copy=createReusableRound(current,db.presets,options);close();reuse(copy)}catch(e){setProblem(friendlyError(e))}
+  }
+  return <dialog ref={dialog} className="reuse-dialog" aria-labelledby="reuse-round-title" onCancel={e=>{e.preventDefault();close()}}>
+    <h2 id="reuse-round-title">이 구성으로 새 라운드</h2><p>{current?.title??source.title} · {current?.date??source.date}</p>
+    <fieldset><legend>가져올 설정</legend>{(Object.keys(labels) as (keyof ReuseOptions)[]).map(key=><label key={key} className="reuse-option"><input type="checkbox" checked={key==='handicaps'?options.players&&options.handicaps:options[key]} disabled={key==='handicaps'&&!options.players} onChange={e=>setOptions(old=>({...old,[key]:e.target.checked}))}/>{labels[key]}</label>)}</fieldset>
+    <p>선수 {(current??source).players.length}자리와 {(current??source).holes.length}홀은 유지합니다. 이름을 가져오지 않으면 새 이름과 핸디 0으로 시작합니다.</p>
+    {round&&<section className="reuse-preview" aria-label="새 라운드 구성 미리보기"><p><b>{round.title||'코스 이름을 새로 입력'}</b> · {round.date} · {round.environment==='screen'?'스크린':'필드'}</p><p>{round.holes.length}홀 · 파 합계 {round.holes.reduce((n,h)=>n+h.par,0)} · {round.players.length}명</p><p>{round.players.map(p=>p.name+' (핸디 '+p.handicap+')').join(' · ')}</p><p>{round.rules.games.map(g=>games[g.type]).join(' + ')} · {round.rules.basis==='net'?'Net':'총타'} 기준</p><p>{!options.rules?'기본 스트로크 룰로 시작합니다.':round.preset?'원래 프리셋 v'+round.preset.version+'의 룰을 유지합니다.':'이 라운드의 룰로 가져옵니다. 다른 프리셋 버전으로 바꾸지 않습니다.'}</p></section>}
+    <p>점수·확정 결과·정정 이력·컨시드·보조 기록은 복사하지 않습니다. 기존 기록은 그대로 두고 오늘 날짜의 새 라운드를 설정합니다.</p>
+    {(problem||preview.error)&&<p role="alert">{problem||preview.error}</p>}
+    <div className="actions"><Btn onClick={close}>취소</Btn><Btn primary disabled={!round} onClick={apply}>선택한 구성으로 설정 열기</Btn></div>
+  </dialog>
+}
+
+export function History({db,openRound,start,backup,stats,returnFocus,reuse}:{db:Library,openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void,returnFocus?:string,reuse:(r:Saved)=>void}){
+  const {rounds}=db
+  const initial=useRef(loadDraft<HistoryFilter>('history-filter',v=>v&&typeof v.query==='string'&&typeof v.status==='string'&&typeof v.date==='string'&&(v.environment===undefined||['all','field','screen','unknown'].includes(v.environment))))
+  const [query,setQuery]=useState(initial.current?.query??''),[status,setStatus]=useState(initial.current?.status??'all'),[date,setDate]=useState(initial.current?.date??''),[environment,setEnvironment]=useState(initial.current?.environment??'all')
+  const [reuseSource,setReuseSource]=useState<Saved>()
+  useEffect(()=>{saveDraft('history-filter',{query,status,date,environment})},[query,status,date,environment])
   const families=useMemo(()=>roundFamilies(rounds),[rounds])
-  const visibleFamilies=families.flatMap(group=>{
-    const head=group.find(matches)
+  const visibleFamilies=useMemo(()=>families.flatMap(group=>{
+    const head=group.find(round=>matchesHistory(round,{query,status,date,environment}))
     return head?[{group,head}]:[]
-  })
-  const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
-  return <div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>
-    <Field label="라운드 검색"><input type="search" value={query} placeholder="코스 이름" onChange={e=>setQuery(e.target.value)}/></Field>
-    <div className="pair"><Field label="기록 상태"><select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">전체</option><option value="active">입력·정정 중</option><option value="final">확정</option></select></Field><Field label="라운드 날짜 필터"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field></div>
-    {(query||date||status!=='all')&&<Btn onClick={()=>{setQuery('');setDate('');setStatus('all')}}>필터 초기화</Btn>}
+  }),[families,query,status,date,environment])
+  const returning=returnFocus?visibleFamilies.findIndex(({group})=>group.some(round=>'round-'+round.id===returnFocus||'latest-final-'+round.id===returnFocus||'latest-round-'+round.id===returnFocus)):-1
+  const [page,setPage]=useState(()=>Math.floor(Math.max(0,returning)/historyPageSize))
+  const lastPage=Math.max(0,Math.ceil(visibleFamilies.length/historyPageSize)-1),currentPage=Math.min(page,lastPage)
+  function filter(change:()=>void){change();setPage(0)}
+  const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명</span><span className="record-participants">{r.players.map(p=>p.name).join(' · ')}</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
+  return <><div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>
+    <Field label="라운드 검색"><input type="search" value={query} placeholder="코스 또는 참가자 이름" onChange={e=>filter(()=>setQuery(e.target.value))}/></Field>
+    <div className="pair"><Field label="기록 상태"><select value={status} onChange={e=>filter(()=>setStatus(e.target.value))}><option value="all">전체</option><option value="active">입력·정정 중</option><option value="final">확정</option></select></Field><Field label="라운드 날짜 필터"><input type="date" value={date} onChange={e=>filter(()=>setDate(e.target.value))}/></Field></div>
+    <Field label="기록 환경"><select value={environment} onChange={e=>filter(()=>setEnvironment(e.target.value))}><option value="all">필드·스크린 전체</option><option value="field">필드</option><option value="screen">스크린</option><option value="unknown">환경 미기록</option></select></Field>
+    {(query||date||status!=='all'||environment!=='all')&&<Btn onClick={()=>filter(()=>{setQuery('');setDate('');setStatus('all');setEnvironment('all')})}>필터 초기화</Btn>}
     <p role="status">{visibleFamilies.length}개 라운드 묶음</p>
-    {visibleFamilies.map(({group,head})=>{const lastFinal=group.find(r=>r.final);return <article className="record-family" key={group.at(-1)!.id}>
-      {button(head)}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>최신 확정본 보기</button>}
+    {visibleFamilies.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(({group,head})=>{const lastFinal=group.find(r=>r.final),latest=group[0];return <article className="record-family" key={group.at(-1)!.id}>
+      {button(head)}<div className="record-family-actions"><button id={'reuse-round-'+head.id} onClick={e=>{e.currentTarget.focus();setReuseSource(head)}}>이 구성으로 새 라운드</button>{latest!==head&&<button id={'latest-round-'+latest.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(latest)}}>최신판 보기</button>}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>최신 확정본 보기</button>}</div>
       {group.length>1&&<CorrectionHistory group={group} head={head} returnFocus={returnFocus} button={button}/>}
     </article>})}
+    {lastPage>0&&<nav className="history-pagination" aria-label="기록 목록 페이지"><Btn disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>이전 기록</Btn><span role="status">{currentPage+1} / {lastPage+1} 페이지</span><Btn disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>다음 기록</Btn></nav>}
     {!rounds.length?<Btn primary onClick={start}>첫 라운드 만들기</Btn>:!visibleFamilies.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}
-  </section><section className="form-panel"><h2>기록 관리</h2><LocalStorageNote/><BackupActivity/><Btn onClick={backup}>백업 및 복원</Btn><Btn onClick={stats}>통계 보기</Btn></section></div>
+  </section><section className="form-panel"><h2>기록 관리</h2><LocalStorageNote/><BackupActivity db={db}/><Btn onClick={backup}>백업 및 복원</Btn><Btn onClick={stats}>통계 보기</Btn></section></div>{reuseSource&&<ReuseRoundDialog source={reuseSource} db={db} reuse={reuse} close={()=>setReuseSource(undefined)}/>}</>
 }
 
 function backupDisplayText(value:unknown,fallback:string){
@@ -111,7 +150,7 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
     try{
       const current=await read()
       download('Notch-'+localDate()+'.json',exportBackup(current))
-      recordBackupActivity('exportRequested')
+      await recordBackupActivity('exportRequested',current)
     }catch(e){error(friendlyError(e))}
     finally{exportLock.current=false;if(mounted.current)setExporting(false)}
   }
@@ -135,7 +174,7 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
       }
     }finally{setBusy(false)}
   }
-  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity/>
+  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity db={db}/>
     {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
     {localRecovery.problem&&<p role="alert">{localRecovery.problem}</p>}
     {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={previewRestorePoint}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
@@ -159,14 +198,20 @@ export function Backup({db,commit,error}:{db:Library,commit:Commit,error:(s:stri
 export function Presets({db,commit,start,edit,importPreset,cancelImport}:{db:Library,commit:Commit,start:(r:Rules,p?:Preset)=>void,edit:(p?:Preset)=>void,importPreset:(file:File)=>void,cancelImport:()=>void}){
   const [pending,setPending]=useState(''),[query,setQuery]=useState(''),input=useRef<HTMLInputElement>(null)
   const list=db.presets.filter(p=>!p.deleted).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)),deleted=db.presets.filter(p=>p.deleted)
-  return <div className={'library-grid '+(!list.length?'empty-presets':'')}><section className="preset-list"><h2>나의 프리셋</h2><Btn primary={!!list.length} onClick={()=>edit()}>프리셋 만들기</Btn>{!list.length&&<p>처음에는 기본 게임으로 시작해 보세요. 모임 룰을 자주 쓴다면 프리셋으로 저장할 수 있습니다.</p>}
-    <Field label="프리셋 검색"><input type="search" placeholder="이름 또는 게임" value={query} onChange={e=>setQuery(e.target.value)}/></Field>
-    {!!query&&!list.some(p=>(p.name+p.revisions.at(-1)!.rules.games.map(g=>games[g.type]).join(' ')).toLocaleLowerCase().includes(query.toLocaleLowerCase()))&&<p role="status">검색 결과가 없습니다. 검색어를 바꿔 보세요.</p>}
-    {list.filter(p=>(p.name+p.revisions.at(-1)!.rules.games.map(g=>games[g.type]).join(' ')).toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(p=><section className="card" aria-label={p.name} key={p.id}><h3>{p.name}</h3><p>필드·스크린 공통 · v{p.revisions.at(-1)!.version} · {p.revisions.at(-1)!.rules.games.map(g=>games[g.type]).join(' + ')} · 배판 {p.revisions.at(-1)!.rules.factors.length}개</p><p>{p.revisions.at(-1)!.rules.games.map(g=>`${games[g.type]} ${g.type==='stableford'?'경기점수':g.type==='nassau'?g.segments?.join('/')+' P':g.unit+' P'}`).join(' · ')}</p><p>{p.revisions.at(-1)!.rules.basis==='net'?'핸디 차감':'총타'} 기준 · 버디 {p.revisions.at(-1)!.rules.bonus.birdie} P · 이글 {p.revisions.at(-1)!.rules.bonus.eagle} P</p><p>{p.revisions.at(-1)!.rules.factors.slice(0,1).map(f=>`${triggerNames[f.trigger]} → ${f.timing==='next'?'다음':'현재'} 홀 ${f.factor}배`).join('')}{p.revisions.at(-1)!.rules.factors.length>1&&` 외 ${p.revisions.at(-1)!.rules.factors.length-1}개 조건`}</p><RuleGuide rules={p.revisions.at(-1)!.rules}/>
+  const shown=list.filter(p=>(p.name+' '+p.revisions.at(-1)!.rules.games.map(g=>games[g.type]).join(' ')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  return <div className={'library-grid '+(!list.length?'empty-presets':'')}><section className="preset-list"><div className="preset-list-header"><h2>저장한 룰{list.length>0&&` ${list.length}개`}</h2><Btn primary onClick={()=>edit()}>프리셋 만들기</Btn></div>{!list.length&&<p>기본 게임으로 바로 시작하거나, 자주 쓰는 모임 룰을 만들어 보관하세요.</p>}
+    {!!list.length&&<Field label="프리셋 검색"><input type="search" placeholder="이름 또는 게임" value={query} onChange={e=>setQuery(e.target.value)}/></Field>}
+    {!!list.length&&!!query&&!shown.length&&<p role="status">검색 결과가 없습니다. 검색어를 바꿔 보세요.</p>}
+    {shown.map(p=>{const revision=p.revisions.at(-1)!,rules=revision.rules;return <section className="card preset-card" aria-label={p.name} key={p.id}>
+      <div className="preset-card-header"><h3>{p.name}</h3><div className="preset-tools"><button className="preset-favorite" aria-label={p.favorite?'즐겨찾기 해제':'즐겨찾기'} aria-pressed={!!p.favorite} onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.favorite=!p.favorite})}><span aria-hidden="true">{p.favorite?'★':'☆'}</span></button><details><summary>더보기</summary><div className="actions"><Btn onClick={()=>edit(p)}>수정</Btn><Btn onClick={()=>commit(d=>{savePreset(d,copyPresetName(p.name),rules)})}>복제</Btn><Btn onClick={()=>download(presetFilename(p),JSON.stringify(presetFile(p),null,2))}>공유 파일</Btn><Btn onClick={()=>setPending(p.id)}>삭제</Btn></div></details></div></div>
+      <p>v{revision.version} · {rules.basis==='net'?'핸디 차감':'총타'} 기준 · {rules.games.map(g=>`${games[g.type]} ${g.type==='stableford'?'경기점수':g.type==='nassau'?g.segments?.join('/')+' P':g.unit+' P'}`).join(' · ')}</p>
+      <p>배판 {rules.factors.length}개 · 버디 {rules.bonus.birdie} P · 이글 {rules.bonus.eagle} P</p>
+      {!!rules.factors.length&&<p>{rules.factors.slice(0,1).map(f=>`${triggerNames[f.trigger]} → ${f.timing==='next'?'다음':'현재'} 홀 ${f.factor}배`).join('')}{rules.factors.length>1&&` 외 ${rules.factors.length-1}개 조건`}</p>}
+      <RuleGuide rules={rules}/>
       {p.revisions.length>1&&<details><summary>룰 변경 이력</summary>{p.revisions.map((v,i)=><p key={v.version}>v{v.version} · {ruleChanges(p.revisions[i-1]?.rules,v.rules).join(', ')}</p>)}<p>수정 전 라운드에는 당시 룰이 보존됩니다.</p></details>}
-      <Btn primary onClick={()=>start(p.revisions.at(-1)!.rules,p)}>이 룰로 시작</Btn><div className="preset-tools"><button aria-pressed={!!p.favorite} onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.favorite=!p.favorite})}>{p.favorite?'즐겨찾기 해제':'즐겨찾기'}</button><details><summary>더보기</summary><div className="actions"><Btn onClick={()=>edit(p)}>수정</Btn><Btn onClick={()=>commit(d=>{savePreset(d,copyPresetName(p.name),p.revisions.at(-1)!.rules)})}>복제</Btn><Btn onClick={()=>download(presetFilename(p),JSON.stringify(presetFile(p),null,2))}>공유 파일</Btn><Btn onClick={()=>setPending(p.id)}>삭제</Btn></div></details></div>
+      <Btn primary onClick={()=>start(rules,p)}>이 룰로 시작</Btn>
       {pending===p.id&&<div role="group" aria-label="프리셋 삭제 확인"><p>‘{p.name}’을 목록에서 삭제할까요? 이전 라운드는 유지되며 삭제한 프리셋에서 복구할 수 있습니다.</p><Btn onClick={()=>setPending('')}>취소</Btn><Btn onClick={async()=>{if(await commit(d=>{d.presets.find(x=>x.id===p.id)!.deleted=true},'프리셋을 삭제했습니다. 아래에서 복구할 수 있습니다.'))setPending('')}}>삭제 확인</Btn></div>}
-    </section>)}
+    </section>})}
     {!!deleted.length&&<details><summary>삭제한 프리셋 {deleted.length}개</summary>{deleted.map(p=><div className="deleted-preset" key={p.id}><span>{p.name}</span><Btn onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.deleted=false},'프리셋을 복구했습니다.')}>{p.name} 복구</Btn></div>)}</details>}
   </section><section className="preset-list"><h2>기본 게임으로 시작</h2>{(Object.keys(games) as GameType[]).map(k=>{const r=defaults();r.games=[template(k)];return <article className="card" key={k}><Btn onClick={()=>start(r)}>{games[k]}</Btn><p>{explanations[k][0]}</p><RuleGuide rules={r}/></article>})}<input hidden ref={input} type="file" accept=".json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)importPreset(file);else cancelImport()}}/><Btn onClick={()=>{cancelImport();input.current?.click()}}>프리셋 가져오기</Btn></section></div>
 }

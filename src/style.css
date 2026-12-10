@@ -24,6 +24,8 @@ header span,output{color:var(--muted)}
 .score-table>div{overflow-x:auto}.score-table table{border-collapse:collapse;font-variant-numeric:tabular-nums}.score-table td,.score-table th{padding:8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 .score-table th:first-child{position:sticky;left:0;background:var(--surface)}.card p{color:var(--muted)}
 @media(max-width:849px){nav{position:sticky;bottom:0;background:var(--canvas);padding-bottom:env(safe-area-inset-bottom);z-index:1}header{padding:0;gap:4px}header a{font-size:18px}main{padding-inline:16px}}
+.pair>.field{min-width:0}.field input[type=date]{min-width:0;max-width:100%}
+@media(max-width:420px){.record-list>.pair{grid-template-columns:1fr}}
 
 .brand{display:inline-flex;align-items:center;gap:.3em;font:700 1.25rem/1.2 system-ui,sans-serif;letter-spacing:-.055em}
 header .brand,.brand{color:var(--brand-ink)}

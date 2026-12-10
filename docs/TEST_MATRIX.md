@@ -145,3 +145,20 @@ Chromium과 WebKit에서 320×568, 390×844, 844×390, 1360×830, 1720×1233 크
 ## 2026-11-29 UI/UX 0.2.2 개발 후보
 
 [24항목 구현·Figma 대응·직접 검증·미실행 범위](qa/ux-improvements-20261129.md)에 당시 후보의 변경을 기록했다. 당시 운영은 앱0.2.0이었다. 계산 엔진2.1.0·IndexedDB golf-ledger·기존 백업 schema1·확정 장부는 유지한다. 자동 E2E112개 수집은 통과가 아니며 실제 기기·운영 주소 회귀를 대신하지 않는다.
+
+## 0.3.0 후속 후보
+
+[후속 구현·실행 기록](qa/followup-implementation-20261210.md)을 단일 현황으로 사용한다. 후보 검사 수집과 실제 통과, 운영 배포 검증을 구분한다.
+
+| 영역 | 새 검사 범위 | 근거 |
+|---|---|---|
+| 입력 위치 | 마지막 선수 연속 조작·직접 링크·복원 재진입·마지막 홀·실패 시 위치 보존 | input-position, round-write, score-course-conflict |
+| 구성·검색 | 선택 복사·새ID·빈 점수·정확한 프리셋 버전·초안 보호·원본 불변·정정 묶음·페이지 | round-reuse, library-followup |
+| 결과·공유 | 고정 report·2/4/8명·긴 이름·잠정/확정 변경 중 늦은 이미지·거절 후 대안 | result-sharing |
+| 사진 | 디코딩 전 자원 검사·준비/OCR 취소·시간 제한·영역 키보드·문맥 라벨 | photo-followup, import-files, photo-crop |
+| 품질 측정 | 독립 정답 합성7변형×2브라우저. 기울기 오인식을 실제 결과 그대로 기록 | [OCR 측정](qa/photo-followup-20261210.md) |
+| 보존·규모 | 실제 ZIP 두 업데이트쌍·SIGKILL 원자성·독립/정정 계보100·1,000·10,000개 | [측정 범위](qa/preservation-performance-20261210.md) |
+| 디자인·접근성 | Figma50상태와 실제 검사 연결·추가 상태 캡처·설정 키보드/오류 초점·날짜 필드 경계 | [대응표](qa/design-matrix-20261210.md) |
+| 백업·릴리스 | 최신 저장소 지문·실패 시 이전 활동 유지·미완료/허위 성공 근거 거부 | backup-followup, candidate-evidence, release-completion |
+
+실사진의 다른 양식, 실물 설치·키보드·VoiceOver/TalkBack과 메모리 검증은 별도로 남긴다. 실제 0.2.8 공개 회귀는 동결된 published-e2e/v0.2.8을 선택해 후보 UI 테스트와 섞지 않는다.

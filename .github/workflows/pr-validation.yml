@@ -2,6 +2,7 @@ name: Validate Notch pull request
 on: pull_request
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: notch-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true

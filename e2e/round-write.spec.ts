@@ -1,4 +1,5 @@
 import {test, expect, type Page} from '@playwright/test'
+import {captureState} from './capture-state'
 import {defaults} from '../src/engine'
 import {empty,exportBackup,setScore,type Saved} from '../src/records'
 
@@ -85,7 +86,7 @@ test.describe('score transition guard', () => {
     await first.fill('+3')
     const release = await holdScoreWrites(page)
     try {
-      await page.getByRole('button', {name:'현재 홀 저장·결과 보기', exact:true}).click()
+      await page.getByRole('button', {name:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/, exact:true}).click()
       await expect(second).toBeDisabled({timeout:2500})
       await expect(second).toHaveValue('E')
       await expect(page.getByRole('heading', {name:'09번 홀', exact:true})).toBeVisible()
@@ -126,7 +127,7 @@ test.describe('score transition guard', () => {
       try {
         if (move === 'hole') await page.getByRole('button', {name:'2번 홀', exact:true}).click()
         if (move === 'notation') await notation.selectOption('gross')
-        if (move === 'results') await page.getByRole('button', {name:'저장 전 E 건너뛰기', exact:true}).click()
+        if (move === 'results') await page.getByRole('button', {name:/^(?:미입력으로 다음 홀|미입력 유지·결과 보기)$/, exact:true}).click()
         await expect(second).toBeDisabled({timeout:2500})
         await expect(second).toHaveValue('E')
         await expect(page.getByRole('heading', {name:move === 'results' ? '09번 홀' : '01번 홀', exact:true})).toBeVisible()
@@ -200,6 +201,7 @@ test('reopening a consumed setup preserves one round and its saved score', async
   await expect(page.getByLabel('선수 1 타수', {exact:true})).toHaveValue('+1')
   await page.getByRole('button', {name:'이전 화면'}).click()
   await expect(page.getByRole('heading', {name:'이미 시작한 라운드입니다'})).toBeVisible()
+  await captureState(page,'86:1315')
   await page.getByRole('button', {name:'라운드 열기'}).click()
   await expect(page).toHaveURL(url)
   const rounds = await storedRounds(page)
@@ -211,13 +213,13 @@ test('course draft must be saved or discarded before filling par and opening res
   await startRound(page)
   await page.getByText('코스 파·난도 수정', {exact:true}).click()
   await page.getByLabel('1번 파', {exact:true}).fill('5')
-  await page.getByRole('button', {name:'현재 홀 저장·결과 보기',exact:true}).click()
+  await page.getByRole('button', {name:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click()
   await expect(page.getByRole('alert')).toContainText('코스 변경')
   await expect(page.getByLabel('1번 파', {exact:true})).toHaveValue('5')
   expect((await storedRounds(page))[0].scores[0]).toEqual([null, null])
   await page.getByRole('button', {name:'코스 변경 저장'}).click()
   await expect(page.locator('.live-position')).toContainText('PAR 5')
-  await page.getByRole('button', {name:'현재 홀 저장·결과 보기',exact:true}).click()
+  await page.getByRole('button', {name:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click()
   await expect(page).toHaveURL(/#\/result\//)
   expect((await storedRounds(page))[0].scores.slice(0,2)).toEqual([[5,5],[null,null]])
 })
@@ -262,8 +264,10 @@ test('archive backup opens its original range-limited scorecard and creates an e
   await page.getByRole('button',{name:'환산 범위 확인',exact:true}).click()
   await expect(page.getByRole('heading',{name:'환산 범위 확인 필요',exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:'원본 포함 전체 백업 내려받기'})).toBeVisible()
+  await captureState(page,'86:1332')
   await page.getByRole('button',{name:'환산율 0으로 복구 사본 만들기'}).click()
   await expect(page.getByRole('heading',{name:'17번 홀',exact:true})).toBeVisible()
+  await captureState(page,'95:1507')
   const rounds=await storedRounds(page)
   expect(rounds).toHaveLength(3)
   expect(rounds[1]).toEqual(original)

@@ -1,0 +1,52 @@
+import {useEffect,useRef,useState} from 'react'
+import {empty,type Library} from './records'
+import {read,write} from './storage'
+import {validateRoundChanges} from './round-write'
+import {friendlyError} from './ux'
+
+// Keep the mutable queue ref intact: score transitions drain and compare its
+// exact current promise, and explicitly clear only the rejected operation.
+export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(message:string)=>void}){
+  const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
+  const [ready,setReady]=useState(false),[loadError,setLoadError]=useState('')
+  function syncDb(d:Library){dbRef.current=d;setDb(d)}
+  async function load(){setLoadError('');try{syncDb(await read());setReady(true);error('')}catch(e){const message=friendlyError(e);setLoadError(message);error(message)}}
+  useEffect(()=>{
+    void load()
+    const refresh=()=>{if(!document.hidden&&!busy.current)read().then(syncDb).catch(e=>error(friendlyError(e)))}
+    document.addEventListener('visibilitychange',refresh)
+    return()=>document.removeEventListener('visibilitychange',refresh)
+  },[])
+  async function commit(
+    mutate: (library: Library) => unknown,
+    message = '저장했습니다.',
+    checkpoint = false,
+    prerequisite?: Promise<boolean>,
+    onFailure?: (reason: string) => void
+  ) {
+    if (!ready) return false
+    const op = queue.current.then(async () => {
+      if (prerequisite && !await prerequisite) return false
+      busy.current = true
+      error('')
+      try {
+        const saved = await write(dbRef.current.revision, library => validateRoundChanges(library, mutate, checkpoint), checkpoint)
+        syncDb(saved)
+        notice(message)
+        return true
+      } catch (cause) {
+        const reason=friendlyError(cause)
+        onFailure?.(reason)
+        error(reason)
+        try { syncDb(await read()) } catch { /* The last loaded library remains available. */ }
+        return false
+      } finally {
+        busy.current = false
+      }
+    })
+    queue.current = op
+    return op
+  }
+  // Direct exports must read the durable store at the time of the action.
+  return {db,ready,loadError,load,commit,queue,readCurrent:read}
+}

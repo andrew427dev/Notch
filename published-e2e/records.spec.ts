@@ -22,6 +22,7 @@ test('published preset, frozen result, correction and backup restore',async({pag
   await unit.fill('')
   await unit.pressSequentially('10')
   await expect(unit).toHaveValue('10')
+  await page.locator('.rule-preview').getByText('룰 설명과 계산 예시',{exact:true}).click()
   await expect(page.getByText('스트로크 10 P',{exact:true})).toBeVisible()
   await page.getByLabel('프리셋 이름').fill('주말 10P')
   await page.getByRole('button',{name:'프리셋 저장'}).click()
@@ -36,9 +37,9 @@ test('published preset, frozen result, correction and backup restore',async({pag
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   for(let h=1;h<=9;h++){
     for(const [i,v] of [[1,'4'],[2,'5']] as const){const input=page.getByLabel('선수 '+i+' 타수',{exact:true});await input.fill(v);await input.press('Enter');await expect(input).toHaveValue(v)}
-    if(h<9)await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
+    if(h<9)await page.getByRole('button',{name:/^(?:저장하고 다음 홀|다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
   }
-  await page.getByRole('button',{name:'현재 홀 저장·결과 보기',exact:true}).click();await expect(page.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()
+  await page.getByRole('button',{name:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click();await expect(page.getByRole('region',{name:'선택한 선수의 상대별 장부'}).locator(':scope > strong')).toHaveText('+90 P')
   await page.getByRole('button',{name:'결과 확정'}).click();await expect(page.getByRole('button',{name:'정정 사본 만들기'})).toBeVisible()
   const finalUrl=page.url()
   await navigate(page,'사진 교정')
@@ -49,7 +50,7 @@ test('published preset, frozen result, correction and backup restore',async({pag
   expect(page.url()).not.toBe(finalUrl.replace('/result/','/photo/'))
   await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const path=await (await download).path()
-  const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto(baseURL+'/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto(baseURL+'/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('heading',{name:'선수 1 +90 P'})).toBeVisible()}finally{await fresh.close()}
+  const fresh=await browser.newContext();try{const p=await fresh.newPage();await p.goto(baseURL+'/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto(baseURL+'/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('region',{name:'선택한 선수의 상대별 장부'}).locator(':scope > strong')).toHaveText('+90 P')}finally{await fresh.close()}
 })
 test('a damaged backup is rejected without losing existing scores',async({page})=>{
   await create(page);await page.getByRole('button',{name:'선수 1 한 타 늘리기'}).click()

@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import {captureState} from './capture-state'
 
 async function library(page:Page,key='current'){
   return page.evaluate(async key=>{
@@ -49,7 +50,7 @@ test('hole navigation, notation and app navigation all retain invalid score draf
 
 test('current hole remains visible and reopens after reload; default-par undo preserves edited scores',async({page})=>{
   await page.setViewportSize({width:320,height:568});await create(page)
-  await page.getByLabel('선수 1 타수',{exact:true}).fill('+2');await page.getByRole('button',{name:'저장하고 다음 홀',exact:true}).click()
+  await page.getByLabel('선수 1 타수',{exact:true}).fill('+2');await page.getByRole('button',{name:/^(?:다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
   const heading=page.getByRole('heading',{name:'02번 홀',exact:true});await expect(heading).toBeInViewport()
   expect((await library(page)).rounds[0].scores[0]).toEqual([6,4])
   await page.getByRole('button',{name:'1번 홀 기본 파 저장 취소',exact:true}).click()
@@ -77,10 +78,12 @@ test('replace preview creates an atomic recovery copy and can restore it after a
   await page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true}).click();await expect.poll(async()=>(await library(page)).rounds.length).toBe(0)
   const checkpoint = await library(page,'before-restore')
   expect(checkpoint.data.rounds).toEqual(original.rounds)
+  await captureState(page,'95:1491')
   if (test.info().project.metadata.hasDataFixes !== false) {
     await page.locator('input[type=file]').setInputFiles({name:'same-empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})
     await page.getByLabel('복원 방식').selectOption('merge')
     await expect(page.getByRole('button',{name:'병합 확인',exact:true})).toBeDisabled()
+    await captureState(page,'86:1350')
     expect(await library(page,'before-restore')).toEqual(checkpoint)
   }
   await page.reload();await page.getByText('복원 전 보관본',{exact:true}).click();await page.getByRole('button',{name:'복원 전 기록 복구 미리보기',exact:true}).click()
@@ -105,7 +108,7 @@ test('initial storage refusal offers a safe retry without clearing existing data
 })
 
 test('history keeps search, return focus and correction families, and all-participant statistics explain scope',async({page})=>{
-  await create(page,'찾을 라운드');for(let i=0;i<9;i++){await page.getByRole('button',{name:i<8?'저장하고 다음 홀':'현재 홀 저장·결과 보기',exact:true}).click();if(i<8)await expect(page.getByRole('heading',{name:String(i+2).padStart(2,'0')+'번 홀',exact:true})).toBeVisible()}
+  await create(page,'찾을 라운드');for(let i=0;i<9;i++){await page.getByRole('button',{name:i<8?/^(?:다음 홀|파로 채우고 다음 홀)$/:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click();if(i<8)await expect(page.getByRole('heading',{name:String(i+2).padStart(2,'0')+'번 홀',exact:true})).toBeVisible()}
   await page.getByRole('button',{name:'결과 확정',exact:true}).click();await page.getByRole('button',{name:'정정 사본 만들기',exact:true}).click();await expect(page).toHaveURL(/#\/live\//)
   await page.goto('/#/history');await page.getByLabel('라운드 검색').fill('찾을');await expect(page.getByText('1개 라운드 묶음',{exact:true})).toBeVisible()
   const button=page.locator('.record-family>.record-button');await expect(button).toContainText('정정 완료 · 확정 전');await button.click()

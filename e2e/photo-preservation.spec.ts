@@ -84,7 +84,7 @@ test('photo edits survive a same-revision replacement, finalization and removal 
   await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'scores.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
   await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
   const cell=page.locator('#photo-cell-0-0')
-  const manual=cell.getByLabel('적용할 타수 (빈칸은 건너뜀)',{exact:true})
+  const manual=cell.getByLabel(/적용할 타수 \(빈칸은 건너뜀\)/)
   const approve=page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})
   await manual.fill('7')
   await expect(approve).toBeEnabled()

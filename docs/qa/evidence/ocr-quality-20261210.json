@@ -1,0 +1,154 @@
+[
+  {
+    "browser": "mobile-chromium",
+    "scope": "synthetic 2-player ruled card only; real card variants unavailable",
+    "measurements": [
+      {
+        "variant": "clean",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 200
+      },
+      {
+        "variant": "scaled",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 182
+      },
+      {
+        "variant": "compressed",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 195
+      },
+      {
+        "variant": "blurred",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 185
+      },
+      {
+        "variant": "low-contrast",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 176
+      },
+      {
+        "variant": "rotated",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 159
+      },
+      {
+        "variant": "skewed",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 2,
+        "wrong": 15,
+        "missing": 1,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 198
+      }
+    ]
+  },
+  {
+    "browser": "mobile-webkit",
+    "scope": "synthetic 2-player ruled card only; real card variants unavailable",
+    "measurements": [
+      {
+        "variant": "clean",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 317
+      },
+      {
+        "variant": "scaled",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 229
+      },
+      {
+        "variant": "compressed",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 282
+      },
+      {
+        "variant": "blurred",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 504
+      },
+      {
+        "variant": "low-contrast",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 267
+      },
+      {
+        "variant": "rotated",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 18,
+        "wrong": 0,
+        "missing": 0,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 578
+      },
+      {
+        "variant": "skewed",
+        "expected": 18,
+        "candidates": 18,
+        "correct": 2,
+        "wrong": 15,
+        "missing": 1,
+        "highConfidenceWrong": 0,
+        "elapsedMs": 235
+      }
+    ]
+  }
+]

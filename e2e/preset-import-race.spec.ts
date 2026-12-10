@@ -65,7 +65,8 @@ test.beforeEach(async ({page}) => {
   await page.getByRole('button', {name: '프리셋 만들기', exact: true}).click()
   await nameField(page).fill('보존할 원래 프리셋')
   await page.getByRole('button', {name: '프리셋 저장', exact: true}).click()
-  await expect(page.getByRole('heading', {name: '보존할 원래 프리셋', exact: true})).toBeVisible()
+  await expect(page).toHaveURL(/#\/presets$/)
+  await expect(page.getByRole('heading', {name: '보존할 원래 프리셋', level: 3, exact: true})).toBeVisible()
 })
 
 for (const fail of [false, true]) {

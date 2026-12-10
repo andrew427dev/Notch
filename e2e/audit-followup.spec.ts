@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import {captureState} from './capture-state'
 import {readFile} from 'node:fs/promises'
 import {defaults} from '../src/engine'
 
@@ -74,15 +75,18 @@ test('render failures expose a recovery path without deleting stored scores',asy
   })
   await page.goto('/#/home');await page.reload()
   await expect(page.getByRole('heading',{name:'화면을 열지 못했습니다',exact:true})).toBeVisible()
+  await captureState(page,'91:1337')
   const emergency=await downloadFrom('저장된 기록 내려받기')
   expect(emergency.data.rounds).toEqual([{...healthy.data.rounds[0],title:{broken:true}}])
   await page.getByRole('button',{name:'기록 복구 화면 열기',exact:true}).click()
   await expect(page.getByRole('heading',{name:'백업과 복원',exact:true})).toBeVisible()
   expect(await downloadFrom('백업 내려받기')).toEqual(emergency)
+  await captureState(page,'95:1619')
   await page.locator('input[type=file]').setInputFiles({name:'healthy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(healthy))})
   await page.getByLabel('복원 방식').selectOption('replace')
   await page.getByText('영향받는 항목 보기',{exact:true}).click()
   await expect(page.getByText('이름을 읽을 수 없는 라운드',{exact:false})).toBeVisible()
+  await captureState(page,'91:1346')
   await page.getByRole('button',{name:'현재 기록 전체 교체 확인',exact:true}).click()
   await expect(page.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible()
   expect((await downloadFrom('백업 내려받기')).data.rounds).toEqual(healthy.data.rounds)

@@ -18,11 +18,13 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 |[ROADMAP](docs/ROADMAP.md)|단계별 작업과 통과 조건|
 |[DEPLOY](docs/DEPLOY.md)|무료 배포 및 복구 절차|
 
-운영 버전은 0.2.8(계산 엔진 2.1.1)입니다. 최신 저장소를 읽어 백업하고, 코스 변경 중 타수 초안과 특수 이름을 포함한 초안을 보존합니다. 백업 파일명에는 기기의 현지 날짜를 사용합니다. [릴리스 명세](docs/releases/v019-notch-028.json) · [운영 검증](docs/qa/release-0.2.8.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
+운영 버전은 0.3.0(계산 엔진 2.1.1)입니다. 최신 저장소를 읽어 백업하고, 코스 변경 중 타수 초안과 특수 이름을 포함한 초안을 보존합니다. 백업 파일명에는 기기의 현지 날짜를 사용합니다. [릴리스 명세](docs/releases/v020-notch-030.json) · [운영 검증 현황](docs/PROJECT_STATUS.md) · [개발 현황](docs/PROJECT_STATUS.md) · [Figma 화면](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=72-223)
 
-[12월 10일 전면 재검토](docs/qa/full-review-20261210.md) 후 0.3.0 후보에 입력 위치 유지, 이전 구성 재사용, 결과 공유, 사진 보호·영역 편집, 기록 검색과 백업 변경 표시를 반영했습니다. 후보의 통합 검증·수정은 진행 중이며 위 운영 주소는 아직 0.2.8입니다. [후속 구현·검증 현황](docs/qa/followup-implementation-20261210.md). 실기기 검증은 마지막 단계로 둡니다.
+[12월 10일 전면 재검토](docs/qa/full-review-20261210.md) 후 0.3.0 후보에 입력 위치 유지, 이전 구성 재사용, 결과 공유, 사진 보호·영역 편집, 기록 검색과 백업 변경 표시를 반영했습니다. [최종 후보 CI](https://github.com/andrew427dev/Notch/actions/runs/48579111480)에서 단위·통합 137/137, 브라우저 242/242, 구버전 복구 2/2를 통과했고 [PR #26](https://github.com/andrew427dev/Notch/pull/26)을 병합했습니다. 같은 소스의 [업데이트·강제 종료·규모 검증](https://github.com/andrew427dev/Notch/actions/runs/48579111688)도 통과했습니다. 검증한 같은 ZIP의 0.3.0 운영 배포와 [두 주소 HTTP 근거](docs/qa/evidence/v020-http-root-20261211.json)에서 자산·헤더·캐시 일치를 확인했습니다. [공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)에서 372/372와 HTTP·메뉴·양 브라우저 오프라인·정식 주소 오프라인 점수·독립 JSON 복원도 통과했습니다. [후속 구현·검증 현황](docs/qa/followup-implementation-20261210.md). 실기기 검증은 마지막 단계로 둡니다.
 
-배포 소스의 단위·통합 104개, 브라우저 182개, 롤백 복원 2개 검사를 통과했습니다. 두 운영 주소의 공개 회귀 264개와 오프라인·독립 JSON 복원 검사도 통과했습니다. [수정·검증 기록](docs/qa/data-preservation-20261203.md)
+후보 원본 3파일의 초안 보관에 이어 [v020 정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v020-notch-030)를 발행했다. 운영 완료 근거를 포함한 최종 6파일을 다시 내려받아 SHA256이 모두 일치함을 확인했다. [후보 원본과 검증 범위](docs/qa/candidate-0.3.0.md). [최종 보관 대조](docs/qa/evidence/v020-archive-verification.json).
+
+직전 운영 0.2.8 배포 소스의 단위·통합 104개, 브라우저 182개, 롤백 복원 2개 검사를 통과했습니다. 두 운영 주소의 공개 회귀 264개와 오프라인·독립 JSON 복원 검사도 통과했습니다. [수정·검증 기록](docs/qa/data-preservation-20261203.md)
 
 ## 1차 확정 디자인
 

@@ -1,0 +1,162 @@
+{
+  "candidate": "04f8db1",
+  "workflow": "https://github.com/andrew427dev/Notch/actions/runs/48579111480",
+  "sourceArtifact": "candidate-measurements",
+  "sourceArtifactId": 16421738299,
+  "sourceArtifactSha256": "c0fdbfd8b00df00cf38de8c1fc93e55ed4d86f0d276e978dd26118a563bf767c",
+  "browserRunStartedAt": "2026-12-10T15:22:39.719Z",
+  "measurementsByBrowser": [
+    {
+      "browser": "mobile-chromium",
+      "scope": "synthetic 2-player ruled card only; real card variants unavailable",
+      "measurements": [
+        {
+          "variant": "clean",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 180
+        },
+        {
+          "variant": "scaled",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 171
+        },
+        {
+          "variant": "compressed",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 175
+        },
+        {
+          "variant": "blurred",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 174
+        },
+        {
+          "variant": "low-contrast",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 153
+        },
+        {
+          "variant": "rotated",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 151
+        },
+        {
+          "variant": "skewed",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 2,
+          "wrong": 15,
+          "missing": 1,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 171
+        }
+      ]
+    },
+    {
+      "browser": "mobile-webkit",
+      "scope": "synthetic 2-player ruled card only; real card variants unavailable",
+      "measurements": [
+        {
+          "variant": "clean",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 245
+        },
+        {
+          "variant": "scaled",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 174
+        },
+        {
+          "variant": "compressed",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 201
+        },
+        {
+          "variant": "blurred",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 197
+        },
+        {
+          "variant": "low-contrast",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 219
+        },
+        {
+          "variant": "rotated",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 506
+        },
+        {
+          "variant": "skewed",
+          "expected": 18,
+          "candidates": 18,
+          "correct": 2,
+          "wrong": 15,
+          "missing": 1,
+          "highConfidenceWrong": 0,
+          "elapsedMs": 216
+        }
+      ]
+    }
+  ]
+}

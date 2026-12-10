@@ -1,0 +1,11 @@
+{
+  "kind": "notch-exact-tree-reuse",
+  "checkedAt": "2026-12-10T16:10:16.564Z",
+  "source": "a3cc7c0265a3828e2abfdd93279ead5b0af290f7",
+  "testedSource": "4cdc954127506497bbe2ec5b628a569848b2994d",
+  "tree": "bd4ea4d83f0b024e7a7534da1fa4119cb79cae18",
+  "workflowRun": 48585248432,
+  "artifactId": 16426182903,
+  "artifactDigest": "sha256:dd76b96d7abdfed6845bc6ace8d17f4e0e4213cf07f24158ef5da2f09d30e939",
+  "uploadZipSha256": "ea42c5fb47976478eb3fd0bb9b48c295a52e6b9ed5a6a04ea1f15c86a09e340d"
+}

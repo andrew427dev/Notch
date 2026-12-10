@@ -10,6 +10,7 @@ test.afterEach(async({page},info)=>{
       })})
     const baseline=measure(),experiments=[]
     const styles=[
+      ['clip-select-field','.photo-source .field:has(>select),.result-settlement .ledger-box label{overflow:hidden;padding:6px;margin:-6px}'],
       ['native-select','select{appearance:none!important}'],
       ['hide-select','select{display:none!important}'],
       ['hide-overflow-select','select{overflow:hidden!important}'],

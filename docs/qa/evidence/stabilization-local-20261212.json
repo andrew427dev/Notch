@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-11T15:44:20.535286+00:00",
+  "sourceHead": "070c8154fd5f2569b89fe766d3143918443a295a",
+  "appVersion": "0.3.0",
+  "productionSource": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+  "localInstall": {
+    "command": "npm ci --offline --ignore-scripts --no-audit --no-fund --cache /tmp/notch-npm-cache-20261212",
+    "verifiedCacheObjects": 28,
+    "packageIntegrity": "sha512 from package-lock.json",
+    "result": "passed"
+  },
+  "unit": {
+    "passed": 141,
+    "failed": 0,
+    "skipped": 0
+  },
+  "build": {
+    "result": "passed",
+    "productionManifestAssetHashesMatched": 10,
+    "cacheVersion": "golf-ledger-50074f83e8061e26"
+  },
+  "localBrowser": {
+    "status": "not-run",
+    "reason": "preview server listen EPERM 127.0.0.1:4173 before app interaction"
+  },
+  "liveChrome": {
+    "url": "https://notch-ave.pages.dev/#/help",
+    "observedAppVersion": "0.3.0",
+    "scope": "read-only help page"
+  },
+  "productionReverification": {
+    "workflowRun": 48816231030,
+    "verifyJobId": 150092551823,
+    "status": "passed",
+    "evidence": "stabilization-ci-20261212.json"
+  }
+}

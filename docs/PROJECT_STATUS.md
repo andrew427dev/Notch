@@ -1,4 +1,8 @@
-# Notch 개발 현황 · 2026-12-11
+# Notch 개발 현황 · 2026-12-12
+
+## 12월 12일 안정화와 출시 잔여 작업
+
+0.3.0은 이미 공개 배포됐다. 현재 앱 소스는 최신 main과 동일하며, PR #30은 `070c815`에 병합되어 작업 폴더도 동기화됐다. 만료 예정 CI 원본 보존, lock 기반 개발 환경 복구·운영 재검증, 문서 정합 작업을 완료했다. 오늘 단위141/141·후보 핵심28/28·공개 핵심56/56, 두 주소 자산/헤더/SW·양 엔진 오프라인·최신 취약점0건을 확인했다. 만료 예정 원본4개와 재다운로드 해시 영수증을 릴리스에 추가 보존해 현재 첨부는11개다. 최신 실행 결과와 완료 판정은 [안정화 결과·남은 작업](qa/stabilization-20261212.md)을 따른다. 실물 기기 검증은 기존 지시대로 마지막 단계다.
 
 ## 0.3.0 배포·공개 검증·릴리스 보관 완료
 
@@ -23,11 +27,11 @@ Figma 기존 50화면 렌더를 모두 검토하고 신규 3상태를 추가했�
 | 병합 | 기능 [PR #26](https://github.com/andrew427dev/Notch/pull/26) / `2991162`; 배포 명세 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c6f49e581d844138534a888faa0bae2302` |
 | 배포 ZIP | 검증된 CI artifact 16421333536의 안쪽 ZIP, SHA256 `8573fe79a56a9c939a29cde01fd3e61c7ef28ed24ad39e185a9d6a3cc9787add` |
 | 배포 소스 검증 | 단위·통합137/137, Chromium/WebKit242/242, 구버전 복구2/2, 취약점0건. 별도 업데이트2쌍·강제 종료4상황·규모6사례 통과 |
-| 원본 보관 | GitHub draft 후보 원본3파일 재다운로드 해시 일치. 최종6파일 릴리스 발행·재다운로드 SHA256 대조 완료 |
+| 원본 보관 | 기존 최종6파일 유지. 12월12일 CI 원본 ZIP4개·재다운로드 검증 JSON 추가로 총11파일. [원본 보존 근거](qa/evidence/v020-ci-archive-20261212.json) |
 | HTTP 확인 | 정식·고정 주소 각10자산·4보안 헤더·캐시 일치. [두 주소 HTTP 근거](qa/evidence/v020-http-root-20261211.json) |
 | 공개 검증 | [v020 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2), completed/success. 372/372·HTTP·메뉴·양 엔진 오프라인 재열기·정식 주소 오프라인 점수/독립 JSON 복원 통과 |
 | CI 보완 | PR #29의141/242/2와 필수 gate 통과, main `a3cc7c0` 병합. [main 실행](https://github.com/andrew427dev/Notch/actions/runs/48589291592)에서 4cdc954 후보 재사용 및 의존성 재조회 성공. 배포 원본04f8db1은 유지 |
-| 작업 폴더 | notch-current는 notch-workspace.nosync를 가리키며 main a3cc7c0 clean 확인. 이전 offloaded 폴더 보존. 최종 문서는 PR #30으로 관리 |
+| 작업 폴더 | notch-current → notch-workspace.nosync, PR #30 병합 main `070c815` 동기화 완료. 12월 12일 lock 무결성을 대조한 캐시로 의존성을 복구해 단위141/141·표준 빌드 통과. 후속 변경·검증 결과는 안정화 기록 참조 |
 
 [v020 릴리스](releases/v020-notch-030.json) · [직전 v019 명세](releases/v019-notch-028.json) · [0.2.8 검증 이력](qa/release-0.2.8.md)
 

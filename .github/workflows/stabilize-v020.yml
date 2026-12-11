@@ -1,0 +1,60 @@
+name: Preserve v020 evidence and revalidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [maintenance/revalidate-v020-20261212]
+    paths: ['.github/workflows/stabilize-v020.yml', 'scripts/archive-v020-evidence.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: stabilize-v020
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'andrew427dev/Notch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Preserve four exact artifacts and verify release redownloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/archive-v020-evidence.mjs
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/check-config.mjs
+      - run: node scripts/audit-dependencies.mjs
+      - run: node scripts/verify-published-assets.mjs published-http.json
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Local core regression in both engines
+        run: npx --no-install playwright test e2e/input-position.spec.ts e2e/backup-followup.spec.ts e2e/photo-followup.spec.ts e2e/result-sharing.spec.ts --reporter=line
+      - name: Published core regression on both origins and engines
+        run: npx --no-install playwright test --config=playwright.published.config.ts e2e/input-position.spec.ts e2e/backup-followup.spec.ts e2e/photo-followup.spec.ts e2e/result-sharing.spec.ts
+      - run: node scripts/verify-published-offline.mjs chromium
+      - run: node scripts/verify-published-offline.mjs webkit
+      - name: Preserve fresh verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: stabilization-v020-20261212
+          path: |
+            dependency-audit.json
+            published-http.json
+            published-playwright-report/
+            test-results/
+          retention-days: 90

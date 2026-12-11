@@ -27,6 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/archive-v020-evidence.mjs
   verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

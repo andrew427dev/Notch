@@ -18,7 +18,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex')
 async function request(url,{binary=false,body}={}){
   const trusted=new URL(url)
   if(!['api.github.com','uploads.github.com'].includes(trusted.hostname)||trusted.protocol!=='https:')throw Error('Unexpected API destination')
-  let response=await fetch(url,{method:body?'POST':'GET',redirect:'manual',signal:AbortSignal.timeout(60000),headers:{Authorization:`Bearer ${token}`,Accept:binary?'application/octet-stream':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/octet-stream'}:{})},body})
+  let response=await fetch(url,{method:body?'POST':'GET',redirect:'manual',signal:AbortSignal.timeout(60000),headers:{Authorization:`Bearer ${token}`,Accept:binary&&trusted.pathname.includes('/releases/assets/')?'application/octet-stream':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/octet-stream'}:{})},body})
   if([301,302,303,307,308].includes(response.status)){
     const location=response.headers.get('location')
     if(!location||new URL(location).protocol!=='https:')throw Error('Invalid download redirect')

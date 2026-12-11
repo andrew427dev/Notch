@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-12-11T15:46:21.415Z",
+  "repository": "andrew427dev/Notch",
+  "release": "v020-notch-030",
+  "releaseSource": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+  "workflowRun": "48816634216",
+  "workflowSha": "ebe694aa7cce2d288cab593fe6bb6d027219e6d3",
+  "artifacts": [
+    {
+      "artifactId": 16421977697,
+      "name": "responsive-screen-qa",
+      "runId": 48579111480,
+      "attempt": 1,
+      "headSha": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+      "size": 10079260,
+      "sha256": "6b175d9b0a5ce21f956a3cd1b03174079c3c8dedce223b2c75e4870400502331",
+      "releaseAssetId": 866051607,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v020-notch-030/v020-responsive-screen-qa-run-48579111480-attempt-1-artifact-16421977697.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16421738299,
+      "name": "candidate-measurements",
+      "runId": 48579111480,
+      "attempt": 1,
+      "headSha": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+      "size": 217377,
+      "sha256": "c0fdbfd8b00df00cf38de8c1fc93e55ed4d86f0d276e978dd26118a563bf767c",
+      "releaseAssetId": 866051827,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v020-notch-030/v020-candidate-measurements-run-48579111480-attempt-1-artifact-16421738299.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16425193248,
+      "name": "published-qa-evidence",
+      "runId": 48584142446,
+      "attempt": 2,
+      "headSha": "e95a65c6f49e581d844138534a888faa0bae2302",
+      "size": 778364,
+      "sha256": "fe1577d4c46ec1ecc5c84f74e11b4ba28390479544e945fdfdecd7cc01047f7d",
+      "releaseAssetId": 866051960,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v020-notch-030/v020-published-qa-evidence-run-48584142446-attempt-2-artifact-16425193248.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16421962917,
+      "name": "dependency-advisory",
+      "runId": 48579111480,
+      "attempt": 1,
+      "headSha": "04f8db1fd04ef57f9b532f66b37392f75e199794",
+      "size": 445,
+      "sha256": "9b6d742fcdf9f793082542d93a9a013fdb295c83ef72b3b04959f693494a443d",
+      "releaseAssetId": 866052125,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v020-notch-030/v020-dependency-advisory-run-48579111480-attempt-1-artifact-16421962917.zip",
+      "redownloadVerified": true
+    }
+  ],
+  "receiptUrl": "https://github.com/andrew427dev/Notch/releases/download/v020-notch-030/v020-ci-archive-verification-48816634216-1.json",
+  "receiptSha256": "9a974ff49e0942eb01d7c873c3e305146229e515cf8c08459510e1f1cf66270c"
+}

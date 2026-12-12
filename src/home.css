@@ -104,7 +104,8 @@
 .round-home .q-rules[open] {padding-bottom:12px}
 
 .round-home .home-quick {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
-.round-home .home-quick h2,.round-home .home-quick small,.round-home .home-quick .home-presets {display:none}
+.round-home .home-quick h2,.round-home .home-quick small {display:none}
+.round-home .home-quick .home-presets {grid-column:1/-1}
 .round-home .home-quick button {display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;min-height:54px;padding:10px 6px}
 .round-home .home-quick .home-symbol {color:var(--action)}
 .round-home .home-recent {border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:16px}

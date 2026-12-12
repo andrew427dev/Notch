@@ -1,5 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import type {Library,Saved} from './records'
+import {sameJson,type Library,type Saved} from './records'
+import {defaults} from './engine'
+import {playerLabels} from './result-share-data'
 import {Btn,Field,Num,Row,games} from './fields'
 import {removeSetupPlayer,nextPlayerName} from './ux-improvements'
 import {setupErrors} from './ux'
@@ -15,6 +17,28 @@ export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:
 }
 export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:{round:Saved,db:Library,update:(f:(r:Saved)=>void)=>void,resize:(n:number)=>void,edit:()=>void,start:()=>void,creating:boolean,courseNotice:string}){
   const errors=setupErrors(round)
+  const names=playerLabels(round)
+  const [ruleChange,setRuleChange]=useState('')
+  const canReset=!sameJson(round.rules,defaults())
+  function choosePreset(id:string){
+    if(id==='@kept-version')return
+    const preset=db.presets.find(p=>p.id===id&&!p.deleted)
+    const version=preset?.revisions.at(-1)
+    if(preset&&version){
+      update(d=>{
+        d.rules=structuredClone(version.rules)
+        d.preset={id:preset.id,version:version.version}
+      })
+      setRuleChange('')
+    }else if(!id){
+      update(d=>{delete d.preset})
+      setRuleChange('프리셋 연결을 해제했습니다. 현재 룰은 그대로 유지됩니다.')
+    }
+  }
+  function resetRules(){
+    update(d=>{d.rules=defaults();delete d.preset})
+    setRuleChange('이번 라운드의 룰을 기본값으로 되돌렸습니다.')
+  }
   const [attempted,attempt]=useState(0)
   const form=useRef<HTMLDivElement>(null)
   const notes=activeRuleNotes(round.rules)
@@ -39,13 +63,13 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
     <p className="save-hint">설정 초안은 이 탭에 보관됩니다. 홈으로 이동해도 이어서 작성할 수 있습니다.</p>
     <section className="setup-overview" aria-label="시작 전 설정 요약"><h2>이번 라운드</h2><dl>
       <div><dt>코스</dt><dd>{round.title.trim()||'코스 이름 입력 필요'} · {round.environment==='screen'?'스크린':'필드'} · {round.holes.length}홀</dd></div>
-      <div><dt>선수</dt><dd>{round.players.length}명 · {round.players.map((p,i)=>p.name.trim()||`${i+1}번 이름 입력 필요`).join(' · ')}</dd></div>
+      <div><dt>선수</dt><dd>{round.players.length}명 · {round.players.map((p,i)=>p.name.trim()?names[i]:`${i+1}번 이름 입력 필요`).join(' · ')}</dd></div>
       <div><dt>룰</dt><dd>{round.rules.games.map(g=>games[g.type]).join(' + ')} · {round.rules.basis==='gross'?'총타':'네트'}</dd></div>
     </dl><div className="setup-jumps" aria-label="설정 항목 이동"><Btn onClick={()=>jump('setup-course')}>코스 확인</Btn><Btn onClick={()=>jump('setup-players')}>선수 확인</Btn><Btn onClick={()=>jump('setup-rules')}>룰 확인</Btn></div></section>
     <div className="setup-grid">
       <section className="form-panel setup-section" id="setup-course" tabIndex={-1} aria-labelledby="setup-course-title"><div className="setup-heading"><span aria-hidden="true">1</span><h2 id="setup-course-title">코스</h2></div>
         <fieldset className="segmented"><legend>라운드 환경</legend>{(['field','screen'] as const).map(env=><label key={env}><input type="radio" name="environment" checked={round.environment===env} onChange={()=>update(d=>{d.environment=env})}/>{env==='field'?'필드':'스크린'}</label>)}</fieldset>
-        <Field label="코스 이름" error={attempted?errors.title:undefined}><input value={round.title} maxLength={80} required onChange={e=>update(d=>{d.title=e.target.value})}/></Field>
+        <Field label="코스 이름" error={attempted?errors.title:undefined}><input value={round.title} placeholder="예) 남서울 CC" maxLength={80} required onChange={e=>update(d=>{d.title=e.target.value})}/></Field>
         <Field label="날짜" error={attempted?errors.date:undefined}><input type="date" value={round.date} required onChange={e=>update(d=>{d.date=e.target.value})}/></Field>
         <Field label="홀 수"><select value={round.holes.length} onChange={e=>resize(+e.target.value)}><option>9</option><option>18</option></select></Field>
         <div className="course-summary"><strong>{round.holes.every(h=>h.par===4)?'현재 전 홀 PAR 4 · 기본 코스':`코스 파 합계 ${round.holes.reduce((s,h)=>s+(Number.isFinite(h.par)?h.par:0),0)}`}</strong><p>기본 E는 각 홀의 파로 저장됩니다. 실제 코스의 파와 난도를 확인하세요.</p></div>
@@ -55,15 +79,22 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
       <section className="form-panel setup-section" id="setup-players" tabIndex={-1} aria-labelledby="setup-players-title"><div className="setup-heading"><span aria-hidden="true">2</span><h2 id="setup-players-title">참가 선수 {round.players.length}명</h2></div>
         {round.players.map((p,i)=><div className="setup-player" key={p.id}>
           <Field label={`${i+1}번 선수 이름`} error={attempted?errors['name-'+i]:undefined}><input value={p.name} maxLength={40} required onChange={e=>update(d=>{d.players[i].name=e.target.value})}/></Field>
-          <button aria-label={`${p.name||`${i+1}번 선수`} 제외`} disabled={!canRemove(i)} onClick={()=>remove(i)}>제외</button>
+          <button aria-label={`${p.name.trim()?names[i]:`${i+1}번 선수`} 제외`} disabled={!canRemove(i)} onClick={()=>remove(i)}>제외</button>
           <details className="player-handicap" open={round.rules.basis==='net'||p.handicap!==0||undefined}><summary>플레이 핸디 {p.handicap} · {round.rules.basis==='net'?'적용':'총타 계산에 미적용'}</summary><Num label={`${i+1}번 선수 플레이 핸디`} min={-108} max={108} value={p.handicap} onChange={n=>update(d=>{d.players[i].handicap=n})}/></details>
         </div>)}
         <div className="pair"><Btn disabled={round.players.length===8} onClick={()=>update(d=>{d.players.push({id:crypto.randomUUID(),name:nextPlayerName(d.players),handicap:0})})}>선수 추가</Btn><Btn disabled={!canRemove(round.players.length-1)} onClick={()=>remove(round.players.length-1)}>마지막 선수 제외</Btn></div>
         <p className="field-hint">대결에 지정한 선수는 룰 편집에서 대상을 바꾼 뒤 제외하세요. 다른 선수를 제외해도 기존 대결 상대·후핸디 배정은 유지됩니다.</p>
       </section>
       <section className="form-panel setup-section setup-rules" id="setup-rules" tabIndex={-1} aria-labelledby="setup-rules-title"><div className="setup-heading"><span aria-hidden="true">3</span><h2 id="setup-rules-title">적용할 룰</h2></div>
-        <Field label="저장된 프리셋 적용"><select value={presetValue} onChange={e=>{if(e.target.value==='@kept-version')return;const p=db.presets.find(p=>p.id===e.target.value&&!p.deleted);update(d=>{if(p){d.rules=structuredClone(p.revisions.at(-1)!.rules);d.preset={id:p.id,version:p.revisions.at(-1)!.version}}else delete d.preset})}}><option value="">이번 라운드 룰</option>{keptVersion&&<option value="@kept-version">{selectedPreset?.name??'이전 프리셋'} · v{round.preset!.version} (현재 적용)</option>}{db.presets.filter(p=>!p.deleted).map(p=><option key={p.id} value={p.id}>{p.name} · v{p.revisions.at(-1)!.version}</option>)}</select></Field>
+        <Field label="저장된 프리셋 적용" hint={round.preset?'‘이번 라운드 룰’을 선택하면 현재 설정을 유지한 채 프리셋 연결만 해제합니다.':undefined}>
+          <select value={presetValue} onChange={e=>choosePreset(e.target.value)}><option value="">이번 라운드 룰</option>{keptVersion&&<option value="@kept-version">{selectedPreset?.name??'이전 프리셋'} · v{round.preset!.version} (현재 적용)</option>}{db.presets.filter(p=>!p.deleted).map(p=><option key={p.id} value={p.id}>{p.name} · v{p.revisions.at(-1)!.version}</option>)}</select></Field>
         {round.preset&&<p className="preset-version">{selectedPreset?.name??'이전 프리셋'} v{round.preset.version}의 룰을 적용합니다.{keptVersion?' 최신 버전으로 바꾸려면 목록에서 직접 선택하세요.':''}</p>}
+        <div role="status" className="rule-change">{ruleChange}</div>
+        {canReset&&<details className="rule-reset">
+          <summary>기본 룰로 되돌리기</summary>
+          <p>이번 라운드에 총타 스트로크 1타당 1 P만 적용합니다. 다른 게임과 추가 규칙은 해제되며 선수와 코스, 저장된 프리셋은 유지됩니다.</p>
+          <Btn onClick={resetRules}>기본값 적용</Btn>
+        </details>}
         <p>{round.rules.basis==='gross'?'총타 기준 · 플레이 핸디를 차감하지 않습니다.':'Net 기준 · 선수의 플레이 핸디를 홀 난도에 따라 차감합니다.'}</p><Row label="적용 게임" value={gameSummary(round.rules)}/>
         <section className="active-rules" aria-label="적용 중인 추가 규칙"><h3>추가 규칙</h3>{notes.length?<ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul>:<p>후핸디·배판·보너스·한도 없이 기본 게임으로 계산합니다.</p>}</section><Btn onClick={edit}>룰 편집</Btn>
         <p className="field-hint">기록은 현재 브라우저·이 주소에 저장됩니다. 기기를 옮길 때는 기록의 백업·복원을 사용하세요.</p>

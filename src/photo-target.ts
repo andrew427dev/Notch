@@ -6,7 +6,7 @@ export function photoTargetKey(round:Saved):string {
   return JSON.stringify([
     round.id, round.revision, round.title, round.date, round.previous, round.environment, round.engine,
     round.players.map(({id,name,handicap})=>[id,name,handicap]),
-    round.holes.map(({par,si})=>[par,si]), round.scores, round.rules, round.concessions
+    round.holes.map(({par,si})=>[par,si]), round.scores, round.rules, round.concessions, round.quick
   ])
 }
 

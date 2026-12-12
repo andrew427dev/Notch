@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {Saved} from './records'
 import {resultShareText,resultShareFilename,wrapShareLines,type RoundReport} from './result-share-data.ts'
 import './result-share.css'
@@ -12,9 +12,13 @@ export async function resultImage(text:string):Promise<Blob>{
   context.font=font
   const lines=wrapShareLines(text,width-padding*2,value=>context.measureText(value).width)
   canvas.width=width;canvas.height=padding*2+lines.length*lineHeight
-  context.fillStyle='#f6f6fd';context.fillRect(0,0,canvas.width,canvas.height)
-  context.font=font;context.textBaseline='top';context.fillStyle='#202334'
-  for(let index=0;index<lines.length;index++)context.fillText(lines[index],padding,padding+index*lineHeight)
+  context.fillStyle='#f4f7f3';context.fillRect(0,0,canvas.width,canvas.height)
+  context.fillStyle='#124b38';context.fillRect(0,0,width,padding+lineHeight-12)
+  context.font=font;context.textBaseline='top'
+  lines.forEach((line,index)=>{
+    context.fillStyle=index===0?'#ffffff':line.includes(' → ')?'#124b38':'#142922'
+    context.fillText(line,padding,index===0?26:padding+index*lineHeight)
+  })
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('이미지 준비가 지연됐습니다. 다시 시도하거나 텍스트 복사를 사용하세요.')),15000)
     canvas.toBlob(blob=>{clearTimeout(timer);blob?resolve(blob):reject(Error('이미지를 만들지 못했습니다. 텍스트 복사를 사용하세요.'))},'image/png')
@@ -23,10 +27,12 @@ export async function resultImage(text:string):Promise<Blob>{
 
 export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
   const [open,setOpen]=useState(false),[names,setNames]=useState(true),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
-  const [image,setImage]=useState<{url:string,blob:Blob}>()
+  const [includeTitle,setTitle]=useState(true),[includeDate,setDate]=useState(true)
+  const [image,setImage]=useState<{url:string,text:string}>()
   const preview=useRef<HTMLTextAreaElement>(null),generation=useRef(0)
-  const text=resultShareText(round,report,names)
-  useEffect(()=>{setMessage('');setError('');setImage(undefined);setBusy(false);generation.current++},[text])
+  const options={includeTitle,includeDate}
+  const text=resultShareText(round,report,names,options)
+  useLayoutEffect(()=>{setMessage('');setError('');setImage(undefined);setBusy(false);generation.current++},[text])
   useEffect(()=>()=>{generation.current++},[])
   useEffect(()=>()=>{if(image)URL.revokeObjectURL(image.url)},[image])
   async function copy(){
@@ -41,13 +47,13 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
     if(busy)return
     const request=++generation.current
     setBusy(true);setError('');setMessage('')
-    try{const blob=await resultImage(text);if(request===generation.current)setImage({blob,url:URL.createObjectURL(blob)})}
+    try{const blob=await resultImage(text);if(request===generation.current)setImage({text,url:URL.createObjectURL(blob)})}
     catch(error){if(request===generation.current)setError((error as Error).message)}
     finally{if(request===generation.current)setBusy(false)}
   }
   function saveImage(){
-    if(!image)return
-    const anchor=document.createElement('a');anchor.href=image.url;anchor.download=resultShareFilename(round,'png');document.body.append(anchor);anchor.click();anchor.remove()
+    if(!image||image.text!==text)return
+    const anchor=document.createElement('a');anchor.href=image.url;anchor.download=resultShareFilename(round,'png',options);document.body.append(anchor);anchor.click();anchor.remove()
     setError('');setMessage('이미지 저장을 요청했습니다. 기기의 다운로드 위치를 확인하세요.')
   }
   async function share(){
@@ -63,10 +69,15 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
     <summary>결과 공유</summary>
     {open&&<>
       <p>내용을 확인한 뒤 복사하거나 이미지로 저장하세요. 공개 링크를 만들지 않습니다.</p>
-      <label className="share-name-toggle"><input type="checkbox" checked={names} disabled={busy} onChange={event=>setNames(event.target.checked)}/>참가자 이름 포함</label>
+      <div className="share-options" role="group" aria-label="공유할 정보">
+        <label className="share-name-toggle"><input type="checkbox" checked={names} disabled={busy} onChange={event=>setNames(event.target.checked)}/>참가자 이름 포함</label>
+        <label className="share-name-toggle"><input type="checkbox" checked={includeTitle} disabled={busy} onChange={event=>setTitle(event.target.checked)}/>코스명 포함</label>
+        <label className="share-name-toggle"><input type="checkbox" checked={includeDate} disabled={busy} onChange={event=>setDate(event.target.checked)}/>날짜 포함</label>
+      </div>
+      {includeTitle&&(!names||!includeDate)&&<small>코스명은 이미지 파일명에도 들어갑니다. 이름이나 날짜를 직접 썼다면 코스명도 숨겨 주세요.</small>}
       <label className="share-preview-label">공유할 결과 미리보기<textarea aria-label="공유할 결과 미리보기" ref={preview} readOnly value={text} rows={Math.min(16,text.split('\n').length)}/></label>
       <div className="share-actions"><button type="button" onClick={copy}>텍스트 복사</button><button type="button" disabled={busy} onClick={prepareImage}>{busy?'이미지 만드는 중…':'이미지 미리보기'}</button>{typeof navigator.share==='function'&&<button type="button" onClick={share}>텍스트 기기 공유</button>}</div>
-      {image&&<figure className="share-image"><img src={image.url} alt="위 미리보기와 같은 내용의 Notch 결과 이미지"/><figcaption>선수 이름·정산 방향·반영 홀을 확인하세요.</figcaption><button type="button" onClick={saveImage}>PNG 이미지 저장</button></figure>}
+      {image&&image.text===text&&<figure className="share-image"><img src={image.url} alt="위 미리보기와 같은 내용의 Notch 결과 이미지"/><figcaption>선수 이름·정산 방향·반영 홀을 확인하세요.</figcaption><button type="button" onClick={saveImage}>PNG 이미지 저장</button></figure>}
       {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
     </>}
   </details>

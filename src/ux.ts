@@ -3,7 +3,9 @@ import type {Rules} from './engine.ts'
 import {storedRoundReport} from './range-recovery.ts'
 export {roundFamilies} from './statistics.ts'
 
-export const APP_VERSION='0.3.0 · 안정적인 입력과 모임 구성·결과 공유'
+export const APP_VERSION='0.4.0 · 간편 원화 정산과 고급 포인트 게임'
+export const defaultQuickRates={unit:1000,birdie:5000,near:5000,handicap:500} as const
+export const settlementLabel=(round:Saved)=>round.quick?'간편 · 원화':'고급 · 포인트'
 export const localDate=(date=new Date())=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(date)
 const gameNames:Record<string,string>={stroke:'스트로크',skins:'스킨스',match:'매치플레이',nassau:'나소',stableford:'스테이블포드'}
 export const triggerNames:Record<string,string>={lowTie:'공동 최저타',birdie:'버디 이하',double:'더블보기 이상',manual:'지정 홀',allTie:'전원 동타',threeTie:'3명 이상 동타',triple:'트리플보기 이상'}

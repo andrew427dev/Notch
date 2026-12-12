@@ -1,0 +1,35 @@
+{
+  "release": "v021-notch-040",
+  "date": "2026-12-13",
+  "project": "notch",
+  "version": "0.4.0",
+  "engine": "2.1.1",
+  "source": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+  "appUrl": "https://notch-ave.pages.dev/",
+  "deployment": "https://notch-ave.pages.dev/",
+  "fixedDeploymentUrl": "https://0b0572be.notch-ave.pages.dev/",
+  "productionDeploymentId": "0b0572be-ece6-4d0d-afba-d71c4c339ced",
+  "buildWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/48993381297/attempts/1",
+  "artifactId": 16625713427,
+  "artifactSha256": "b0a049ef903e733162fec0724f72c3626fc6feedf5896001ef633910a63ff667",
+  "uploadZipSha256": "f64439411d7fa30eb4fc8395ff5c4618fb80435e79a20d611feccc51c5b03746",
+  "cacheVersion": "golf-ledger-dc5a285d7df2b671",
+  "securityHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY"
+  },
+  "assets": {
+    "assets/index-BrD1E5DI.js": "07cddc4d3cec5e3fde1085f1a51179dff5bb075b48d931f0feec63a03ef597d9",
+    "assets/index-CupKTfjp.css": "6e96896073d1dcd11aea996b29e95db463b5e9d285ac2662236250c948b0fc6a",
+    "assets/ocr.worker-DSZzgI4P.js": "4dd2e97a75e1c16643ba7751919308b895d8e01f1ecaf3860f4289a0ea488c22",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+    "index.html": "945bf77a13e6284a457c93eed8d46ac7f407ed8a06bc0ff7852b5b06aa0537f6",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "sw.js": "4fd1df9fcb5242fee66436b28859c3d3c0978da01d92c2d4e768cd24b6902603"
+  }
+}

@@ -1,5 +1,6 @@
+import {playerLabels} from './result-share-data'
 import {photoImpact} from './ux-improvements'
-import {projectedScore, reviewChoice, unverifiedPhotoScores, validPhotoScore, type PhotoChoice, type PhotoCoordinate} from './photo-review'
+import {projectedScore, quickPhotoImpact, reviewChoice, unverifiedPhotoScores, validPhotoScore, type PhotoChoice, type PhotoCoordinate} from './photo-review'
 import {photoTargetKey} from './photo-target'
 import {useEffect,useRef,useState} from 'react'
 import {photoMappingError,type Grid,type Cell} from './vision'
@@ -46,6 +47,7 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
   const [filter,setFilter]=useState('all'),[reviewHole,setReviewHole]=useState(0),[view,setView]=useState('hole'),[returnCell,setReturnCell]=useState(''),[zoomed,zoom]=useState(false),[progress,setProgress]=useState(0)
   const [reviewRound,setReviewRound]=useState(initialRound),[needsMapping,setNeedsMapping]=useState(false)
   const round=pages.length||working ? reviewRound : latest??initialRound
+  const labels=playerLabels(round)
   const unavailable=!latest||!!latest.final
   const cancelWork=useRef<(()=>void)|undefined>(undefined),scanGeneration=useRef(0),reviewHeading=useRef<HTMLHeadingElement>(null)
   const expected=photoTargetKey(round)
@@ -120,7 +122,7 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
       if(!mounted.current||scanGeneration.current!==generation)return;const previewUrl=url(result.preview);created.push(previewUrl);next.push({...p,cells:result.cells,notes:result.notes,url:previewUrl,width:result.width,height:result.height})
       }finally{controller.abort();w.terminate();worker.current=null;cancelWork.current=undefined}}
       pages.forEach(p=>{if(p.url!==p.originalUrl)release(p.url)})
-      setPages(next);say('후보를 원본과 대조하세요. 선택·입력한 셀만 적용합니다.')
+      setPages(next);say(round.quick?'후보를 원본과 대조하세요. 파를 변경하면 기존 자동 파도 함께 바뀝니다.':'후보를 원본과 대조하세요. 선택·입력한 셀만 적용합니다.')
     }catch(e){created.forEach(release);if(mounted.current)say((e as Error).name==='AbortError'?'판독을 취소했습니다. 사진은 유지됩니다.':(e as Error).message+' 사진 양식·영역을 확인하거나 스코어카드에서 직접 입력하세요.')}finally{if(mounted.current){busy(false);setPhase('');setProgress(0)}}}
   const groups=new Map<string,PhotoCandidate[]>()
   for(const p of pages)for(const c of p.cells??[]){if(!round.holes[c.hole]||!round.players[c.seat])continue;const key=c.hole+'-'+c.seat;groups.set(key,[...(groups.get(key)??[]),{p,c}])}
@@ -153,6 +155,8 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
   const firstInvalid=reviews.find(c=>!validPhotoScore(c.value))
   const unverified=round.quick?unverifiedPhotoScores([...groups.values()].map(items=>items[0].c.hole),round.scores,values):undefined
   const impact=photoImpact(round,values,parChoices,usePars)
+  const extra=quickPhotoImpact(round,values,parChoices,labels)
+  const showExtra=extra&&(extra.parChanged||extra.resetHandicap)
   const preview=pages[source]
   function parConflictFor(items:PhotoCandidate[]){
     return (sourcePars.get(items[0].c.hole)?.size??0)>1&&items.some(({c})=>c.par!==undefined)
@@ -185,7 +189,7 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
   {phase==='prepare'&&<Btn onClick={()=>cancelWork.current?.()}>사진 준비 취소</Btn>}
   {preview&&<figure className={'source-preview '+(zoomed?'zoomed':'')} ref={sourcePreview} tabIndex={-1} aria-label="대조할 사진 원본">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<div className="photo-image-scroll"><img src={preview.originalUrl} alt={preview.file.name+' 카드 전체'}/></div><figcaption>{preview.file.name}</figcaption><div className="pair"><Btn onClick={()=>zoom(!zoomed)}>{zoomed?'원본 축소':'원본 확대'}</Btn><Btn disabled={working} onClick={()=>removeSource(source)}>선택한 사진 제거</Btn></div>{returnCell&&<Btn onClick={()=>focusCell(returnCell)}>검토하던 셀로 돌아가기</Btn>}</figure>}
   {pages.map((p,i)=><details key={p.hash}><summary>{i+1} · {p.file.name}</summary>
-    <PhotoMapping page={p} players={round.players} holeCount={round.holes.length} disabled={working||stale} edit={change=>edit(i,change)}/>
+    <PhotoMapping page={p} players={round.players} labels={labels} holeCount={round.holes.length} disabled={working||stale} edit={change=>edit(i,change)}/>
   </details>)}
     {mappingProblems.map(problem=><p className="field-error" key={problem.id}>{problem.text}</p>)}
     {needsMapping&&<label><input type="checkbox" onChange={e=>{if(e.target.checked)setNeedsMapping(false)}}/>선수가 변경됐습니다. 각 사진의 선수 연결을 확인했습니다.</label>}
@@ -206,7 +210,7 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
         if(score!==null&&validPhotoScore(String(score))&&!options.has(id))options.set(id,item)
       }
       return <section className="card" id={'photo-cell-'+key} aria-labelledby={'photo-name-'+key} tabIndex={-1} key={key} data-reviewed={resolved}>
-      <h3 id={'photo-name-'+key}>{c.hole+1}번 홀 · {round.players[c.seat].name}{conflict?' · 충돌':''}</h3>
+      <h3 id={'photo-name-'+key}>{c.hole+1}번 홀 · {labels[c.seat]}{conflict?' · 충돌':''}</h3>
       <p className="photo-decision">{resolved?'선택 완료':'확인 필요'}{resolved?' · '+values[key]+'타 · '+(selectedSource?'선택한 사진 후보 · '+selectedSource:'직접 입력'):''}</p>
       <p>{stale?'검토 당시 기록':'기존 기록'} {manual??'미입력'}{resolved?' → '+values[key]+'타 · 적용 선택됨':''}</p>
       {parConflictFor(items)&&<p className="field-hint">이 홀의 사진에 서로 다른 파가 있습니다 ({[...sourcePars.get(c.hole)!].sort((a,b)=>a-b).map(par=>'PAR '+par).join(' / ')}). 원본을 대조한 뒤 잘못 읽은 사진을 제거하거나 해당 셀을 건너뛰세요.</p>}
@@ -217,36 +221,43 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
         return <button type="button" key={id} aria-pressed={!!choice&&'hash' in choice&&choice.hash===p.hash}
           onClick={()=>selectScore(key,{hash:p.hash,cell})}>{score}타 선택{duplicate?(cell.notation==='relative'?' · 파 대비':' · 고정 총타'):''}</button>
       })}{choice&&<Btn onClick={()=>selectScore(key)}>이 셀 선택 해제</Btn>}</div>
-      <Field label={`${c.hole+1}번 홀 · ${round.players[c.seat].name} · 적용할 타수 (빈칸은 건너뜀)`} error={choice&&!resolved?`${c.hole+1}번 홀: 1~99 사이 정수로 입력하세요.`:undefined}>
+      <Field label={`${c.hole+1}번 홀 · ${labels[c.seat]} · 적용할 타수 (빈칸은 건너뜀)`} error={choice&&!resolved?`${c.hole+1}번 홀: 1~99 사이 정수로 입력하세요.`:undefined}>
         <input type="number" inputMode="numeric" min={1} max={99} value={values[key]??''}
           onFocus={()=>setEditingKey(key)} onBlur={()=>setEditingKey('')}
           onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
           onChange={e=>selectScore(key,e.target.value?{manual:e.target.value}:undefined)}/>
       </Field></section>})}
-    {allReady&&differs>0&&<label className="photo-par-confirm"><input type="checkbox" disabled={ambiguous||unsupported} checked={usePars}
+    {allReady&&extra&&showExtra&&<section className="photo-adjusted" id="photo-quick-impact" aria-live="polite">
+      <h3>간편 정산에 미치는 영향</h3>
+      {extra.parChanged&&<p>{extra.auto.length?'선택한 점수 외에 자동 파 '+extra.auto.length+'셀도 새 파에 맞춰 바뀝니다.':'선택한 점수 외에 바뀌는 자동 파는 없습니다.'}</p>}
+      {extra.auto.map(c=><p key={c.hole+'-'+c.name}>{c.hole+1}번 홀 · {c.name} {c.before}타 → {c.after}타</p>)}
+      {extra.nearest.map(c=><p key={c.hole}>{c.hole+1}번 홀 · {c.name}의 니어리스트가 해제됩니다.</p>)}
+      {extra.resetHandicap&&<p>경기 후 핸디캡 적용이 해제됩니다. 변경된 결과를 확인하고 다시 적용해 주세요.</p>}
+    </section>}
+    {allReady&&!!unverified?.length&&<p className="field-hint">사진에 나온 홀에서 선택하지 않은 빈칸 {unverified.length}개는 파로 자동 입력되지 않습니다. 스코어카드에서 확인해 주세요.</p>}
+    {allReady&&differs>0&&<label className="photo-par-confirm"><input type="checkbox" aria-describedby={showExtra?'photo-quick-impact':undefined} disabled={ambiguous||unsupported} checked={usePars}
       onChange={e=>setApprovedPars(e.target.checked?parSignature:'')}/>
       {unsupported?'간편 경기에서는 파 3~5만 지원합니다. 범위를 벗어난 셀은 선택을 해제하고 스코어카드에서 직접 입력하세요.':ambiguous?'원본 간 파 충돌 · 해당 셀 선택을 해제하고 원본을 확인하세요.':differs+'개 홀의 파를 원본으로 변경하고 재계산'}</label>}
     {allReady&&differs>0&&!unsupported&&!ambiguous&&<p className="field-hint">{parChanges.map(([hole,pars])=>(hole+1)+'번 홀 파 '+round.holes[hole].par+' → '+[...pars][0]).join(' · ')}. 파 대비 점수만 새 파로 환산됩니다. 직접 입력한 총타는 유지됩니다.</p>}
-    {allReady&&adjusted.length>0&&<p role="status" className="photo-adjusted">{adjusted.map(c=>(c.hole+1)+'번 홀 · '+round.players[c.seat].name+' '+c.value+'타').join(' / ')} · 파 변경으로 다시 환산했습니다.</p>}
-    {allReady&&!!unverified?.length&&<p className="field-hint">사진에 나온 홀에서 선택하지 않은 빈칸 {unverified.length}개는 파로 자동 입력되지 않습니다. 스코어카드에서 확인해 주세요.</p>}
-    {allReady&&<section className="approval-summary" aria-label="적용 전 변경 요약"><h3>적용 전 확인</h3><p>새 입력 {impact.added}셀 · 기존 타수 변경 {impact.changed}셀 · 동일 {impact.unchanged}셀 · 파 변경 {impact.parChanges.length}홀</p><p>전체 사진·모든 홀·모든 필터에서 선택한 값의 합계입니다.</p><details><summary>선택한 변경 {impact.cells.length}셀 보기</summary>{impact.cells.map(c=><p key={c.key}>{c.hole+1}번 홀 · {round.players[c.seat].name}: {c.before??'미입력'} → {c.after}타</p>)}{impact.parChanges.map(c=><p key={c.hole}>{c.hole+1}번 홀 파: {c.before} → {c.after} · 해당 홀 전체 선수 재계산</p>)}</details><Btn disabled={working||!Object.keys(values).length} onClick={()=>{choose({});setApprovedPars('');setEditingKey('')}}>전체 선택 해제</Btn></section>}
+    {allReady&&adjusted.length>0&&<p role="status" className="photo-adjusted">{adjusted.map(c=>(c.hole+1)+'번 홀 · '+labels[c.seat]+' '+c.value+'타').join(' / ')} · 파 변경으로 다시 환산했습니다.</p>}
+    {allReady&&<section className="approval-summary" aria-label="적용 전 변경 요약"><h3>적용 전 확인</h3><p>새 입력 {impact.added}셀 · 기존 타수 변경 {impact.changed}셀 · 동일 {impact.unchanged}셀 · 파 변경 {impact.parChanges.length}홀</p><p>전체 사진·모든 홀·모든 필터에서 선택한 값의 합계입니다.</p><details><summary>선택한 변경 {impact.cells.length}셀 보기</summary>{impact.cells.map(c=><p key={c.key}>{c.hole+1}번 홀 · {labels[c.seat]}: {c.before??'미입력'} → {c.after}타</p>)}{impact.parChanges.map(c=><p key={c.hole}>{c.hole+1}번 홀 파: {c.before} → {c.after} · 해당 홀 전체 선수 재계산</p>)}</details><Btn disabled={working||!Object.keys(values).length} onClick={()=>{choose({});setApprovedPars('');setEditingKey('')}}>전체 선택 해제</Btn></section>}
     {allReady&&firstInvalid&&<div role="alert" className="field-error">
       <p>1~99타 범위를 벗어난 입력이 있습니다. 타수를 고치거나 해당 선택을 해제하세요.</p>
-      <Btn onClick={()=>focusCell(firstInvalid.key)}>{firstInvalid.hole+1}번 홀 · {round.players[firstInvalid.seat].name} 확인하기</Btn>
+      <Btn onClick={()=>focusCell(firstInvalid.key)}>{firstInvalid.hole+1}번 홀 · {labels[firstInvalid.seat]} 확인하기</Btn>
     </div>}
     {allReady&&<div className="photo-apply"><p>현재 필터와 다른 홀에서 선택한 셀도 함께 적용됩니다.</p><Btn primary disabled={!canApply} onClick={apply}>{accepted.length}셀 확인 · 스코어카드에 적용</Btn></div>}
     <Btn disabled={working} onClick={onCancel}>{!latest?'라운드 기록으로':latest.final?'확정 결과로':'취소 · 스코어카드로'}</Btn></section></div></>
 }
 
-function PhotoMapping({page,players,holeCount,disabled,edit}:{
-  page:Page,players:Saved['players'],holeCount:number,disabled:boolean,edit:(change:(g:Grid)=>void)=>void
+function PhotoMapping({page,players,labels,holeCount,disabled,edit}:{
+  page:Page,players:Saved['players'],labels:string[],holeCount:number,disabled:boolean,edit:(change:(g:Grid)=>void)=>void
 }){
   const g=page.grid,layout=g.layout??'grid'
   return <fieldset disabled={disabled}><legend>표 매핑</legend>
     {holeCount===18?<Select label="카드 양식" value={layout} options={{auto:'자동 감지',grid:'일반 표',personal:'개인 스크린 카드 · 전후반 2단'}} onChange={value=>edit(next=>{next.layout=value})}/>:
       <p className="field-hint">{holeCount}홀 일반 표로 읽습니다. 사진에서 이번 경기의 점수 영역만 지정해 주세요.</p>}
     {layout!=='grid'&&<Field label="개인 카드 선수"><select value={g.seat??0} onChange={e=>edit(next=>{next.seat=+e.target.value})}>
-      {players.map((player,i)=><option key={player.id} value={i}>{player.name}</option>)}
+      {players.map((player,i)=><option key={player.id} value={i}>{labels[i]}</option>)}
     </select></Field>}
     <Select label="원본 점수 표기" value={g.notation??'auto'} options={{auto:'양식 기본값 · 개인 2단은 파 대비, 일반 표는 총타',gross:'총타',net:'네트',relative:'파 대비 E / +1 / −1'}} onChange={value=>edit(next=>{next.notation=value==='auto'?undefined:value})}/>
     <Select label="사진 배경" value={g.polarity??'light'} options={{light:'밝은 배경',dark:'어두운 배경'}} onChange={value=>edit(next=>{next.polarity=value})}/>
@@ -261,7 +272,7 @@ function PhotoMapping({page,players,holeCount,disabled,edit}:{
           <Num label="첫 점수 열 (1부터)" min={1} max={24} value={g.firstCol+1} onChange={n=>edit(next=>{next.firstCol=n-1})}/>
           <Num label="첫 선수 행 (1부터)" min={1} max={12} value={g.firstRow+1} onChange={n=>edit(next=>{next.firstRow=n-1})}/></div>
         {g.order.map((seat,k)=><Field key={k} label={'선수 행 '+(k+1)}><select value={seat} onChange={e=>edit(next=>{const other=next.order.indexOf(+e.target.value);next.order[other]=next.order[k];next.order[k]=+e.target.value})}>
-          {players.map((player,j)=><option key={player.id} value={j}>{player.name}</option>)}
+          {players.map((player,j)=><option key={player.id} value={j}>{labels[j]}</option>)}
         </select></Field>)}
         <label><input type="checkbox" checked={g.auto} onChange={e=>edit(next=>{next.auto=e.target.checked})}/> 표 선 자동 감지</label>
         {g.auto&&<label><input type="checkbox" checked={!!g.header} onChange={e=>edit(next=>{next.header=e.target.checked})}/> 인쇄된 홀 번호로 전·후반 찾기</label>}

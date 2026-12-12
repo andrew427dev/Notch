@@ -1,4 +1,6 @@
+import {playerLabels} from './result-share-data.ts'
 import type {Cell} from './vision.ts'
+import type {Saved} from './records.ts'
 
 export type PhotoChoice = {manual:string} | {cell:Cell,hash:string}
 export type PhotoCoordinate = {hole:number,seat:number}
@@ -31,4 +33,32 @@ export function unverifiedPhotoScores(holes:Iterable<number>,scores:(number|null
     })
   }
   return unverified
+}
+
+// Show the consequences before the par checkbox is checked. The ordinary
+// photo summary already accounts for every explicitly selected cell.
+export function quickPhotoImpact(round:Pick<Saved,'quick'|'players'|'holes'|'scores'>,values:Record<string,string>,pars:Map<number,Set<number>>,labels=playerLabels(round)){
+  const q=round.quick
+  if(!q)return
+  const auto:{hole:number,name:string,before:number,after:number}[]=[]
+  const nearest:{hole:number,name:string}[]=[]
+  let parChanged=false
+  for(const [hole,options] of pars){
+    const [after]=options
+    if(options.size!==1||![3,4,5].includes(after))return
+    if(round.holes[hole].par===after)continue
+    parChanged=true
+    round.players.forEach((player,seat)=>{
+      const key=hole+'-'+seat,before=round.scores[hole][seat]
+      if(q.autoPar[key]&&before!==null&&!validPhotoScore(values[key])){
+        auto.push({hole,name:labels[seat],before,after})
+      }
+      if(after!==3&&q.nearest[hole]===player.id)nearest.push({hole,name:labels[seat]})
+    })
+  }
+  const resetHandicap=q.applied&&(parChanged||Object.entries(values).some(([key,value])=>{
+    const [hole,seat]=key.split('-').map(Number)
+    return validPhotoScore(value)&&round.scores[hole][seat]!==Number(value)
+  }))
+  return {auto,nearest,resetHandicap,parChanged}
 }

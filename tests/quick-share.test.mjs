@@ -99,3 +99,17 @@ test('point sharing disambiguates duplicate names and numbers Stableford separat
   assert.match(text,/스테이블포드 경기점수 · 게임 1/)
   assert.doesNotMatch(text,/스테이블포드 경기점수 · 게임 2/)
 })
+
+test('each match reports its own status when one has closed before scores were entered',()=>{
+  const round=pointsRound()
+  round.players=quickRound().players
+  round.rules.games=[{type:'match',id:'m',pair:[0,1],unit:7},{type:'match',id:'q',pair:[2,3],unit:5}]
+  round.scores=round.holes.map(()=>[null,null,null,null])
+  round.concessions={m:{1:0,2:0,3:0,4:0,5:0}}
+  const result=calculate(round)
+  assert.equal(result.complete,false)
+  const text=resultShareText(round,result)
+  assert.match(text,/매치 5번 홀 종료/)
+  assert.match(text,/매치 시작 전/)
+  assert.doesNotMatch(text,/정산 반영 0\/9홀/)
+})

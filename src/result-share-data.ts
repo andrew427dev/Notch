@@ -54,12 +54,12 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
 
   // A match may finish entirely by concession, even with no gross scores.
   const matches=round.rules.games.filter(g=>g.type==='match')
-  const earlyMatch=matches.length>0&&result.complete&&result.through<n
+  const earlyMatch=matches.length>0&&matches.length===round.rules.games.length&&result.through<n&&(result.complete||result.entries.length>0||matches.some(game=>matchProgress(round,game).played>0))
   if(earlyMatch){
     for(const game of matches){
       const progress=matchProgress(round,game)
       const [a,b]=game.pair!
-      lines.push(names[a]+' / '+names[b]+' · 매치 '+progress.played+'번 홀 '+(progress.closed?'종료':'진행 중'))
+      lines.push(names[a]+' / '+names[b]+' · 매치 '+(progress.played?progress.played+'번 홀 '+(progress.closed?'종료':'진행 중'):'시작 전'))
     }
     if(matches.some(game=>Object.keys(round.concessions?.[game.id]??{}).length)){
       lines.push('컨시드로 결정된 홀도 매치 결과에 반영했습니다.')

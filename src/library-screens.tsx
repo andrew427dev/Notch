@@ -122,7 +122,7 @@ function backupDisplayText(value:unknown,fallback:string){
   return typeof value==='string'&&value.trim()?value:fallback
 }
 
-export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,error:(s:string)=>void,onRestored:()=>void}){
+export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,error:(s:string)=>void,onRestored:(replaced:boolean)=>void}){
   const input=useRef<HTMLInputElement>(null)
   const exportLock=useRef(false)
   const [exporting,setExporting]=useState(false)
@@ -159,7 +159,7 @@ export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,er
         if(!fixed.count&&!links.count)return false
         d.rounds=links.rounds
         return true
-      },'라운드 기록을 복구했습니다.',true)){onRestored();await refreshPoint()}
+      },'라운드 기록을 복구했습니다.',true)){onRestored(false);await refreshPoint()}
     }finally{setBusy(false)}
   }
   async function exportCurrent(){
@@ -187,7 +187,7 @@ export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,er
     let changed=false
     try{
       if(await commit(d=>{changed=applyBackup(d,restore,mode);return changed},'복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',true)){
-        if(changed){onRestored();void recordBackupActivity('restored')}
+        if(changed){onRestored(mode==='replace');void recordBackupActivity('restored')}
         setRestore(undefined);await refreshPoint()
       }
     }finally{setBusy(false)}

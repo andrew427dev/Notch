@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {sameJson,type Saved} from './records'
+import {photoTargetKey} from './photo-target'
 import {quickReport} from './quick-engine'
 import {holeDraft,previewQuick,scoreLabel,validValue,type HoleDraft} from './quick-score'
 import './quick-live.css'
@@ -13,7 +14,7 @@ type Props={
 const won=(v:number)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR')+'원'
 const getKey=(r:Saved,h:number)=>'notch-quick-hole:'+r.id+':'+h
 function signature(r:Saved,h:number){
-  return JSON.stringify([r.revision,r.players,r.holes,r.scores,r.quick,h])
+  return photoTargetKey(r)+':'+h
 }
 function resume(r:Saved,h:number) {
   try {
@@ -50,6 +51,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
   const firstMissing=base.scores.findIndex(row=>row.some(v=>v===null))
   const preview=previewQuick(base,h,d)
   const next=preview?.audit.notes[0]
+  const completed=base.scores.filter(row=>!row.includes(null)).length
   const factor=preview?.audit.factor??existing.audit[h]?.factor??(existing.through===h?existing.nextFactor:undefined)
   const invalid=d.values.some(v=>!validValue(v))
   useEffect(()=>{
@@ -100,7 +102,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
     } finally{lock.current=false;setPending(false)}
   }
   const changed=updating&&dirtyFlag&&preview
-  const returning=existing.complete||last
+  const returning=existing.complete||last||preview?.report.complete===true
   const primaryLabel=returning?(updating?'정정 저장하고 결과 보기':'저장하고 결과 보기'):(h+1)+'번 홀 저장하고 다음 홀'
   return <div className="quick-live">
     <div className="ql-top">
@@ -109,12 +111,12 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
       <div className="ql-par" role="group" aria-label="현재 홀 파">{[3,4,5].map(par=>
         <button type="button" key={par} aria-pressed={par===d.par} disabled={pending} onClick={()=>set(old=>({...old,par,nearest:par===3?old.nearest:''}))}>파{par}</button>)}</div>
       {preview?.audit.triggers.length?<p>직전 홀 {preview.audit.triggers.join(', ')}</p>:null}
-      <progress aria-label="입력한 홀" value={base.scores.filter(row=>row.every(v=>v!==null)).length} max={base.holes.length}/>
+      <progress aria-label="입력한 홀" value={completed} max={base.holes.length}/>
     </div>
     {different&&<div className="ql-alert" role="alert">다른 화면에서 이 기록이 변경됐습니다. 아래의 내 입력과 최신 점수를 대조하세요.
       <p>현재 저장값　{round.scores[h]?.map(v=>v??'미입력').join(' / ')}</p><button onClick={reset}>내 초안 버리고 다시 열기</button></div>}
     {storageWarning&&<small role="alert">이 탭에 임시 보관할 수 없습니다. 화면을 나가기 전에 저장하세요.</small>}
-    {firstMissing>=0&&firstMissing<h&&<div className="ql-alert">앞의 미입력 홀 때문에 {existing.through}홀까지 정산했습니다. <button onClick={()=>select(firstMissing)}>{firstMissing+1}번 홀로</button></div>}
+    {firstMissing>=0&&firstMissing<h&&<div className="ql-alert">{completed}개 홀 입력 · {existing.through}번 홀까지 정산했습니다. <button onClick={()=>select(firstMissing)}>{firstMissing+1}번 홀로</button></div>}
     <div className="ql-grid"><div className="ql-input">
       <div className="ql-intro"><h3>선수별 타수</h3><div role="group" aria-label="금액 보기">
         <button aria-pressed={shelf==='hole'} onClick={()=>setShelf('hole')}>이번 홀</button><button aria-pressed={shelf==='total'} onClick={()=>setShelf('total')}>누적</button></div></div>
@@ -147,7 +149,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
       {changed&&<details open className="ql-review"><summary>정정 후 누적 순액 예상</summary>
         {base.players.map((p,i)=><p key={p.id}>{p.name}　{won(existing.before[i])} → {won(changed.report.before[i])}</p>)}
         {existing.audit.map((a,i)=>a.factor!==changed.report.audit[i]?.factor&&changed.report.audit[i]&&<p key={i}>{i+1}번 홀 {a.factor}배 → {changed.report.audit[i].factor}배</p>)}
-        {q.applied&&<p>타수나 파를 고치면 핸디캡을 해제합니다. 결과에서 다시 적용하세요.</p>}</details>}
+        {q.applied&&(d.par!==base.holes[h].par||d.values.some((v,s)=>(v==='E'?d.par:Number(v))!==base.scores[h][s]))&&<p>타수나 파를 고치면 핸디캡을 해제합니다. 결과에서 다시 적용하세요.</p>}</details>}
       <div aria-live="polite" className={'ql-factor'+(next?' double':'')}>{invalid?'비어 있거나 잘못된 타수를 확인하세요.':!preview?'미입력 홀부터 확인하세요.':last?'마지막 홀입니다. 저장 후 결과를 확인하세요.':next??'다음 홀 1배'}</div>
       <details ref={breakdown}><summary>금액과 계산 근거</summary>
         <p>1타 {won(q.unit)} · 버디 {won(q.birdie)} · 니어리스트 {won(q.near)} · 경기 후 핸디캡 1타 {won(q.handicap)}</p>

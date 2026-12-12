@@ -87,3 +87,17 @@ test('quick round: keyboard, explicit gaps, undo and offline restore',async({pag
     await expect(button(page,'경기 후 핸디캡 적용')).toHaveCount(0)
   }finally{await context.setOffline(false)}
 })
+
+test('the last missing hole reopens with protected gaps and returns directly to settlement',async({page})=>{
+  await start(page)
+  const tap=(name:string)=>button(page,name).click()
+  await tap('1번 홀 저장하고 다음 홀')
+  await page.getByText('다른 저장 방법',{exact:true}).click()
+  await tap('미입력으로 넘기기')
+  await tap('저장하고 결과 보기')
+  await tap('2번 홀 입력하기')
+  await expect(page.getByLabel('A 타수',{exact:true})).toHaveValue('')
+  for(const letter of 'ABCD')await tap(letter+' 기본 파로')
+  await tap('저장하고 결과 보기')
+  await expect(button(page,'결과 확정')).toBeEnabled()
+})

@@ -193,30 +193,36 @@ final class GolfInstall: XCTestCase {
 
         // A launched WebClip can render before WebKit exposes its accessibility subtree.
         // Tap the actual label in this foreground app using either AX or its rendered pixels.
-        func standaloneLabel(_ label: String, button: Bool, timeout: TimeInterval) -> XCUICoordinate? {
+        func standaloneLabel(_ labels: [String], button: Bool, timeout: TimeInterval) -> XCUICoordinate? {
             let deadline = Date(timeIntervalSinceNow: timeout)
             repeat {
                 guard standalone.state == .runningForeground else { return nil }
                 let controls = button ? standalone.buttons : standalone.descendants(matching: .any)
-                let item = controls.matching(NSPredicate(format: "label == %@", label)).firstMatch
-                if item.exists, item.isHittable {
-                    return item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                for label in labels {
+                    let item = controls.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                    if item.exists, item.isHittable {
+                        print("Matched standalone control: " + label)
+                        return item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                    }
                 }
-                if let coordinate = try? visibleLabel([label], in: standalone, languages: ["ko-KR", "en-US"]) {
+                if let coordinate = try? visibleLabel(labels, in: standalone, languages: ["ko-KR", "en-US"]) {
                     return coordinate
                 }
                 RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
             } while Date() < deadline
             return nil
         }
-        guard let start = standaloneLabel("고급 경기 · 포인트", button: true, timeout: 90) else {
+        // This job opens production at merge time, before the Pages cutover.
+        // Both versions must open the same setup screen in the installed app.
+        let setupLabels = ["고급 경기 · 포인트", "새 라운드"]
+        guard let start = standaloneLabel(setupLabels, button: true, timeout: 90) else {
             capture("Standalone app waiting for New Round")
-            XCTFail("New Round did not appear. " + standalone.debugDescription)
+            XCTFail("Advanced round entry did not appear. " + standalone.debugDescription)
             return
         }
         capture("Standalone home before New Round")
         start.tap()
-        guard standaloneLabel("어디서 플레이하나요?", button: false, timeout: 35) != nil else {
+        guard standaloneLabel(["어디서 플레이하나요?"], button: false, timeout: 35) != nil else {
             capture("Standalone screen after New Round tap")
             XCTFail("Expected the setup form heading after tapping New Round. " + standalone.debugDescription)
             return

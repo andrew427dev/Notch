@@ -1,0 +1,184 @@
+import {useEffect,useRef,useState} from 'react'
+import {sameJson,type Saved} from './records'
+import {photoTargetKey} from './photo-target'
+import {quickReport} from './quick-engine'
+import {holeDraft,previewQuick,scoreLabel,validValue,type HoleDraft} from './quick-score'
+import './quick-live.css'
+
+type Props={
+  round:Saved; h:number; busy:boolean; undo?:()=>void
+  dirty:(value:boolean)=>void
+  save:(draft:HoleDraft,skip:boolean,toResult:boolean)=>Promise<boolean>
+  jump:(h:number)=>void; photo:()=>void; result:()=>void
+}
+const won=(v:number)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR')+'원'
+const getKey=(r:Saved,h:number)=>'notch-quick-hole:'+r.id+':'+h
+function signature(r:Saved,h:number){
+  return photoTargetKey(r)+':'+h
+}
+function resume(r:Saved,h:number) {
+  try {
+    const record=JSON.parse(sessionStorage.getItem(getKey(r,h))??'null')
+    const d=record?.draft
+    if(record?.base===signature(r,h)&&d&&[3,4,5].includes(d.par)&&
+      (d.nearest===''||d.par===3&&r.players.some(p=>p.id===d.nearest))&&
+      Array.isArray(d.values)&&d.values.length===r.players.length&&
+      d.values.every((v:unknown)=>typeof v==='string'&&v.length<32))return d as HoleDraft
+  } catch { /* The scorecard remains usable without session storage. */ }
+  return holeDraft(r,h)
+}
+export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props){
+  const [base,setBase]=useState(round)
+  const [d,set]=useState(()=>resume(round,h))
+  const [shelf,setShelf]=useState<'hole'|'total'>('hole')
+  const [storageWarning,warn]=useState(false)
+  const [err,problem]=useState('')
+  const [pending,setPending]=useState(false)
+  const lock=useRef(false)
+  const map=useRef<HTMLDetailsElement>(null),breakdown=useRef<HTMLDetailsElement>(null)
+  function show(panel:HTMLDetailsElement|null){
+    if(!panel)return
+    panel.open=true
+    panel.querySelector('summary')?.focus({preventScroll:true})
+    panel.scrollIntoView({block:'center'})
+  }
+  const dirtyFlag=!sameJson(d,holeDraft(base,h))
+  const stale=!sameJson(round,base)
+  const different=stale&&dirtyFlag&&!pending
+  const q=base.quick!,last=h===base.holes.length-1
+  const existing=quickReport(base)
+  const updating=base.scores[h].every(v=>v!==null)
+  const firstMissing=base.scores.findIndex(row=>row.some(v=>v===null))
+  const preview=previewQuick(base,h,d)
+  const next=preview?.audit.notes[0]
+  const completed=base.scores.filter(row=>!row.includes(null)).length
+  const factor=preview?.audit.factor??existing.audit[h]?.factor??(existing.through===h?existing.nextFactor:undefined)
+  const invalid=d.values.some(v=>!validValue(v))
+  useEffect(()=>{
+    if(stale&&!dirtyFlag&&!pending){setBase(round);set(holeDraft(round,h))}
+  },[stale,dirtyFlag,pending,round,h])
+  useEffect(()=>{
+    dirty(dirtyFlag)
+    if(!pending&&!stale){
+      try{
+        if(dirtyFlag)sessionStorage.setItem(getKey(base,h),JSON.stringify({base:signature(base,h),draft:d}))
+        else sessionStorage.removeItem(getKey(base,h))
+      }catch{if(dirtyFlag)warn(true)}
+    }
+    return ()=>dirty(false)
+  },[d,base,h,dirtyFlag,pending,stale])
+  function change(i:number,value:string){
+    if(lock.current)return
+    problem('')
+    set(old=>({...old,values:old.values.map((v,s)=>s===i?value:v)}))
+  }
+  function step(i:number,delta:number){
+    if(lock.current)return
+    problem('')
+    set(old=>({...old,values:old.values.map((v,s)=>s===i?
+      String(Math.min(99,Math.max(1,(v!=='E'&&validValue(v)?Number(v):old.par)+delta))):v)}))
+  }
+  function reset(){setBase(round);set(holeDraft(round,h));problem('');warn(false)}
+  function select(target:number){
+    if(target===h||lock.current)return
+    if(dirtyFlag&&!window.confirm('현재 홀의 저장 전 변경을 버리고 이동할까요?'))return
+    try{sessionStorage.removeItem(getKey(base,h))}catch{}
+    dirty(false);jump(target)
+  }
+  async function submit(skip=false,toResult=false){
+    if(lock.current||busy||stale)return
+    const badIndex=d.values.findIndex(v=>!validValue(v)&&!(skip&&v===''))
+    if(badIndex>=0){
+      problem('타수를 1~99 사이로 입력하거나 E를 선택하세요.')
+      document.getElementById('quick-strokes-'+badIndex)?.focus()
+      return
+    }
+    lock.current=true;setPending(true)
+    try{
+      if(await save(d,skip,toResult)){
+        try{sessionStorage.removeItem(getKey(base,h))}catch{}
+        dirty(false)
+      }else problem('변경을 저장하지 못했습니다. 입력을 유지했습니다.')
+    } finally{lock.current=false;setPending(false)}
+  }
+  const changed=updating&&dirtyFlag&&preview
+  const returning=existing.complete||last||preview?.report.complete===true
+  const primaryLabel=returning?(updating?'정정 저장하고 결과 보기':'저장하고 결과 보기'):(h+1)+'번 홀 저장하고 다음 홀'
+  return <div className="quick-live">
+    <div className="ql-top">
+      <div className="ql-title"><div><small>{base.title}</small><h2><button className="ql-open-map" onClick={()=>show(map.current)}>{h+1}번 홀 <span>/ {base.holes.length}</span></button></h2></div>
+        <strong>{factor?factor+'배':'정산 대기'}</strong></div>
+      <div className="ql-par" role="group" aria-label="현재 홀 파">{[3,4,5].map(par=>
+        <button type="button" key={par} aria-pressed={par===d.par} disabled={pending} onClick={()=>set(old=>({...old,par,nearest:par===3?old.nearest:''}))}>파{par}</button>)}</div>
+      {preview?.audit.triggers.length?<p>직전 홀 {preview.audit.triggers.join(', ')}</p>:null}
+      <progress aria-label="입력한 홀" value={completed} max={base.holes.length}/>
+    </div>
+    {different&&<div className="ql-alert" role="alert">다른 화면에서 이 기록이 변경됐습니다. 아래의 내 입력과 최신 점수를 대조하세요.
+      <p>현재 저장값　{round.scores[h]?.map(v=>v??'미입력').join(' / ')}</p><button onClick={reset}>내 초안 버리고 다시 열기</button></div>}
+    {storageWarning&&<small role="alert">이 탭에 임시 보관할 수 없습니다. 화면을 나가기 전에 저장하세요.</small>}
+    {firstMissing>=0&&firstMissing<h&&<div className="ql-alert">{completed}개 홀 입력 · {existing.through?existing.through+'번 홀까지 정산했습니다.':'1번 홀 입력을 마치면 정산을 시작합니다.'} <button onClick={()=>select(firstMissing)}>{firstMissing+1}번 홀로</button></div>}
+    <div className="ql-grid"><div className="ql-input">
+      <div className="ql-intro"><h3>선수별 타수</h3><div role="group" aria-label="금액 보기">
+        <button aria-pressed={shelf==='hole'} onClick={()=>setShelf('hole')}>이번 홀</button><button aria-pressed={shelf==='total'} onClick={()=>setShelf('total')}>누적</button></div></div>
+      {base.players.map((p,i)=>{
+        const v=d.values[i],valid=validValue(v),strokes=v==='E'?d.par:Number(v),diff=strokes-d.par
+        const amount=preview?(shelf==='hole'?preview.delta[i]:preview.report.before[i]):undefined
+        return <section className="ql-player" key={p.id}>
+          <div className="ql-person"><b>{p.name}</b><span>{valid?scoreLabel(d.par,strokes)+(diff===0?' E':diff>0?' +'+diff:' −'+(-diff)):'입력 필요'}</span></div>
+          <div className="ql-adjust">
+            <button aria-label={p.name+' 한 타 줄이기'} disabled={pending||valid&&strokes===1} onClick={()=>step(i,-1)}>−</button>
+            <input type="text" inputMode="numeric" autoComplete="off" maxLength={3} aria-label={p.name+' 타수'} data-score-input="" data-dirty={dirtyFlag?'true':undefined}
+              id={'quick-strokes-'+i} aria-invalid={!valid} value={v==='E'?String(d.par):v} disabled={pending}
+              onFocus={e=>e.target.select()} onChange={e=>change(i,e.target.value.trim().toUpperCase())} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
+            <button aria-label={p.name+' 한 타 늘리기'} disabled={pending||valid&&strokes===99} onClick={()=>step(i,1)}>+</button>
+          </div>
+          <button className="ql-reset" disabled={pending} aria-pressed={v==='E'} aria-label={p.name+' 기본 파로'} onClick={()=>change(i,'E')}>E</button>
+          <button type="button" className="ql-won" onClick={()=>show(breakdown.current)}
+            aria-label={p.name+' '+(amount===undefined?'정산 대기':(amount>0?'받을 ':amount<0?'줄 ':'')+won(amount))+' · 계산 근거'} data-dir={amount===undefined?'':Math.sign(amount)}>{amount===undefined?'—':won(amount)}</button>
+          {!valid&&<small className="ql-row-error">{v===''?'타수를 확인하거나 E를 눌러 주세요.':'1~99 사이의 정수만 입력해 주세요.'}</small>}
+        </section>
+      })}
+      {d.par===3&&<div className="ql-near" role="group" aria-label="니어리스트">
+        <h3>니어리스트</h3><p>온그린한 선수 중 핀에 가장 가까운 한 명</p>
+        <div>{[{id:'',name:'없음'},...base.players].map(p=><button type="button" key={p.id} disabled={pending} aria-pressed={d.nearest===p.id}
+          onClick={()=>set(old=>({...old,nearest:old.nearest===p.id?'':p.id}))}>{p.name}</button>)}</div>
+      </div>}
+      <p className="ql-hint">{shelf==='total'?'핸디캡 전 누적':'이번 홀'} 예상 순액 · E는 저장 시 파 {d.par}타로 기록됩니다.</p>
+    </div>
+    <div className="ql-side">
+      {changed&&<details open className="ql-review"><summary>정정 후 누적 순액 예상</summary>
+        {base.players.map((p,i)=><p key={p.id}>{p.name}　{won(existing.before[i])} → {won(changed.report.before[i])}</p>)}
+        {existing.audit.map((a,i)=>a.factor!==changed.report.audit[i]?.factor&&changed.report.audit[i]&&<p key={i}>{i+1}번 홀 {a.factor}배 → {changed.report.audit[i].factor}배</p>)}
+        {q.applied&&(d.par!==base.holes[h].par||d.values.some((v,s)=>(v==='E'?d.par:Number(v))!==base.scores[h][s]))&&<p>타수나 파를 고치면 핸디캡을 해제합니다. 결과에서 다시 적용하세요.</p>}</details>}
+      <div aria-live="polite" className={'ql-factor'+(next?' double':'')}>{invalid?'비어 있거나 잘못된 타수를 확인하세요.':!preview?'미입력 홀부터 확인하세요.':last?'마지막 홀입니다. 저장 후 결과를 확인하세요.':next??'다음 홀 1배'}</div>
+      <details ref={breakdown}><summary>금액과 계산 근거</summary>
+        <p>1타 {won(q.unit)} · 버디 {won(q.birdie)} · 니어리스트 {won(q.near)} · 경기 후 핸디캡 1타 {won(q.handicap)}</p>
+        <p>버디는 정산할 때만 한 타를 더 줄입니다. 보너스는 상대마다 지급하며 배수를 적용하지 않습니다.</p>
+        <p>버디 또는 파3에서 5타, 파4에서 7타, 파5에서 8타 이상이면 다음 홀만 2배입니다.</p>
+        {preview&&base.players.map((p,i)=>{
+          const rows=preview.entries.filter(e=>e.to===i||e.from===i)
+          const amount=(game:string)=>rows.reduce((sum,e)=>sum+(e.game===game?(e.to===i?1:-1)*e.points:0),0)
+          return <p key={p.id}><b>{p.name}</b>　실제 {d.values[i]==='E'?d.par:d.values[i]}타 · 정산 {preview.audit.net[i]}타<br/>
+            타차 {won(amount('stroke'))} · 버디 {won(amount('birdie'))} · 니어리스트 {won(amount('near'))}</p>
+        })}
+        {preview?.entries.map((e,i)=><p key={i}>{base.players[e.from].name} → {base.players[e.to].name}　{e.reason} = {won(e.points)}</p>)}
+      </details>
+      <details className="ql-map" ref={map}><summary>전체 홀 보기 · 점수 정정</summary>
+        <div>{base.holes.map((hole,i)=><button key={i} aria-current={i===h?'step':undefined} aria-label={i+1+'번 홀 편집'} onClick={()=>select(i)}>
+          {i+1}홀 <small>파{hole.par} {base.scores[i].includes(null)?'미완료':'완료'}</small></button>)}</div>
+        <div className="ql-scorecard" tabIndex={0} role="region" aria-label="전체 스코어카드"><table><thead><tr><th>홀</th>{base.players.map(p=><th key={p.id}>{p.name}</th>)}</tr></thead>
+          <tbody>{base.scores.map((row,i)=><tr key={i}><th>{i+1}</th>{row.map((v,s)=><td key={s}>{v??'—'}</td>)}</tr>)}</tbody></table></div>
+      </details>
+      <div className="ql-other"><button onClick={photo}>사진 교정</button><button onClick={result}>저장된 결과</button></div>
+      <details><summary>다른 저장 방법</summary>
+        {!returning&&<button disabled={pending||busy||different} onClick={()=>void submit(false,true)}>현재 홀 저장하고 결과 보기</button>}
+        {!updating&&<button disabled={pending||busy||different} onClick={()=>void submit(true,returning)}>미입력으로 넘기기</button>}
+        {dirtyFlag&&<button onClick={reset} disabled={pending}>변경 취소</button>}
+      </details>
+    </div></div>
+    <div className="ql-footer">
+      {(err||undo&&!dirtyFlag)&&<div>{err&&<span role="alert">{err}</span>}{undo&&!dirtyFlag&&<button onClick={undo}>직전 홀 저장 취소</button>}</div>}
+      <button type="button" className="primary" onClick={e=>{if(e.detail<2)void submit(false,returning)}} onKeyDown={e=>{if(e.repeat)e.preventDefault()}} disabled={pending||busy||different}>{pending?'저장 중…':primaryLabel}</button>
+    </div>
+  </div>
+}

@@ -46,12 +46,15 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    const hit = await cache.match(request.mode === 'navigate' ? '/' : request);
+    // Module requests may carry Origin while installation fetches do not.
+    // Build assets are immutable, same-origin files in a versioned cache.
+    const assetPath = url.pathname.startsWith('/assets/');
+    const hit = await cache.match(request.mode === 'navigate' ? '/' : request, {ignoreVary:assetPath});
     if (hit) return hit;
-    if (url.pathname.startsWith('/assets/')) {
+    if (assetPath) {
       fallbackNames ??= (await activationState()).previous || [];
       for (const previous of fallbackNames) {
-        const asset = await caches.match(request, {cacheName: previous});
+        const asset = await caches.match(request, {cacheName: previous, ignoreVary:true});
         if (asset) return asset;
       }
     }

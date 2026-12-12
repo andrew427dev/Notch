@@ -2,6 +2,7 @@ import * as first from './engine-v1-0.ts'
 import * as legacy from './engine-v1.ts'
 import * as second from './engine-v2-0.ts'
 import * as v210 from './engine-v2-1.ts'
+import {QUICK_ENGINE, quickReport, type Quick} from './quick-engine.ts'
 export type GameType = 'stroke' | 'skins' | 'match' | 'nassau' | 'stableford'
 export type Basis = 'gross' | 'net'
 export type Game = { id:string, type:GameType, unit:number, pair?:[number,number], segments?:[number,number,number], mode?:'stroke'|'match' }
@@ -13,7 +14,7 @@ export type Rules = {
 }
 export type Hole = {par:number, si:number}
 export type Player = {id:string,name:string,handicap:number}
-export type Round = {engine?:string,players:Player[],holes:Hole[],scores:(number|null)[][],rules:Rules,concessions?:Record<string,Record<number,number>>}
+export type Round = {engine?:string,quick?:Quick,players:Player[],holes:Hole[],scores:(number|null)[][],rules:Rules,concessions?:Record<string,Record<number,number>>}
 export type Entry = {hole:number,game:string,from:number,to:number,points:number,reason:string}
 export const ENGINE='2.1.1'
 export const defaults=():Rules=>({games:[{id:'stroke',type:'stroke',unit:1}],basis:'gross',after:{mode:'off',start:1,bySeat:[],percent:50,cap:9},factors:[],combine:'max',maxFactor:8,tie:'carry',last:'void',bonus:{basis:'gross',birdie:0,eagle:0,better:0,scale:false},holeCap:null,roundCap:null,rate:1})
@@ -186,10 +187,12 @@ export function matchProgress(round:Round, game:Game) {
   }
   return {lead,played,closed}
 }
-export function calculate(round:Round){
+export function calculate(round:Round):ReturnType<typeof calculateScoredHoles>{
   // Block object-prototype keys for every persisted version without changing
   // the arithmetic or serialized reports of valid historical rounds.
   validateIdentifierSafety(round.rules)
+  if(round.engine===QUICK_ENGINE)return quickReport(round)
+  if(round.quick!==undefined)throw Error('간편 정산 형식과 계산 엔진이 일치하지 않습니다.')
   if(round.engine===first.ENGINE)return first.calculate(round as first.Round)
   if(round.engine===legacy.ENGINE)return legacy.calculate(round as legacy.Round)
   if(round.engine===second.ENGINE)return second.calculate(round as second.Round)

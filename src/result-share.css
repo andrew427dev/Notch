@@ -18,3 +18,8 @@
 @media(min-width:850px){.result-settlement.result-grid{grid-template-columns:minmax(260px,1fr) minmax(0,1.4fr)}}
 @media(max-width:380px){.result-settlement .ledger-line summary{flex-wrap:wrap}.share-actions button{min-width:100%}}
 @media(forced-colors:active){.result-settlement .ledger-box select{forced-color-adjust:none;background-color:Canvas;color:CanvasText;border-color:ButtonText;outline-color:Highlight}}
+.result-share .share-options{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+.result-share .share-options label{min-height:48px;cursor:pointer}
+.result-share .share-options input{accent-color:var(--action);margin:0}
+.result-share small{color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.result-share .share-image{margin-top:8px}

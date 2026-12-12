@@ -1,0 +1,144 @@
+/* The installed app and launch artwork retain the original Notch palette.
+   Home, quick settlement and point games share these content tokens. */
+#root {
+  --canvas: #f4f7f3;
+  --surface: #fff;
+  --ink: #152e24;
+  --strong: var(--ink);
+  --muted: #50645b;
+  --line: #d5e1d9;
+  --input-line: #798d81;
+  --action: #124b38;
+  --on-action: #fff;
+  --tint: #e5f1e8;
+  --pitch: #124b38;
+  --chalk: #f8fff8;
+  --flag: #b8e875;
+  --good: #146045;
+  --good-bg: #e1f4e9;
+  --warn: #913913;
+  --warn-bg: #fff0e3;
+  --panel-shadow: 0 1px 2px #12362608, 0 5px 18px #12362606;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--action);
+}
+@media (prefers-color-scheme:dark) {
+  #root {
+    --canvas: #101b16;
+    --surface: #182a22;
+    --ink: #eff8f0;
+    --muted: #b5c9bd;
+    --line: #385448;
+    --input-line: #799788;
+    --action: #b8e875;
+    --on-action: #133424;
+    --tint: #234335;
+    --pitch: #103b2d;
+    --good: #a0e4bd;
+    --good-bg: #1b4232;
+    --warn: #ffc89f;
+    --warn-bg: #492719;
+    --panel-shadow: 0 1px 3px #050e0933;
+  }
+}
+
+/* Shared shell. Component-specific columns and tap targets stay intact. */
+.screen-heading h1 { min-width: 0; overflow-wrap: anywhere; letter-spacing: -.035em }
+.screen-heading .back, .screen-heading .mobile-home-link,
+.screen-heading .route-menu summary { color: var(--action) }
+.screen-heading .route-menu>div { box-shadow: 0 10px 32px #0a312324 }
+.screen-nav [aria-current] { background: var(--tint); font-weight: 750 }
+@media (max-width:849px) {
+  .screen-heading { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 16px }
+  .screen-nav { border-radius: 16px 16px 0 0; padding-inline: 6px }
+}
+@media (min-width:850px) {
+  .home-rail .brand { --brand-ring: #bcc3ff; --brand-ink: #f8f9ff; color: var(--brand-ink) }
+  .home-rail button:hover { background: #ffffff14 }
+  .home-rail>a[aria-current], .screen-layout .home-rail button[aria-current=page] {
+    background: var(--flag); color: #123b2a; font-weight: 750;
+  }
+  .home-rail :focus-visible { outline-color: var(--chalk) }
+}
+
+.screen-main :where(.form-panel,.ledger-box,.photo-review,.course-board .table-scroll,.card) {
+  box-shadow: var(--panel-shadow), inset 0 0 0 1px var(--line);
+}
+.screen-main :where(.field,fieldset,details,.row) { min-width: 0 }
+.screen-main .field :where(input,select) { min-width: 0; max-width: 100%; font-weight: 500 }
+.screen-main .field input::placeholder { color: var(--muted); opacity: 1 }
+.screen-main .field [aria-invalid=true] { border-color: var(--warn) }
+.screen-main :where(input,select,button,a,summary):focus-visible {
+  outline: 3px solid var(--action); outline-offset: 2px;
+}
+.screen-main :where(h2,h3,legend,summary,button) { letter-spacing: -.02em }
+.screen-main :where(p,li,summary) { word-break: keep-all; overflow-wrap: anywhere }
+.screen-main :where(.primary) { box-shadow: var(--panel-shadow) }
+.screen-main .primary:enabled:hover { filter: brightness(1.08) }
+.screen-main .primary:enabled:active { filter: brightness(.94) }
+.screen-work .segmented label:has(:checked),
+.screen-work .mode-tabs button[aria-pressed=true],
+.screen-work .par-options button[aria-pressed=true] {
+  background: var(--action); border-color: var(--action); color: var(--on-action);
+}
+
+/* Point game setup */
+.setup-flow>.save-hint { margin: 0 }
+.setup-overview { border: 1px solid var(--line) }
+.setup-overview .setup-jumps button { color: var(--action); border-color: var(--line) }
+.setup-flow .setup-heading>span { background: var(--action); color: var(--on-action) }
+.setup-flow .player-handicap summary { font-size: 14px; color: var(--muted) }
+.setup-flow .rule-change:empty { display: none }
+.setup-flow .rule-change, .setup-flow .preset-version {
+  color: var(--good); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.setup-flow .rule-reset { padding: 0 10px; font-size: 14px }
+.setup-flow .rule-reset[open] { padding-bottom: 10px }
+.setup-flow .rule-reset p, .builder-scope { color: var(--muted) }
+.active-rules :where(li,p), .builder-scope { margin: 0 }
+
+/* Point game scoring. The label follows gross strokes, the status describes persistence. */
+.view-live .score-entry-fields, .view-live .score-rows { background: transparent }
+.view-live .live-position { border-radius: 16px; box-shadow: var(--panel-shadow) }
+.view-live .score-entry-fields .holebar { padding: 5px; margin-inline: -5px }
+.view-live .holebar button:not([aria-current]) { box-shadow: inset 0 0 0 1px var(--line) }
+.view-live .holebar [aria-current] { font-weight: 800 }
+.view-live #score-default-help {
+  padding: 8px 12px; background: var(--tint); color: var(--ink); border-radius: 10px;
+}
+.view-live #next-hole-effect { margin: 0 0 7px; color: var(--ink); font-weight: 600 }
+.view-live .score-entry-fields>.page-cta { width: 100%; max-width: none }
+.view-live .score-entry-fields>.page-cta .primary { background: var(--action); color: var(--on-action) }
+.view-live .score-entry-fields>.compact-help { padding: 0 12px; font-size: 14px }
+.view-live .compact-help p { margin: 0 0 12px; line-height: 1.55 }
+.screen-work .score-row:not([data-state=error]) { border-color: var(--line); box-shadow: var(--panel-shadow) }
+.screen-work .score-row:focus-within:not([data-state=error]) { border-color: var(--action); background: var(--surface) }
+.screen-work .score-row>button { color: var(--action) }
+.screen-work .score-row>button:enabled:active { background: var(--action); color: var(--on-action) }
+.score-row .score-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; min-width: 0 }
+.score-row .score-identity b { min-width: 0; overflow-wrap: anywhere }
+.score-row .score-kind {
+  font-size: 13px; line-height: 1.45; font-weight: 700;
+  padding: 2px 7px; border-radius: 7px; color: var(--action); background: var(--tint);
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.score-row .score-name { grid-template-columns: minmax(0,1fr) }
+.score-row .score-name small { overflow-wrap: anywhere }
+@media (min-width:520px) {
+  .score-row .score-name { grid-template-columns: minmax(0,1fr) auto; column-gap: 8px }
+  .score-row .score-name .par-shortcut { grid-column: 2; grid-row: 1/3; align-self: center }
+}
+@media (max-width:380px) {
+  .setup-flow .setup-jumps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .setup-flow .setup-jumps button { padding-inline: 3px; font-size: 13px }
+  .score-row .score-kind { font-size: 12px; padding-inline: 5px }
+}
+@media (forced-colors:active) {
+  .screen-work .segmented label:has(:checked), .screen-work [aria-pressed=true],
+  .screen-work .holebar [aria-current], .screen-nav [aria-current] {
+    outline: 2px solid Highlight; outline-offset: -3px;
+  }
+}

@@ -21,18 +21,21 @@ async function buildWorker(directory, id) {
   return readFile(join(dist, 'sw.js'), 'utf8')
 }
 
-function cacheStorage() {
+function cacheStorage(simulateVary = false) {
   const stores = new Map()
   return {
     keys: async () => [...stores.keys()],
     delete: async name => stores.delete(name),
-    match: async (req, {cacheName}) => stores.get(cacheName)?.match(req),
+    match: async (req, {cacheName, ...options}) => stores.get(cacheName)?.match(req, options),
     async open(name) {
       if (!stores.has(name)) {
         const entries = new Map()
         stores.set(name, {
           put: async (request, response) => entries.set(urlOf(request), response.clone()),
-          match: async request => entries.get(urlOf(request))?.clone(),
+          match: async (request,options) => {
+            if (simulateVary && urlOf(request).includes('/assets/') && !options?.ignoreVary) return undefined
+            return entries.get(urlOf(request))?.clone()
+          },
           addAll: async requests => {
             for (const request of requests) entries.set(urlOf(request), new Response(urlOf(request)))
           }
@@ -81,4 +84,21 @@ test('offline hashed assets follow activation order through rollback and worker 
   } finally {
     await rm(directory,{recursive:true,force:true})
   }
+})
+
+
+test('offline scripts match versioned static files even when module requests add an Origin header', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'notch-vary-'))
+  try {
+    const caches = cacheStorage(true)
+    const previous = startWorker(await buildWorker(directory,'before'),caches)
+    await previous.activate()
+    const active = startWorker(await buildWorker(directory,'after'),caches)
+    await active.activate()
+    for (const path of ['/assets/after.js','/assets/before.js']) {
+      assert.equal(await (await active.fetch(path)).text(), origin + path)
+    }
+    await assert.rejects(active.fetch('/assets/after.js?other'), /Offline/)
+    await assert.rejects(active.fetch('/unknown'), /Offline/)
+  } finally { await rm(directory,{recursive:true,force:true}) }
 })

@@ -3,7 +3,7 @@ import {checkPhotoSize} from './photo-limits.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
 export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
-export type Cell={par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
+export type Cell={notation?:Notation,par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
 
 export function photoMappingError(g:Grid,holes:number):string|undefined {
@@ -125,7 +125,7 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
       const raw=candidate.raw
       const cardPar=par!==null&&par>=3&&par<=6 ? par : undefined
       const value=personalScore(raw,notation,cardPar,g.allowances?.[hole]?.[seat]??0)
-      section.push({hole,seat,raw,par:cardPar,value,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
+      section.push({hole,seat,raw,notation,par:cardPar,value,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
     }
     const scoreTotal=read((right+last)/2,top+pitch*2.46,column*.73,pitch*.55,notation).raw
     const numberOnCard=(token:string|undefined)=>token==='E'?0:Number(token)
@@ -166,7 +166,7 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
     const cw=x[col+1]-x[col],ch=y[row+1]-y[row],mx=Math.max(2,Math.floor(cw*.07)),my=Math.max(2,Math.floor(ch*.08))
     return cw>mx*2&&ch>my*2?[x[col]+mx,y[row]+my,cw-2*mx,ch-2*my]:null
   }
-  if(g.auto&&g.header&&bx.length>=5&&bx.length<=25&&by.length>=3&&by.length<=15){
+  if(g.auto&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=3&&by.length<=15){
     // Only accept a contiguous printed hole-number sequence. Each proposal is
     // still shown beside its source crop for explicit human confirmation.
     let best:{row:number,col:number,hole:number,length:number}|undefined
@@ -190,7 +190,7 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
       const notation=g.notation??'gross',seen=readCell(mask,w,h,b,notation==='gross'?2:3,notation)
       let value:number|null=null
       if(seen.raw){try{value=grossFromText(seen.raw,notation,g.pars?.[hole]??4,g.allowances?.[hole]?.[g.order[k]]??0)}catch{/* Unrecognized tokens remain reviewable. */}}
-      rowCells.push({hole,seat:g.order[k],bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...seen,value})
+      rowCells.push({hole,seat:g.order[k],notation,bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...seen,value})
     }
     if(g.total&&endCol<xs.length-1&&(!g.notation||g.notation==='gross')){
       const bbox=area(xs,ys,xs.length-2,row),total=bbox?readCell(mask,w,h,bbox,3).value:null

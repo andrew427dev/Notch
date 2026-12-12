@@ -1,4 +1,5 @@
 import {storedRoundReport} from './range-recovery.ts'
+import {QUICK_ENGINE} from './quick-engine.ts'
 import { calculate, validateRules } from './engine.ts'
 import type { Round, Rules } from './engine.ts'
 export type Preset={id:string,name:string,revisions:{version:number,rules:Rules}[],deleted:boolean,favorite?:boolean}
@@ -27,8 +28,28 @@ export function setScore(round:Saved,hole:number,seat:number,value:number|null,s
   if(round.final)throw Error('확정본은 정정 사본으로 수정하세요.')
   if(!round.scores[hole]||!round.players[seat])throw Error('선수 또는 홀 오류')
   if(value!==null&&(!Number.isInteger(value)||value<1||value>99))throw Error('1~99 사이 타수를 입력하세요.')
-  const before=round.scores[hole][seat];if(before===value)return
+  const before=round.scores[hole][seat],q=round.quick
+  if(q){
+    const key=hole+'-'+seat
+    // A manually confirmed par must stay fixed when the course par changes.
+    // An explicit clear remains blank, even if no score had been entered yet.
+    if(before===value&&q.autoPar[key]&&source==='default-par')return
+    const changed=key in q.autoPar||(value===null?!q.blocked[key]:key in q.blocked)
+    if(before===value&&!changed)return
+    delete q.autoPar[key]
+    if(value===null)q.blocked[key]=true
+    else delete q.blocked[key]
+    if(before!==value)q.applied=false
+  }else if(before===value)return
   round.events.push({hole,seat,before,after:value,source});round.scores[hole][seat]=value;round.revision++
+}
+// A correction family has a single settlement unit. Never turn a quick
+// round into a points round by repairing a dangling preset or engine.
+export function checkRoundKind(round:Saved,previous?:Saved){
+  if(typeof round.engine!=='string'||!round.engine.trim())throw Error('라운드의 계산 엔진 버전을 확인할 수 없습니다. 원래 버전이 기록된 백업을 선택하세요.')
+  if((round.engine===QUICK_ENGINE)!==(round.quick!==undefined))throw Error('간편 정산 형식과 계산 엔진이 일치하지 않습니다.')
+  if(round.quick!==undefined&&round.preset!==undefined)throw Error('간편 정산에 포인트 프리셋을 연결할 수 없습니다.')
+  if(previous&&(previous.quick!==undefined)!==(round.quick!==undefined))throw Error('원본과 정정본은 같은 정산 단위를 사용해야 합니다.')
 }
 export function setConcession(round:Saved,gameId:string,hole:number,winner:number|null){
   if(round.final)throw Error('확정본은 정정 사본으로 수정하세요.')
@@ -142,7 +163,7 @@ export function validateBackup(o:unknown,onRepair?:BackupRepairNotice):Library{
     if(r.assists!==undefined&&!object(r.assists))throw Error('스크린 기록 형식')
     if(r.concessions!==undefined&&(!object(r.concessions)||Object.values(r.concessions).some(v=>!object(v))))throw Error('컨시드 기록 형식')
     if(r.final!==undefined&&!object(r.final))throw Error('확정 장부 형식')
-    if(typeof r.engine!=='string'||!r.engine.trim())throw Error('라운드의 계산 엔진 버전을 확인할 수 없습니다. 원래 버전이 기록된 백업을 선택하세요.')
+    checkRoundKind(r,r.previous?roundIndex.get(r.previous):undefined)
     const checked=storedRoundReport(r)
     if(r.players.some(p=>!text(p.name,40)))throw Error('선수 이름 형식')
     if(r.assists)for(const [key,a] of Object.entries(r.assists)){

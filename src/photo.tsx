@@ -112,7 +112,13 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
     if(working||!latest||latest.final)return
     const newSeat=(seat:number)=>latest.players.findIndex(player=>player.id===round.players[seat]?.id)
     const rosterChanged=latest.players.length!==round.players.length||round.players.some((_,seat)=>newSeat(seat)!==seat)
-    setNeedsMapping(pending=>pending||rosterChanged)
+    // Manual gross values stay at their hole and participant. A replacement
+    // may reuse a round id with different players or a different course.
+    const changedMapping=rosterChanged||round.holes.length!==latest.holes.length||
+      round.date!==latest.date||round.title!==latest.title||round.engine!==latest.engine||
+      round.players.some((p,i)=>latest.players[i]?.name!==p.name)
+    if(typed&&changedMapping&&!window.confirm('경기나 선수 구성이 달라 직접 입력한 타수 '+typed+'개를 다시 연결할 수 없습니다. 직접 입력값을 지우고 최신 기록으로 전환할까요?'))return
+    setNeedsMapping(pending=>pending||changedMapping)
     setReviewRound(latest)
     setPages(old=>old.map(p=>{
       if(p.url!==p.originalUrl)release(p.url)
@@ -126,9 +132,9 @@ export function Photo({initialRound,latest,onApply,onDirty,onCancel}:{initialRou
       grid.order=grid.order.map(newSeat).filter(seat=>seat>=0)
       latest.players.forEach((_,seat)=>{if(!grid.order.includes(seat))grid.order.push(seat)})
       grid.rows=Math.max(grid.rows,grid.order.length)
-      return {...p,grid,cells:undefined,notes:undefined,url:p.originalUrl,width:0,height:0}
+      return {...p,grid,cells:undefined,quality:undefined,notes:undefined,url:p.originalUrl,width:0,height:0}
     }))
-    choose({});setApprovedPars('');setEditingKey('');setFilter('all');setReturnCell('')
+    choose(changedMapping?{}:manualChoices);setApprovedPars('');setEditingKey('');setFilter('all');setReturnCell('')
     say('사진과 표 매핑은 유지했습니다. 최신 코스 기준으로 점수 후보를 다시 읽고, 기존 기록과 대조해 선택하세요.')
   }
   async function scan(){if(stale||needsMapping||working)return;busy(true);setPhase('scan');setProgress(0);say('이 기기에서 숫자를 읽고 있습니다.');const generation=++scanGeneration.current,created:string[]=[]

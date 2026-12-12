@@ -80,3 +80,24 @@ test('a selected source resolves a shared gross score and entering a gross manua
   await apply.click()
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toHaveValue('E')
 })
+
+test('manual gross survives refreshing the same players after a concurrent score change',async({page,context})=>{
+  const {first,manual,read}=await start(page)
+  await manual.fill('7')
+  const other=await context.newPage()
+  try{
+    await other.goto(page.url().replace('/photo/','/live/'))
+    await other.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true}).click()
+    await expect(other.getByLabel('선수 1 타수',{exact:true})).toHaveValue('+1')
+    await expect(other.locator('.score-row').first()).toContainText('저장됨')
+    const review=page.getByRole('button',{name:'최신 기록 기준으로 다시 검토',exact:true})
+    await page.bringToFront()
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+    await expect(review).toBeVisible()
+    await review.click()
+    await expect(page.getByText(/직접 입력한 타수 1개를 보관 중/)).toBeVisible()
+    await read.click()
+    await expect(manual).toHaveValue('7')
+    await expect(first).toContainText('기존 기록 5')
+  }finally{await other.close()}
+})

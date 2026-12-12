@@ -41,17 +41,23 @@ async function seedPreview(page:Page){
 
 for(const missedEvents of [false,true]){
   test('a second-window replacement invalidates a stale preview '+(missedEvents?'inside the write transaction':'on return'),async({page,context})=>{
-    await seedPreview(page)
-    if(missedEvents)await page.evaluate(()=>{
-      // Simulate a visible second window with no notification before confirm.
-      for(const type of ['storage','focus','pageshow','visibilitychange'])
-        window.addEventListener(type,e=>{if(e.target===window||e.target===document)e.stopImmediatePropagation()},true)
+    if(missedEvents)await page.addInitScript(()=>{
+      // Install on this page before application listeners. Suppress only
+      // notifications, not the actual write, IndexedDB read or confirm click.
+      const stop=(event:Event)=>event.stopImmediatePropagation()
+      window.addEventListener('storage',stop,true)
+      window.addEventListener('pageshow',stop,true)
+      window.addEventListener('focus',event=>{if(event.target===window)stop(event)},true)
+      document.addEventListener('visibilitychange',stop,true)
     })
+    await seedPreview(page)
     const other=await context.newPage()
     await replace(other,records(3))
     await page.bringToFront()
-    if(missedEvents)await confirm(page).click()
-    else await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+    if(missedEvents){
+      await expect(confirm(page)).toBeEnabled()
+      await confirm(page).click()
+    }else await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
     await expect(page.getByRole('alert')).toContainText('복원할 자료를 다시 선택하세요')
     await expect(confirm(page)).toHaveCount(0)
     await expect(page.locator('.restore-preview')).toHaveCount(0)

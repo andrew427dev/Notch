@@ -45,7 +45,11 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
       else sessionStorage.removeItem('notch-quick-total')
     }catch{ /* The current hole remains usable without preferences. */ }
   }
-  const [detailSeat,setDetailSeat]=useState(0)
+  // A backup may replace the roster without changing the round ID. Track
+  // identity across reordering and fall back to the first remaining player.
+  const [detailPlayer,setDetailPlayer]=useState(()=>round.players[0].id)
+  const detailSeat=Math.max(0,base.players.findIndex(p=>p.id===detailPlayer))
+  function setDetailSeat(seat:number){setDetailPlayer(base.players[seat].id)}
   const [storageWarning,warn]=useState(false)
   const [err,problem]=useState('')
   const [pending,setPending]=useState(false)
@@ -150,7 +154,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
             <button aria-label={name+' 한 타 줄이기'} disabled={pending||!valid||strokes===1} onClick={()=>step(i,-1)}>−</button>
             <input type="text" inputMode="numeric" autoComplete="off" maxLength={3} aria-label={name+' 타수'} data-score-input="" data-dirty={dirtyFlag?'true':undefined}
               id={'quick-strokes-'+i} aria-invalid={!valid} aria-describedby={!valid?'quick-error-'+i:undefined} value={v==='E'?String(d.par):v} disabled={pending}
-              onFocus={e=>e.target.select()} onChange={e=>change(i,e.target.value.trim().toUpperCase())} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
+              onFocus={e=>e.target.select()} onChange={e=>change(i,e.target.value.trim().replace(/^e$/,'E'))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
             <button aria-label={name+' 한 타 늘리기'} disabled={pending||!valid||strokes===99} onClick={()=>step(i,1)}>+</button>
           </div>
           <button className="ql-reset" disabled={pending} aria-pressed={v==='E'} aria-label={name+' 기본 파로'} onClick={()=>change(i,'E')}>E</button>

@@ -8,7 +8,26 @@ export function scoreLabel(par:number,strokes:number) {
   const n=strokes-par
   return ['콘도르','알바트로스','이글','버디','파','보기','더블 보기','트리플 보기','쿼드러플 보기'][n+4]??(n>0?n+'오버파':-n+'언더파')
 }
-export type HoleDraft={par:number,nearest:string,values:string[]}
+// A default E and an explicitly selected E both follow par. Only the latter
+// counts as confirmed during a partial save. The marker lives in the draft only.
+export type HoleDraft={par:number,nearest:string,values:string[],confirmedE?:number[]}
+
+export function editQuickValue(d:HoleDraft,seat:number,value:string,unsaved:boolean):HoleDraft {
+  const next={...d,values:d.values.map((v,i)=>i===seat?value:v)}
+  const confirmed=(d.confirmedE??[]).filter(i=>i!==seat)
+  if(unsaved&&value==='E')confirmed.push(seat)
+  if(confirmed.length)next.confirmedE=confirmed
+  else delete next.confirmedE
+  return next
+}
+
+export function stepQuickValue(d:HoleDraft,seat:number,delta:1|-1):HoleDraft {
+  const v=d.values[seat]
+  if(!validValue(v))return d
+  const strokes=(v==='E'?d.par:Number(v))+delta
+  if(strokes<1||strokes>99)return d
+  return editQuickValue(d,seat,String(strokes),false)
+}
 
 export function holeDraft(r:Saved,h:number):HoleDraft {
   const q=r.quick!
@@ -51,7 +70,10 @@ export function saveQuickHole(r:Saved,h:number,draft:HoleDraft,skip=false){
   }
   draft.values.forEach((v,s)=>{
     const key=h+'-'+s
-    if(skip&&(v===''||(v==='E'&&r.scores[h][s]===null))){
+    // A formerly blocked field starts blank, so E there was always deliberate,
+    // including session drafts from before confirmedE was introduced.
+    const untouched=v==='E'&&r.scores[h][s]===null&&!q.blocked[key]&&!draft.confirmedE?.includes(s)
+    if(skip&&(v===''||untouched)){
       setScore(r,h,s,null,'skipped')
       if(!q.blocked[key]){q.blocked[key]=true;r.revision++}
     }else{
@@ -72,5 +94,22 @@ export function previewQuick(r:Saved,h:number,draft:HoleDraft) {
   if(!audit)return null
   const entries=report.entries.filter(e=>e.hole===h+1&&e.game!=='after')
   const delta=r.players.map((_,i)=>entries.reduce((n,e)=>n+(e.to===i?e.points:e.from===i?-e.points:0),0))
-  return {report,audit,delta,entries}
+  return {report,audit,delta,entries,applied:copy.quick!.applied}
+}
+
+export type QuickScope='hole'|'through'|'total'
+// Keep the amount and the rows explaining it together. The final handicap
+// belongs to the whole round, never to an individual hole or partial sum.
+export function quickScope(preview:NonNullable<ReturnType<typeof previewQuick>>,scope:QuickScope){
+  const {report,audit}=preview
+  const entries=scope==='hole'?preview.entries:scope==='total'?report.entries:
+    report.entries.filter(e=>e.hole<=audit.hole&&e.game!=='after')
+  const amounts=report.totals.map(()=>0)
+  for(const {from,to,points} of entries){
+    amounts[from]-=points
+    amounts[to]+=points
+  }
+  const label=scope==='hole'?audit.hole+'번 홀':scope==='through'?audit.hole+'번 홀까지':
+    '정산된 '+report.through+'홀 전체'+(preview.applied?' · 핸디캡 적용 후':'')
+  return {entries,amounts,label}
 }

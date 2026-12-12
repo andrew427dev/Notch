@@ -81,7 +81,7 @@ test('1280px desktop reflows to a 400% equivalent viewport and keeps point-game 
   await expect(page.getByRole('navigation',{name:'주요 메뉴'})).toBeVisible()
   await expect(button(page,'6홀 시작')).toBeVisible()
   await fits(page,320)
-  await button(page,'새 라운드').click()
+  await button(page,test.info().project.metadata.legacyHome?'새 라운드':'고급 경기 · 포인트').click()
   await expect(page).toHaveURL(/#\/setup$/)
   await expect(page.getByRole('heading',{name:'새 라운드',exact:true})).toBeVisible()
   await expect(button(page,'룰 편집')).toBeVisible()

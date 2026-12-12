@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaults} from '../src/engine.ts'
 import {QUICK_ENGINE,quickReport} from '../src/quick-engine.ts'
-import {holeDraft,previewQuick,saveQuickHole,scoreLabel,updateQuickPar,validValue} from '../src/quick-score.ts'
+import {editQuickValue,holeDraft,previewQuick,quickScope,saveQuickHole,scoreLabel,stepQuickValue,updateQuickPar,validValue} from '../src/quick-score.ts'
+import {normalizedName} from '../src/player-names.ts'
+import {opponentBalances,playerLabels} from '../src/result-share-data.ts'
 import {correction,finalize,setScore} from '../src/records.ts'
 
 function card() {
@@ -206,4 +208,83 @@ test('quick score: invalid inputs do not mutate existing scores, par or nearest 
   }
   for(const par of [2,6,3.5])assert.throws(()=>updateQuickPar(r,0,par))
   assert.deepEqual(r,old)
+})
+
+test('partial save distinguishes explicit and untouched E, even after skipping or restoring a draft',()=>{
+  for(const alreadySkipped of [true,false]){
+    const r=card()
+    if(alreadySkipped)saveQuickHole(r,0,holeDraft(r,0),true)
+    let d=editQuickValue(holeDraft(r,0),0,'E',true)
+    d=editQuickValue(d,1,'4',true)
+    d=editQuickValue(d,2,'E',true)
+    d=editQuickValue(d,2,'',true)
+    assert.deepEqual(d.confirmedE,[0])
+    saveQuickHole(r,0,JSON.parse(JSON.stringify(d)),true)
+    assert.deepEqual(r.scores[0],[4,4,null,null])
+    assert.deepEqual(r.quick.blocked,{'0-2':true,'0-3':true})
+    updateQuickPar(r,0,5)
+    assert.deepEqual(r.scores[0],[5,4,null,null])
+    const legacy=holeDraft(r,0)
+    legacy.values[2]='E'
+    saveQuickHole(r,0,legacy,true)
+    assert.deepEqual(r.scores[0],[5,4,5,null])
+  }
+})
+
+test('steppers reject invalid values and stop at 1 and 99; E is an explicit reset',()=>{
+  for(const v of ['','0','100','-1','1e2','abc']){
+    const d=editQuickValue(holeDraft(card(),0),0,v,true)
+    assert.equal(stepQuickValue(d,0,-1),d)
+    assert.equal(stepQuickValue(d,0,1),d)
+    const reset=editQuickValue(d,0,'E',true)
+    assert.equal(stepQuickValue(reset,0,-1).values[0],'3')
+    assert.equal(stepQuickValue(reset,0,1).confirmedE,undefined)
+  }
+  for(const [v,step] of [['1',-1],['99',1]]){
+    const d=editQuickValue(holeDraft(card(),0),0,v,true)
+    assert.equal(stepQuickValue(d,0,step),d)
+  }
+})
+
+test('nearest-only correction previews the applied handicap; a score or par change previews its removal',()=>{
+  const r=card()
+  r.players.pop()
+  r.scores=[[4,4,4],[3,3,3],[5,5,8]]
+  r.quick.applied=true
+  const nearest={...holeDraft(r,1),nearest:'id-B'}
+  const preview=previewQuick(r,1,nearest)
+  assert.equal(preview.applied,true)
+  assert.deepEqual(preview.report.before,[-2000,13000,-11000])
+  assert.deepEqual(preview.report.totals,[-3500,11500,-8000])
+  assert.deepEqual(quickScope(preview,'total').amounts,preview.report.totals)
+  assert.deepEqual(quickScope(preview,'through').amounts,[-5000,10000,-5000])
+  saveQuickHole(r,1,nearest)
+  assert.deepEqual(quickReport(r),preview.report)
+  for(const d of [{...nearest,par:4},{...nearest,values:['3','4','3']}]){
+    const changed=previewQuick(r,1,d),copy=structuredClone(r)
+    assert.equal(changed.applied,false)
+    saveQuickHole(copy,1,d)
+    assert.deepEqual(changed.report,quickReport(copy))
+    assert.deepEqual(changed.report.before,changed.report.totals)
+  }
+})
+
+test('the selected hole, through-hole and whole-round ledgers each reconcile with every opponent',()=>{
+  const r=card()
+  r.players.length=2
+  r.holes.forEach(h=>h.par=4)
+  r.scores=[[4,5],[5,4],[4,6]]
+  const preview=previewQuick(r,1,holeDraft(r,1))
+  for(const [scope,expected,label] of [['hole',[-1000,1000],'2번 홀'],['through',[0,0],'2번 홀까지'],['total',[2000,-2000],'정산된 3홀 전체']]){
+    const view=quickScope(preview,scope)
+    assert.deepEqual(view.amounts,expected)
+    assert.equal(view.label,label)
+    expected.forEach((amount,i)=>assert.equal(opponentBalances(view.entries,i).reduce((n,p)=>n+p.points,0),amount))
+  }
+})
+
+test('name matching collapses whitespace and Hangul composition differences without rewriting old rounds',()=>{
+  const players=[{name:'선수 이름'},{name:'  선수    이름 '.normalize('NFD')}]
+  assert.equal(normalizedName(players[0].name),normalizedName(players[1].name))
+  assert.deepEqual(playerLabels({players}),['1번 선수 이름','2번 선수 이름'])
 })

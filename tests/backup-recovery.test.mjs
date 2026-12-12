@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {finalRoundsForStats} from '../src/statistics.ts'
 import {defaults} from '../src/engine.ts'
 import {empty,setScore,finalize,exportBackup,parseBackup,applyBackup,copyPresetName,repairDuplicateRounds,mergeBackup,savePreset} from '../src/records.ts'
 import {readBackupSelection} from '../src/import-files.ts'
@@ -142,4 +143,51 @@ test('legacy backups detach only unverified preset links and preserve frozen led
     original.preset=ref
     assert.throws(()=>parseBackup(exportBackup(lib)),/프리셋 참조 형식/)
   }
+})
+
+test('changing only a favorite cannot duplicate a final round, alter local preferences or replace its checkpoint',()=>{
+  const local=empty(),r=round('same'),p=savePreset(local,'주말 규칙',r.rules)
+  r.preset={id:p.id,version:1}
+  r.scores=r.scores.map(()=>[4,5])
+  finalize(r);local.rounds.push(r)
+  const incoming=parseBackup(exportBackup(local))
+  p.favorite=true
+  const before=structuredClone(local)
+  for(let i=0;i<2;i++){
+    const m=mergeBackup(local,incoming)
+    assert.deepEqual([m.added,m.skipped,m.conflicts],[0,2,0])
+    assert.equal(applyBackup(local,incoming,'merge'),false)
+    assert.deepEqual(local,before)
+    assert.deepEqual(finalRoundsForStats(local.rounds).map(r=>r.final.totals),[[9,-9]])
+  }
+  // Replacement remains a faithful restore, including the old favorite state.
+  assert.equal(applyBackup(local,incoming,'replace'),true)
+  assert.deepEqual(local,incoming)
+})
+
+test('a preset alias only rewires new rounds and does not clone an unchanged parent',()=>{
+  const local=empty(),r=round('original'),p=savePreset(local,'기본',r.rules)
+  p.id='rule';r.preset={id:p.id,version:1}
+  r.scores=r.scores.map(()=>[4,5])
+  finalize(r);local.rounds.push(r)
+  const incoming=parseBackup(exportBackup(local))
+  const later=defaults();later.games[0].unit=10
+  savePreset(local,'개정',later,p.id)
+  const child=structuredClone(r)
+  child.id='corrected';child.previous=r.id;delete child.final
+  setScore(child,0,0,6);finalize(child);incoming.rounds.unshift(child)
+  const first=mergeBackup(local,incoming)
+  assert.deepEqual(first.data.rounds.map(r=>[r.id,r.preset.id,r.previous]),[
+    ['original','rule',undefined],['corrected','rule~1','original']])
+  assert.deepEqual(finalRoundsForStats(first.data.rounds).map(r=>r.id),['corrected'])
+  assert.deepEqual(parseBackup(exportBackup(first.data)),first.data)
+  assert.equal(mergeBackup(first.data,incoming).added,0)
+  // A different parent history must remain linked to its own child.
+  const changed=structuredClone(incoming)
+  changed.rounds[1].events.push({source:'복구',seat:0,hole:1,before:4,after:4})
+  const second=mergeBackup(first.data,changed)
+  assert.equal(second.data.rounds.length,4)
+  assert.equal(second.data.rounds.at(-1).previous,'original~1')
+  assert.equal(second.data.rounds.at(-1).preset.id,'rule~1')
+  assert.equal(mergeBackup(second.data,changed).added,0)
 })

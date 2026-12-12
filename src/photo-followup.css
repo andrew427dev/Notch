@@ -59,3 +59,12 @@
   .photo-grid .photo-review .actions button[aria-pressed=true]{outline:2px solid Highlight}
   .photo-grid :is(button,select,input,summary):focus-visible{outline-color:Highlight}
 }
+.photo-grid .photo-review :is(section,div).photo-adjusted{
+  display:grid;gap:9px;min-width:0;grid-template-columns:minmax(0,1fr)
+}
+.photo-grid .photo-adjusted h3{margin:0;padding:0}
+.photo-grid .photo-adjusted button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.photo-grid .photo-adjusted .actions button:nth-child(3){grid-column:1/-1}
+@media(max-width:420px){
+  .photo-grid .photo-adjusted .actions{grid-template-columns:minmax(0,1fr)}
+}

@@ -97,7 +97,7 @@ for (const [width,height] of [[320,568],[390,844],[844,390],[1360,830],[1720,123
       expect(boxes.quick.top).toBeGreaterThan(boxes.card.bottom)
       expect(boxes.nav).toBeGreaterThanOrEqual(44)
     }
-    await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+    await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
     await expect(page.getByRole('heading',{name:'새 라운드'})).toBeVisible()
   })
 }

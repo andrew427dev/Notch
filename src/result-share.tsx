@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {Saved} from './records'
-import {resultShareText,resultShareFilename,wrapShareLines,type RoundReport} from './result-share-data.ts'
+import {resultShareText,resultShareFilename,wrapShareLines,playerLabels,type RoundReport} from './result-share-data.ts'
+import {gameSummary,activeRuleNotes} from './setup-summary.ts'
 import './result-share.css'
 
 export async function resultImage(text:string):Promise<Blob>{
@@ -65,7 +66,14 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
       if(request===generation.current)setMessage('기기 공유 창을 완료했습니다.')
     }catch(error){if(request===generation.current&&(error as Error).name!=='AbortError')setError('기기 공유를 완료하지 못했습니다. 텍스트 복사 또는 이미지 저장을 사용하세요.')}
   }
-  return <details className="result-share" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+  const notes=round.quick?[]:activeRuleNotes(round.rules,round.engine)
+  return <>
+  {!round.quick&&<details className="result-rules">
+    <summary>적용한 게임과 정산 규칙</summary>
+    <p>{round.rules.basis==='net'?'네트':'총타'} 기준 · {gameSummary(round.rules,playerLabels(round))}</p>
+    {notes.length>0&&<ul className="rule-summary">{notes.map((note,i)=><li key={i}>{note}</li>)}</ul>}
+  </details>}
+  <details className="result-share" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>결과 공유</summary>
     {open&&<>
       <p>내용을 확인한 뒤 복사하거나 이미지로 저장하세요. 공개 링크를 만들지 않습니다.</p>
@@ -80,5 +88,5 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
       {image&&image.text===text&&<figure className="share-image"><img src={image.url} alt="위 미리보기와 같은 내용의 Notch 결과 이미지"/><figcaption>선수 이름·정산 방향·반영 홀을 확인하세요.</figcaption><button type="button" onClick={saveImage}>PNG 이미지 저장</button></figure>}
       {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
     </>}
-  </details>
+  </details></>
 }

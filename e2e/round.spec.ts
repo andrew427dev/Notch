@@ -10,7 +10,7 @@ async function navigate(page:Page,name:string){
   }else await direct.click()
 }
 async function create(page:Page){
-  await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.goto('/');await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByLabel('코스 이름').fill('검증 코스');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await expect(page.getByRole('heading',{name:'실시간 스코어카드'})).toBeVisible()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')
@@ -97,7 +97,7 @@ test('preset reuse, snapshot, offline reload, frozen report and backup restore',
   await navigate(page,'라운드 기록');await page.getByRole('button',{name:'백업 및 복원'}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기'}).click();const path=await (await download).path()
   origin.available=true
-  const fresh=await browser.newContext({baseURL:origin.url});try{const p=await fresh.newPage();await p.goto('/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto('/#/history');await p.getByRole('button',{name:'최신 확정본 보기',exact:true}).click();await expect(p.getByRole('region',{name:'선택한 선수의 상대별 장부'}).locator(':scope > strong')).toHaveText('+90 P')}finally{await fresh.close()}
+  const fresh=await browser.newContext({baseURL:origin.url});try{const p=await fresh.newPage();await p.goto('/#/backup');await p.locator('input[type=file]').setInputFiles(path!);await p.getByRole('button',{name:'병합 확인'}).click();await expect(p.getByText('복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',{exact:true})).toBeVisible();await p.goto('/#/history');await p.getByRole('button',{name:'통계 반영본 보기',exact:true}).click();await expect(p.getByRole('region',{name:'선택한 선수의 상대별 장부'}).locator(':scope > strong')).toHaveText('+90 P')}finally{await fresh.close()}
 })
 test('multiple local OCR images require review before atomic score import',async({page})=>{
   await create(page);await page.getByRole('button',{name:'사진에서 가져오기'}).click()
@@ -115,7 +115,7 @@ test('320 pixel viewport and unloaded score are distinct',async({page})=>{
   await page.getByRole('button',{name:/^(?:현재 홀 저장·결과 보기|파로 채우고 결과 보기|결과 보기)$/,exact:true}).click();await expect(page.getByRole('button',{name:'결과 확정'})).toBeDisabled()
 })
 test('auto-map second-nine headers and warn when the photographed total differs',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.goto('/');await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByLabel('코스 이름').fill('후반');await page.getByLabel('홀 수',{exact:true}).selectOption('18');await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByRole('button',{name:'사진에서 가져오기'}).click()
   const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1001;c.height=241;const ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='black';ctx.font='40px Arial'
@@ -223,7 +223,7 @@ test('two tabs keep the stored score and let the player discard or explicitly re
 test('screen relative input, assist metadata, theme and local persistence',async({page})=>{
   await page.emulateMedia({colorScheme:'light'})
   await page.goto('/')
-  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByRole('radio',{name:'스크린',exact:true}).check()
   await page.getByLabel('코스 이름').fill('스크린 검산')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
@@ -269,7 +269,7 @@ test('dark digital scorecard recognizes E, +1 and -1 as gross candidates',async(
 
 test('personal simulator card reads both nines, ignores putts and preserves par until approval',async({page})=>{
   await page.goto('/')
-  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByLabel('코스 이름').fill('실물 카드 검산')
   await page.getByRole('radio',{name:'스크린',exact:true}).check()
   await page.getByLabel('홀 수',{exact:true}).selectOption('18')
@@ -323,7 +323,7 @@ test('new offline shell takes over with an older editing tab still open',async({
   origin.legacy=true
   await page.goto(origin.url)
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
-  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByLabel('코스 이름').fill('진행 중인 입력')
   const other=await context.newPage()
   await other.goto(origin.url)

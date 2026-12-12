@@ -26,11 +26,11 @@
   border-radius: 11px;
   line-height: 1.35;
 }
-.quick-live :is(button,input,summary,.ql-scorecard):focus-visible {
+.quick-live :is(button,input,select,summary,.ql-scorecard):focus-visible {
   outline: 3px solid var(--action);
   outline-offset: 2px;
 }
-.quick-live :is(button,input,summary) { scroll-margin-block: 18px 145px }
+.quick-live :is(button,input,select,summary,details) { scroll-margin-block: 18px 145px }
 .quick-live :is(.ql-grid,.ql-input,.ql-side,.ql-player,.ql-person,.ql-won,.ql-top,.ql-title>div,.ql-near,.ql-footer) { min-width: 0 }
 
 /* Current hole and course progress */
@@ -83,7 +83,7 @@
 .ql-grid { gap: 14px }
 .ql-input { gap: 8px }
 .ql-intro { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap }
-.ql-intro>div { background: var(--tint); border-radius: 13px; display: flex; gap: 2px; padding: 3px }
+.ql-intro>div { background: var(--tint); border-radius: 13px; display: flex; gap: 2px; padding: 3px; max-width: 100%; flex-wrap: wrap }
 .ql-intro button { padding: 6px 14px; font-size: 14px; background: transparent; color: var(--muted); border: 0 }
 .ql-intro button[aria-pressed=true], .ql-near button[aria-pressed=true], .ql-map button[aria-current] {
   color: var(--on-action);
@@ -174,6 +174,8 @@
 .ql-near p { margin: 4px 0 10px }
 .ql-near>div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(90px,100%),1fr)); gap: 6px }
 .ql-near button { font-size: 14px }
+.ql-near .ql-no-near { width: 100%; margin-bottom: 9px }
+.ql-near button span { font-weight: 550; font-size: 13px }
 .ql-input .ql-hint { padding-inline: 2px }
 
 /* Breakdown and correction */
@@ -196,6 +198,19 @@
 .ql-side summary { font-size: 15px }
 .ql-side p { font-size: 14px; line-height: 1.6; color: var(--muted) }
 .ql-side .ql-review p { color: var(--ink) }
+.quick-live .ql-basis { color: var(--action); font-size: 14px; font-weight: 700 }
+.ql-change small { display: block; font-size: 13px; color: var(--muted) }
+.ql-change strong { color: var(--action) }
+.ql-detail { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; min-width: 0 }
+.ql-detail>div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.ql-detail select {
+  flex: 1 1 94px; min-width: 0; max-width: 100%; min-height: 44px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--input-line);
+  border-radius: 10px; font-size: 16px; padding-inline: 6px;
+}
+.ql-detail strong { text-align: right }
+.ql-detail details { background: var(--tint); padding-inline: 9px }
+.ql-detail summary { font-size: 14px }
 .ql-other { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
 .ql-other button { font-size: 14px }
 .ql-map>div:first-of-type { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(76px,100%),1fr)); gap: 5px }

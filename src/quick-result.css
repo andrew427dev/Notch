@@ -119,3 +119,52 @@
   .quick-result .qr-head{border:1px solid CanvasText}
   .quick-result .qr-person>summary::after{border-color:ButtonText}
 }
+
+.quick-result .qr-rates{
+  width:min(92vw,550px);
+  max-height:90vh;
+  max-height:90dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--line);
+  border-radius:20px;
+  color:var(--ink);
+  background:var(--surface);
+  padding:clamp(14px,4vw,24px);
+}
+.quick-result .qr-rates[open]{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+}
+.quick-result .qr-rates::backdrop{background:rgb(7 25 17/.54)}
+.qr-rate-heading,.qr-rate-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qr-rate-heading h2{font-size:1.2rem;line-height:1.25}
+.qr-rate-heading button{flex-shrink:0}
+.qr-rate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:12px}
+.qr-rate-grid>div{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px}
+.qr-rate-grid label{font-size:.9375rem;font-weight:650}
+.qr-rate-input{display:flex;gap:6px;align-items:center}
+.qr-rate-input input{
+  min-width:0;
+  width:100%;
+  min-height:46px;
+  font-size:max(1rem,16px);
+  padding:8px 10px;
+  border:1px solid var(--input-line);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--ink);
+  text-align:right;
+  font-weight:650;
+}
+.qr-rate-input input[aria-invalid=true]{border-color:var(--warn)}
+.quick-result .qr-rate-input:has([aria-invalid=true])+small{color:var(--warn)}
+.qr-rate-preview{display:grid;gap:7px;grid-template-columns:minmax(0,1fr);background:var(--qr-wash);border-radius:14px;padding:12px}
+.qr-rate-preview h3{padding:0}
+.qr-rate-diff{border-top:1px solid var(--line);padding-top:8px}
+.qr-rate-diff strong[data-sign="1"]{color:var(--qr-plus)}
+.qr-rate-diff strong[data-sign="-1"]{color:var(--qr-minus)}
+.qr-rate-diff .qr-line+ .qr-line{font-size:.875rem;color:var(--muted);margin-top:4px}
+.qr-rate-actions{flex-wrap:wrap}
+.qr-rate-actions .qr-action{flex:1 0 min(100%,10rem)}

@@ -6,7 +6,7 @@ import {Btn,Field,Num,Row,games} from './fields'
 import {removeSetupPlayer,nextPlayerName} from './ux-improvements'
 import {setupErrors} from './ux'
 import {editCourse,reviewCourse,type CourseDraft,type CourseEdit} from './edit-conflicts'
-import {activeRuleNotes,gameSummary} from './setup-summary'
+import {activeRuleNotes,gameSummary,eighteenReason} from './setup-summary'
 import './setup-design.css'
 
 export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:number,key:'par'|'si',value:number)=>void}){
@@ -18,6 +18,8 @@ export function CourseFields({holes,onChange}:{holes:Saved['holes'],onChange:(i:
 export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:{round:Saved,db:Library,update:(f:(r:Saved)=>void)=>void,resize:(n:number)=>void,edit:()=>void,start:()=>void,creating:boolean,courseNotice:string}){
   const errors=setupErrors(round)
   const names=playerLabels(round)
+  const requires18=eighteenReason(round.rules)
+  const summary=gameSummary(round.rules,names)
   const [ruleChange,setRuleChange]=useState('')
   const canReset=!sameJson(round.rules,defaults())
   function choosePreset(id:string){
@@ -25,11 +27,23 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
     const preset=db.presets.find(p=>p.id===id&&!p.deleted)
     const version=preset?.revisions.at(-1)
     if(preset&&version){
+      const reason=round.holes.length===9?eighteenReason(version.rules):''
+      const seats=Math.min(8,Math.max(2,...version.rules.games.flatMap(g=>g.pair&&['match','nassau'].includes(g.type)?g.pair.map(i=>i+1):[])))
+      const extra=seats-round.players.length
+      if((reason||extra>0)&&!window.confirm([
+        reason&&`${reason} 규칙을 적용하려면 18홀이 필요합니다.`,
+        extra>0&&`대결 선수 ${extra}명을 추가합니다.`,
+        reason?'현재 설정을 유지하고 후반 9홀을 추가할까요?':'선수를 추가하고 이 프리셋을 적용할까요?'
+      ].filter(Boolean).join(' ')))return
+      if(reason)resize(18)
+      const players=[...round.players]
+      while(players.length<seats)players.push({id:crypto.randomUUID(),name:nextPlayerName(players),handicap:0})
       update(d=>{
         d.rules=structuredClone(version.rules)
         d.preset={id:preset.id,version:version.version}
+        if(extra>0)d.players=players
       })
-      setRuleChange('')
+      setRuleChange([reason&&`${reason} 규칙에 맞춰 18홀로 전환했습니다. 기존 파와 난도는 유지했습니다.`,extra>0&&`대결 선수 ${extra}명의 이름을 확인하세요.`].filter(Boolean).join(' '))
     }else if(!id){
       update(d=>{delete d.preset})
       setRuleChange('프리셋 연결을 해제했습니다. 현재 룰은 그대로 유지됩니다.')
@@ -64,14 +78,14 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
     <section className="setup-overview" aria-label="시작 전 설정 요약"><h2>이번 라운드</h2><dl>
       <div><dt>코스</dt><dd>{round.title.trim()||'코스 이름 입력 필요'} · {round.environment==='screen'?'스크린':'필드'} · {round.holes.length}홀</dd></div>
       <div><dt>선수</dt><dd>{round.players.length}명 · {round.players.map((p,i)=>p.name.trim()?names[i]:`${i+1}번 이름 입력 필요`).join(' · ')}</dd></div>
-      <div><dt>룰</dt><dd>{round.rules.games.map(g=>games[g.type]).join(' + ')} · {round.rules.basis==='gross'?'총타':'네트'}</dd></div>
+      <div><dt>룰</dt><dd>{round.rules.games.length===1&&round.rules.games[0].type==='stroke'?`스트로크 · ${round.rules.basis==='gross'?'총타':'네트'} · 1타당 ${round.rules.games[0].unit} P`:`${round.rules.basis==='gross'?'총타':'네트'} · ${summary}`}</dd></div>
     </dl><div className="setup-jumps" aria-label="설정 항목 이동"><Btn onClick={()=>jump('setup-course')}>코스 확인</Btn><Btn onClick={()=>jump('setup-players')}>선수 확인</Btn><Btn onClick={()=>jump('setup-rules')}>룰 확인</Btn></div></section>
     <div className="setup-grid">
       <section className="form-panel setup-section" id="setup-course" tabIndex={-1} aria-labelledby="setup-course-title"><div className="setup-heading"><span aria-hidden="true">1</span><h2 id="setup-course-title">코스</h2></div>
         <fieldset className="segmented"><legend>라운드 환경</legend>{(['field','screen'] as const).map(env=><label key={env}><input type="radio" name="environment" checked={round.environment===env} onChange={()=>update(d=>{d.environment=env})}/>{env==='field'?'필드':'스크린'}</label>)}</fieldset>
         <Field label="코스 이름" error={attempted?errors.title:undefined}><input value={round.title} placeholder="예) 남서울 CC" maxLength={80} required onChange={e=>update(d=>{d.title=e.target.value})}/></Field>
         <Field label="날짜" error={attempted?errors.date:undefined}><input type="date" value={round.date} required onChange={e=>update(d=>{d.date=e.target.value})}/></Field>
-        <Field label="홀 수"><select value={round.holes.length} onChange={e=>resize(+e.target.value)}><option>9</option><option>18</option></select></Field>
+        <Field label="홀 수" hint={requires18?`${requires18} 규칙은 18홀에서 사용할 수 있습니다.`:undefined}><select value={round.holes.length} onChange={e=>resize(+e.target.value)}><option disabled={!!requires18}>9</option><option>18</option></select></Field>
         <div className="course-summary"><strong>{round.holes.every(h=>h.par===4)?'현재 전 홀 PAR 4 · 기본 코스':`코스 파 합계 ${round.holes.reduce((s,h)=>s+(Number.isFinite(h.par)?h.par:0),0)}`}</strong><p>기본 E는 각 홀의 파로 저장됩니다. 실제 코스의 파와 난도를 확인하세요.</p></div>
         {courseNotice&&<p role="status">{courseNotice}</p>}
         <details open={!!attempted&&Object.keys(errors).some(k=>k.startsWith('par-')||k.startsWith('si-'))||undefined}><summary>홀별 파와 난도</summary><CourseFields holes={round.holes} onChange={(i,key,n)=>update(d=>{d.holes[i][key]=n})}/></details>
@@ -95,7 +109,7 @@ export function Setup({round,db,update,resize,edit,start,creating,courseNotice}:
           <p>이번 라운드에 총타 스트로크 1타당 1 P만 적용합니다. 다른 게임과 추가 규칙은 해제되며 선수와 코스, 저장된 프리셋은 유지됩니다.</p>
           <Btn onClick={resetRules}>기본값 적용</Btn>
         </details>}
-        <p>{round.rules.basis==='gross'?'총타 기준 · 플레이 핸디를 차감하지 않습니다.':'Net 기준 · 선수의 플레이 핸디를 홀 난도에 따라 차감합니다.'}</p><Row label="적용 게임" value={gameSummary(round.rules)}/>
+        <p>{round.rules.basis==='gross'?'총타 기준 · 플레이 핸디를 차감하지 않습니다.':'Net 기준 · 선수의 플레이 핸디를 홀 난도에 따라 차감합니다.'}</p><Row label="적용 게임" value={summary}/>
         <section className="active-rules" aria-label="적용 중인 추가 규칙"><h3>추가 규칙</h3>{notes.length?<ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul>:<p>후핸디·배판·보너스·한도 없이 기본 게임으로 계산합니다.</p>}</section><Btn onClick={edit}>룰 편집</Btn>
         <p className="field-hint">기록은 현재 브라우저·이 주소에 저장됩니다. 기기를 옮길 때는 기록의 백업·복원을 사용하세요.</p>
       </section>

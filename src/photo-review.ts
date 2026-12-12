@@ -2,8 +2,39 @@ import {playerLabels} from './result-share-data.ts'
 import type {Cell} from './vision.ts'
 import type {Saved} from './records.ts'
 
-export type PhotoChoice = {manual:string} | {cell:Cell,hash:string}
+export type PhotoChoice = {manual:string} | {cell:Cell,hash:string,alternatives?:string[]}
 export type PhotoCoordinate = {hole:number,seat:number}
+
+// A score may occur on two cards with different par evidence. A provisional
+// group selection asks the player to identify the source before applying.
+export function selectedPhotoPars(choices:Record<string,PhotoChoice>){
+  const pars=new Map<number,Set<number>>()
+  for(const choice of Object.values(choices)){
+    if('manual' in choice||choice.alternatives||choice.cell.par===undefined)continue
+    const {hole,par}=choice.cell
+    const options=pars.get(hole)??new Set<number>()
+    options.add(par)
+    pars.set(hole,options)
+  }
+  return pars
+}
+
+// Manual gross scores belong to a specific player/hole. They survive region
+// changes, unlike image evidence. Keep a previous OCR approval only when the
+// same source returned exactly the same candidate at that coordinate.
+export function retainedPhotoChoices(choices:Record<string,PhotoChoice>,pages:{hash:string,cells?:Cell[]}[]){
+  const byHash=new Map(pages.map(p=>[p.hash,p.cells]))
+  const next:Record<string,PhotoChoice>={}
+  for(const [key,choice] of Object.entries(choices)){
+    if('manual' in choice){next[key]=choice;continue}
+    if(choice.alternatives)continue
+    const old=choice.cell,cell=byHash.get(choice.hash)?.find(c=>c.hole===old.hole&&c.seat===old.seat)
+    if(cell&&cell.value===old.value&&cell.par===old.par&&cell.notation===old.notation&&cell.raw===old.raw&&cell.confidence===old.confidence&&cell.bbox.every((n,i)=>n===old.bbox[i])){
+      next[key]={hash:choice.hash,cell}
+    }
+  }
+  return next
+}
 
 export function validPhotoScore(value:string|undefined){
   return /^[1-9]\d?$/.test(value??'')

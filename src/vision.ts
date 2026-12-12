@@ -1,4 +1,5 @@
 import {grossFromText,type Notation} from './score.ts'
+import {photoQuality,tiltedGrid} from './photo-quality.ts'
 import {checkPhotoSize} from './photo-limits.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
@@ -152,7 +153,7 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   if(g.layout==='personal'||g.layout==='auto'){
     const result=readPersonalCard(pixels,g,ox,oy)
     if(result){if(holes!==18)throw Error('전후반 개인 카드는 18홀 라운드에서 가져오세요.')
-      return {...result,canvas,detected:[9,2]}}
+      return {...result,canvas,detected:[9,2],quality:photoQuality(result.cells,false,result.cells.some(({bbox:[x,y,bw,bh]})=>x<ox||y<oy||x+bw>ox+w||y+bh>oy+h))}}
     if(g.layout==='personal')throw Error('두 구간의 홀 헤더를 찾지 못했습니다. 표 영역을 확인하거나 일반 표를 선택하세요.')
   }
   const mask=binary(pixels,g.polarity==='dark')
@@ -199,5 +200,9 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
     }
     cells.push(...rowCells)
   }
-  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1]}
+  const skewed=tiltedGrid(mask,w,h,g.rows)
+  const incomplete=(count:number,expected:number)=>(count>0||Math.max(bx.length,by.length)>=3)&&count<expected+1
+  const partial=(g.auto&&(incomplete(bx.length,g.cols)||incomplete(by.length,g.rows)))||
+    cells.length<Math.min(g.order.length,g.rows-g.firstRow)*Math.min(holes-firstHole,g.cols-g.firstCol-Number(!!g.total))
+  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1],quality:photoQuality(cells,skewed,partial)}
 }

@@ -23,3 +23,5 @@
 .result-share .share-options input{accent-color:var(--action);margin:0}
 .result-share small{color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
 .result-share .share-image{margin-top:8px}
+.result-rules{min-width:0;overflow-wrap:anywhere}
+.result-rules p,.result-rules li{font-size:14px;line-height:1.55}

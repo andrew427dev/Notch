@@ -11,7 +11,7 @@ for (const target of targets.filter(t => t.type === 'page' && t.url.startsWith(r
         id: 1,
         method: 'Runtime.evaluate',
         params: {
-          expression: "({url:location.href,heading:document.querySelector('h1')?.innerText,ready:[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='새 라운드'),standalone:matchMedia('(display-mode: standalone)').matches,visible:document.visibilityState==='visible'})",
+          expression: "({url:location.href,heading:document.querySelector('h1')?.innerText,ready:[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='고급 경기 · 포인트'),standalone:matchMedia('(display-mode: standalone)').matches,visible:document.visibilityState==='visible'})",
           returnByValue: true
         }
       }))

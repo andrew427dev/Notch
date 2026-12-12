@@ -20,7 +20,7 @@ test('setup and rule drafts survive home and reload, preserving both halves and 
   await page.getByLabel('홀 수',{exact:true}).selectOption('18');await page.getByText('홀별 파와 난도',{exact:true}).click()
   await page.getByLabel('1번 파',{exact:true}).fill('3');await page.getByLabel('10번 파',{exact:true}).fill('5')
   await page.getByLabel('홀 수',{exact:true}).selectOption('9');await home(page)
-  await page.getByRole('button',{name:'새 라운드',exact:true}).click()
+  await page.getByRole('button',{name:test.info().project.metadata.legacyHome?'새 라운드':'고급 경기 · 포인트',exact:true}).click()
   await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'이어서 작성',exact:true}).click()
   await expect(page.getByLabel('코스 이름')).toHaveValue('보존할 코스');await page.reload()
   await page.getByText('홀별 파와 난도',{exact:true}).click()
@@ -103,8 +103,8 @@ test('a failed recovery-copy write aborts replacement and preserves current reco
 test('initial storage refusal offers a safe retry without clearing existing data',async({page})=>{
   await page.addInitScript(()=>{const open=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...args){IDBFactory.prototype.open=open;throw new DOMException('테스트 저장소 거부','SecurityError')}})
   await page.goto('/');await expect(page.getByRole('heading',{name:'기록을 열지 못했습니다',exact:true})).toBeVisible()
-  await page.getByRole('button',{name:'다시 시도',exact:true}).click();await expect(page.getByRole('button',{name:'새 라운드',exact:true})).toBeVisible()
-  await page.getByRole('button',{name:'새 라운드',exact:true}).click();await expect(page).toHaveTitle('새 라운드 · Notch');await expect(page.getByRole('heading',{level:1})).toBeFocused()
+  await page.getByRole('button',{name:'다시 시도',exact:true}).click();await expect(page.getByRole('button',{name:test.info().project.metadata.legacyHome?'새 라운드':'고급 경기 · 포인트',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:test.info().project.metadata.legacyHome?'새 라운드':'고급 경기 · 포인트',exact:true}).click();await expect(page).toHaveTitle('새 라운드 · Notch');await expect(page.getByRole('heading',{level:1})).toBeFocused()
 })
 
 test('history keeps search, return focus and correction families, and all-participant statistics explain scope',async({page})=>{

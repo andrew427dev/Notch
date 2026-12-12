@@ -196,20 +196,20 @@ export function validateBackup(o:unknown,onRepair?:BackupRepairNotice):Library{
 export function mergeBackup(base:Library,incoming:Library){
   const next=structuredClone(base),presetIds=new Map<string,string>(),roundIds=new Map<string,string>()
   let added=0,skipped=0,conflicts=0
-  function collection<T extends {id:string}>(target:T[],source:T[]){
+  function collection<T extends {id:string}>(target:T[],source:T[],equal:(a:T,b:T)=>boolean=sameJson){
     const existing=new Map(target.map(item=>[item.id,item]))
     // An alias may represent only one incoming record, and must never take
     // the original ID of another (including an ID repaired during parsing).
     const reserved=new Set(source.map(item=>item.id))
     return (item:T)=>{
       let id=item.id, prior=existing.get(id)
-      if(prior&&!sameJson(prior,item)){
+      if(prior&&!equal(prior,item)){
         for(let n=1;;n++){
           const suffix='~'+n
           id=item.id.slice(0,200-suffix.length)+suffix
           if(reserved.has(id))continue
           prior=existing.get(id)
-          if(!prior||sameJson({...prior,id:item.id},item))break
+          if(!prior||equal({...prior,id:item.id},item))break
         }
         reserved.add(id)
       }
@@ -220,8 +220,12 @@ export function mergeBackup(base:Library,incoming:Library){
       return id
     }
   }
-  const addPreset=collection(next.presets,incoming.presets)
+  // A favorite is a local preference, not a separate revision of a rule.
+  // Full replacement still imports all preferences exactly as backed up.
+  const addPreset=collection(next.presets,incoming.presets,(a,b)=>
+    sameJson({...a,favorite:undefined},{...b,favorite:undefined}))
   for(const preset of incoming.presets)presetIds.set(preset.id,addPreset(preset))
+  const localRounds=new Map(base.rounds.map(r=>[r.id,r]))
   const addRound=collection(next.rounds,incoming.rounds)
   const sourceRounds=new Map(incoming.rounds.map(r=>[r.id,r]))
   for(const round of incoming.rounds){
@@ -239,7 +243,13 @@ export function mergeBackup(base:Library,incoming:Library){
     for(const r of path.reverse()){
       const copy={...r}
       if(r.previous)copy.previous=roundIds.get(r.previous)
-      if(r.preset)copy.preset={...r.preset,id:presetIds.get(r.preset.id)??r.preset.id}
+      // A new preset name or later rule revision may require a preset alias.
+      // Compare the exact stored event/ledger and resolved parent first. A
+      // different parent still creates a separate branch even for equal scores.
+      if(r.preset){
+        const id=presetIds.get(r.preset.id)??r.preset.id
+        if(id!==r.preset.id&&!sameJson(localRounds.get(r.id),copy))copy.preset={...r.preset,id}
+      }
       roundIds.set(r.id,addRound(copy))
     }
   }

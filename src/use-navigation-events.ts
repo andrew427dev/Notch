@@ -34,7 +34,7 @@ export function useNavigationEvents({routeRef,approvedHash,trail,returnPosition,
       routeRef.current=next;setRoute(next);error('');notice('')
     }
     const links=(event:MouseEvent)=>{const a=(event.target as Element).closest?.('a[href^="#/"]');if(!a||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const [s,id]=a.getAttribute('href')!.slice(2).split('/');navRef.current(s as Screen,id)}
-    const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||ruleSaveLock.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty]')){event.preventDefault();event.returnValue=''}}
+    const unload=(event:BeforeUnloadEvent)=>{if(photoDirty.current||courseDirty.current||ruleSaveLock.current||Object.values(draftStorageFailed.current).some(Boolean)||advanceLock.current||document.querySelector('[data-score-input][data-dirty],[data-rule-draft][data-dirty], dialog.qr-rates[open][data-dirty="true"]')){event.preventDefault();event.returnValue=''}}
     addEventListener('hashchange',hash);document.addEventListener('click',links);addEventListener('beforeunload',unload)
     if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('오프라인 사용을 준비하지 못했습니다. 설치·도움말에서 연결 상태를 확인하세요.'))
     return()=>{removeEventListener('hashchange',hash);document.removeEventListener('click',links);removeEventListener('beforeunload',unload)}

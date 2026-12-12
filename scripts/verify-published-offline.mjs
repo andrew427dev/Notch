@@ -31,7 +31,7 @@ try {
         if(!disconnected)throw Error('Network is reachable during the offline check')
         await app.reload({waitUntil:'domcontentloaded'})
         await app.getByRole('heading',{name:'나의 라운드'}).waitFor()
-        await app.getByRole('button',{name:'새 라운드',exact:true}).click()
+        await app.getByRole('button',{name:/^(새 라운드|고급 경기 · 포인트)$/}).click()
         await app.getByRole('heading',{name:'새 라운드',exact:true}).waitFor()
         console.log('Returning and offline visits passed',engine.name(),address)
       } catch(error) {

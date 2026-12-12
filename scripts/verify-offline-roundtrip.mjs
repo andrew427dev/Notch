@@ -74,7 +74,7 @@ export async function verifyOfflineRoundtrip(browser, address, cacheVersion) {
     await page.goto(origin)
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
     expect(await page.evaluate(key => caches.has(key), cacheVersion)).toBe(true)
-    await page.getByRole('button', {name:'새 라운드', exact:true}).click()
+    await page.getByRole('button', {name:/^(새 라운드|고급 경기 · 포인트)$/}).click()
     await page.getByLabel('코스 이름').fill('가상 오프라인 복구 점검')
     await page.getByRole('button', {name:'라운드 시작', exact:true}).click()
     await expect(page.getByRole('heading', {name:'실시간 스코어카드'})).toBeVisible()

@@ -5,6 +5,7 @@ import type {Saved} from './records'
 import {playerLabels} from './result-share-data'
 import {scoreLabel} from './quick-score'
 import {scoreSubtotal,ruleSummary} from './ux-improvements'
+import {eighteenReason,gameSummary} from './setup-summary'
 import {readableReason} from './ux'
 import {Field,Select,games} from './fields'
 
@@ -19,13 +20,15 @@ export function RuleGuide({rules,expanded=false,context}:{rules:Rules;expanded?:
  const count=context?.players.length??Math.max(4,...rules.games.flatMap(g=>(g.pair??[]).map(s=>s+1)))
  const players=context?.players??Array.from({length:count},(_,i)=>({id:String(i),name:String.fromCharCode(65+i),handicap:0}))
  const names=playerLabels({players})
- const holes=context?.holes??Array.from({length:18},(_,i)=>({par:4,si:i+1}))
+ const expand=context?.holes.length===9&&eighteenReason(rules)
+ const holes=context&&!expand?context.holes:Array.from({length:18},(_,i)=>context?.holes[i]??{par:4,si:i+1})
  const scores=holes.map((hole,h)=>players.map((_,s)=>h===0?hole.par-1+s:hole.par))
  let example:string, first:ReturnType<typeof calculate>|undefined
  try{const result=calculate({holes,players,scores,rules});first=calculate({holes,players,scores:scores.map((row,h)=>h===0?row:row.map(()=>null)),rules});example=names.map((name,i)=>name+' '+result.totals[i]+' P').join(' · ')
  for(const pts of Object.values(result.stable))example+=' / 경기점수 '+pts.join(' · ')}catch(e){example=(e as Error).message}
  return <details open={expanded||undefined}><summary>룰 설명과 계산 예시</summary>{rules.games.map(g=><p key={g.id}><b>{games[g.type]}</b> · {explanations[g.type][1]}</p>)}
- <p>{rules.games.map(g=>games[g.type]+' '+(g.type==='nassau'?g.segments?.join('/')+' P':g.type==='stableford'?'경기 점수':g.unit+' P')).join(' · ')}</p>
+ <p>{rules.games.length===1&&rules.games[0].type==='stroke'?'스트로크 '+rules.games[0].unit+' P':gameSummary(rules,names)}</p>
+ {expand&&<p>18홀 전환 예시입니다. 추가 홀은 파4로 가정합니다.</p>}
  <ul className="rule-summary">{ruleSummary(rules).map((text,i)=><li key={i}>{text}</li>)}</ul>
  <p>{context?'이번 라운드의 코스·선수 기준':'일반 프리셋 예시'} · {players.length}인 {holes.length}홀. 첫 홀은 {scores[0].join('·')}타, 이후는 전원 각 홀의 파로 가정합니다. 실제 결과가 아닙니다.</p><p><b>첫 홀 계산 흐름</b></p>{first?.audit[0]&&<p>{names.map((name,i)=>`${name}: 총타 ${scores[0][i]} → 보정 ${first!.audit[0].net[i]}`).join(' · ')}</p>}{first?.entries.map((e,i)=><p key={i}>{names[e.from]} → {names[e.to]} · {readableReason(e.reason,rules)} = {e.points} P</p>)}{first&&!first.entries.length&&<p>첫 홀에는 포인트 이동이 없습니다. 구간 승부·이월은 이후 홀 결과에 따라 정해집니다.</p>}<p>가정한 전체 라운드의 최종 결과</p><strong>{example}</strong></details>
 }

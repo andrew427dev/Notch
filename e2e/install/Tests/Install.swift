@@ -209,7 +209,7 @@ final class GolfInstall: XCTestCase {
             } while Date() < deadline
             return nil
         }
-        guard let start = standaloneLabel("새 라운드", button: true, timeout: 90) else {
+        guard let start = standaloneLabel("고급 경기 · 포인트", button: true, timeout: 90) else {
             capture("Standalone app waiting for New Round")
             XCTFail("New Round did not appear. " + standalone.debugDescription)
             return

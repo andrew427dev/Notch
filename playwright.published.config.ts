@@ -31,7 +31,12 @@ if(hasFollowup)suites.push(
   'e2e/photo-followup.spec.ts','e2e/setup-design.spec.ts','e2e/backup-followup.spec.ts'
 )
 const hasQuickRound=major>0 || minor>=4
+const legacyHome=major===0&&(minor<4||minor===4&&patch===0)
 if(hasQuickRound)suites.push('e2e/quick-round.spec.ts','e2e/quick-layout.spec.ts')
+if(!legacyHome)suites.push(
+  'e2e/quick-stability.spec.ts','e2e/quick-rates.spec.ts','e2e/home-stability.spec.ts',
+  'e2e/advanced-041.spec.ts','e2e/backup-snapshots.spec.ts','e2e/photo-041.spec.ts'
+)
 // Preserve the published UI contract for older manifests while the working
 // tree advances. The dedicated 0.2.0 snapshot is intentionally left alone.
 const selectedSuites=hasFollowup?suites:suites.map(path=>
@@ -47,8 +52,8 @@ export default defineConfig({
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
+    {name:`origin-${i+1}-chromium`,metadata:{legacyHome,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{legacyHome,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
       // This WebKit case disconnects a local dist/ server in the candidate suite.
       // Published WebKit offline launch is verified separately on both real origins.
       grepInvert:hasQuickRound ? /quick round: keyboard, explicit gaps, undo and offline restore$/ : undefined,

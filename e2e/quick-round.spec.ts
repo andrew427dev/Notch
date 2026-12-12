@@ -22,8 +22,9 @@ test('quick round: three holes, nearest, correction, optional handicap, share an
   await tap('1번 홀 저장하고 다음 홀')
   await tap('파3')
   const near=page.getByRole('group',{name:'니어리스트',exact:true})
-  for(const name of ['없음','A','B']){
-    if(name!=='없음')await button(page,name).click()
+  const choices=test.info().project.metadata.legacyHome?['없음','A','B']:['니어리스트 미선정','1번 A','2번 B']
+  for(const [i,name] of choices.entries()){
+    if(i)await near.getByRole('button',{name,exact:true}).click()
     await expect(near.locator('[aria-pressed=true]')).toHaveText(name)
   }
   await tap('D 한 타 늘리기')

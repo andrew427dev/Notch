@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {empty,type Library} from './records'
-import {read,write} from './storage'
+import {read,write,type Checkpoint} from './storage'
 import {validateRoundChanges} from './round-write'
 import {friendlyError} from './ux'
 
@@ -20,7 +20,7 @@ export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(
   async function commit(
     mutate: (library: Library) => unknown,
     message = '저장했습니다.',
-    checkpoint = false,
+    checkpoint: Checkpoint = false,
     prerequisite?: Promise<boolean>,
     onFailure?: (reason: string) => void
   ) {
@@ -30,7 +30,8 @@ export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(
       busy.current = true
       error('')
       try {
-        const saved = await write(dbRef.current.revision, library => validateRoundChanges(library, mutate, checkpoint), checkpoint)
+        const expected = typeof checkpoint === 'object' ? checkpoint.current.revision : dbRef.current.revision
+        const saved = await write(expected, library => validateRoundChanges(library, mutate, !!checkpoint), checkpoint)
         syncDb(saved)
         notice(message)
         return true

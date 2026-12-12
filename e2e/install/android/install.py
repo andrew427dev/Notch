@@ -171,7 +171,7 @@ def check():
             tap(action)
             time.sleep(1)
             continue
-        native_home = find(ui, ('나의 라운드',)) is not None and find(ui, ('새 라운드',)) is not None
+        native_home = find(ui, ('나의 라운드',)) is not None and find(ui, ('고급 경기 · 포인트',)) is not None
         menu = find(ui, ('more options',), ('menu_button',))
         if (dom_ready or native_home) and menu is not None:
             summary['browserHome'] = True

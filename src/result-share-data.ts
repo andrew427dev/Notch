@@ -2,7 +2,8 @@ import {matchProgress,type calculate,type Entry,type Rules} from './engine.ts'
 import type {QuickReport} from './quick-engine.ts'
 import type {Saved} from './records.ts'
 import {readableReason} from './ux.ts'
-import {games} from './game-labels.ts'
+import {activeRuleNotes,gameSummary} from './setup-summary.ts'
+import {normalizedName} from './player-names.ts'
 
 export type RoundReport=ReturnType<typeof calculate>
 export const signedPoints=(value:number)=>(value>0?'+':'')+value.toLocaleString('ko-KR')
@@ -28,7 +29,7 @@ const singleLine=(value:string)=>value.replace(/[\u0000-\u001f\u007f]/g,' ').tri
 
 /** Seats distinguish names that look identical after whitespace or Unicode normalization. */
 export function playerLabels(round: Pick<Saved,'players'>): string[] {
-  const names=round.players.map(p=>singleLine(p.name).normalize('NFC').replace(/\s+/gu,' '))
+  const names=round.players.map(p=>normalizedName(p.name))
   if(new Set(names).size===names.length)return names
   return names.map((name,index)=>(index+1)+'번 '+name)
 }
@@ -42,6 +43,26 @@ const shareTitle=(round:Saved,options:ShareOptions)=>{
 }
 const money=(n:number)=>signedPoints(n)+'원'
 
+// A match can be decided by concessions while another rule still requires
+// actual strokes. The stored ledger remains authoritative for completed games.
+export function matchSettlementPending(round:Saved,report:RoundReport):string{
+  if(round.quick||round.final||report.complete)return ''
+  const r=round.rules
+  const matches=r.games.filter(g=>g.type==='match')
+  const closed=matches.filter(g=>matchProgress(round,g).closed)
+  if(!closed.length)return ''
+  const reasons:string[]=[]
+  if(r.bonus.targets?.length!==0&&(r.bonus.birdie||r.bonus.eagle||r.bonus.better))reasons.push('보너스')
+  if(r.after.mode==='total')reasons.push('최종 타차')
+  if(r.maxFactor>1&&r.factors.some(f=>f.trigger!=='manual'&&f.factor>1&&matches.some(g=>g.unit>0&&f.targets?.includes(g.id))))reasons.push('배판')
+  if(matches.length<r.games.length)reasons.push('다른 게임')
+  const status=closed.length===matches.length?'매치 종료':'일부 매치 종료'
+  if(!reasons.length&&closed.length<matches.length)return status+' · 정산 대기. 남은 매치의 승패를 확인하세요.'
+  const missing=round.scores.findIndex(row=>row.includes(null))
+  const input=missing>=0?`${missing+1}번 홀부터 비어 있는 선수별 타수를 모두 입력하세요.`:'타수 입력 상태를 확인하세요.'
+  return `${status} · ${reasons.length?reasons.join('·')+' ':''}정산 대기. ${input}`
+}
+
 export function resultShareText(round:Saved,report:RoundReport,includeNames=true,options:ShareOptions={}){
   // A finalized report is authoritative even if a caller has another report.
   const result=round.final??report
@@ -54,6 +75,8 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
 
   // A match may finish entirely by concession, even with no gross scores.
   const matches=round.rules.games.filter(g=>g.type==='match')
+  const pending=matchSettlementPending(round,result)
+  const awaiting=!!pending&&!result.entries.length
   const earlyMatch=matches.length>0&&matches.length===round.rules.games.length&&result.through<n&&(result.complete||result.entries.length>0||matches.some(game=>matchProgress(round,game).played>0))
   if(earlyMatch){
     for(const game of matches){
@@ -65,20 +88,24 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
       lines.push('컨시드로 결정된 홀도 매치 결과에 반영했습니다.')
     }
   }else{
-    lines.push('정산 반영 '+result.through+'/'+n+'홀 · '+(quick?'간편 정산':round.rules.games.map(game=>games[game.type]).join(' + ')))
+    lines.push('정산 반영 '+result.through+'/'+n+'홀 · '+(quick?'간편 정산':'고급 경기'))
   }
+  if(pending)lines.push(pending)
   if(quick){
     const status=!quick.handicap?'사용 안 함':quick.applied?'적용 후':round.final?'미적용':result.complete?'적용 전':'경기 종료 후 선택'
     lines.push('경기 후 핸디캡 '+status+(quick.handicap?' · 1타당 '+quick.handicap.toLocaleString('ko-KR')+'원':''))
   }else{
-    lines.push('타수 기준: '+(round.rules.basis==='net'?'네트':'총타')+' · 환산 기준: 1 P × '+round.rules.rate.toLocaleString('ko-KR'))
+    lines.push(gameSummary(round.rules,names))
+    // The conversion rate has its own line below.
+    lines.push(...activeRuleNotes({...round.rules,rate:1},round.engine))
+    lines.push('타수 기준 '+(round.rules.basis==='net'?'네트':'총타')+' · 환산 기준 1 P × '+round.rules.rate.toLocaleString('ko-KR'))
   }
   lines.push(round.final?'확정 당시 장부입니다.':'진행 중인 잠정 장부이며 점수에 따라 달라질 수 있습니다.',
-    '',quick?'선수별 총타 · 누적 순액':'선수별 총타 · 순포인트')
+    '',quick?'선수별 총타 · 누적 순액':awaiting?'선수별 총타 · 정산 대기':pending?'선수별 총타 · 현재 반영분만 집계':'선수별 총타 · 순포인트')
   for(let seat=0;seat<round.players.length;seat++){
     const scores=round.scores.map(row=>row[seat]).filter((value):value is number=>value!==null)
     const gross=scores.length?scores.reduce((sum,value)=>sum+value,0)+'타':'타수 미입력'
-    const amount=quick?money(result.totals[seat]):signedPoints(result.totals[seat])+' P'+(round.rules.rate!==1?' · 환산 '+signedPoints(result.converted[seat]):'')
+    const amount=quick?money(result.totals[seat]):awaiting?'정산 대기':signedPoints(result.totals[seat])+' P'+(round.rules.rate!==1?' · 환산 '+signedPoints(result.converted[seat]):'')
     const coverage=earlyMatch?(scores.length?' ('+scores.length+'홀 입력)':''):' ('+scores.length+'/'+n+'홀 입력)'
     lines.push(names[seat]+' · '+gross+coverage+' · '+amount)
     if(quick?.applied){
@@ -91,6 +118,7 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
     if(!points)return
     lines.push('','스테이블포드 경기점수 · 게임 '+(index+1),...names.map((name,seat)=>name+': '+points[seat].toLocaleString('ko-KR')+'점'))
   })
+  if(awaiting)return lines.join('\n')
   lines.push('','상대별 장부 · 실제 지급 여부와 별개')
   let pairs=0
   for(let seat=0;seat<names.length;seat++)for(const balance of opponentBalances(result.entries,seat)){
@@ -99,7 +127,7 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
     lines.push(names[payer]+' → '+names[receiver]+': '+Math.abs(balance.points).toLocaleString('ko-KR')+(quick?'원':' P'))
     pairs++
   }
-  if(!pairs)lines.push(quick?'선수 사이에 주고받을 금액이 없습니다.':'선수 사이에 주고받을 포인트가 없습니다.')
+  if(!pairs)lines.push(pending?'정산이 끝난 뒤 상대별 포인트를 확인하세요.':quick?'선수 사이에 주고받을 금액이 없습니다.':'선수 사이에 주고받을 포인트가 없습니다.')
   lines.push('',(quick?'+ 받을 금액 / − 줄 금액':'+ 받을 순포인트 / − 줄 순포인트')+' · 실제 송금·지급 상태를 뜻하지 않습니다.')
   return lines.join('\n')
 }

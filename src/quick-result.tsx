@@ -1,5 +1,6 @@
-import {useRef,useState} from 'react'
-import type {Saved} from './records'
+import {useRef,useState,useId,useLayoutEffect} from 'react'
+import {sameJson,type Saved} from './records'
+import {parseQuickRate,previewQuickRates,priceFields,type QuickRates} from './quick-rates'
 import type {Entry} from './engine'
 import {quickReport,type QuickReport} from './quick-engine'
 import {scoreLabel} from './quick-score'
@@ -13,6 +14,7 @@ type QuickResultProps={
   edit:(hole:number)=>void
   finish:()=>Promise<boolean>
   correct:()=>Promise<boolean>
+  saveRates:(rates:QuickRates)=>Promise<boolean>
 }
 const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
 const signedWon=(n:number)=>signedPoints(n)+'원'
@@ -94,10 +96,100 @@ function HoleBreakdown({round,report,names,edit,disabled}:{round:Saved,report:Qu
   </details>
 }
 
-export function QuickResult({round,setApplied,edit,finish,correct}:QuickResultProps){
+function RateEditor({round,saveRates,close}:{round:Saved,saveRates:QuickResultProps['saveRates'],close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null)
+  const titleId=useId()
+  const [base]=useState(round)
+  const q=base.quick!
+  const names=playerLabels(base)
+  const [values,setValues]=useState(()=>({
+    unit:q.unit.toLocaleString('ko-KR'),birdie:q.birdie.toLocaleString('ko-KR'),
+    near:q.near.toLocaleString('ko-KR'),handicap:q.handicap.toLocaleString('ko-KR')
+  }))
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const lock=useRef(false)
+  const stale=!sameJson(round,base)
+  const rates={unit:parseQuickRate(values.unit),birdie:parseQuickRate(values.birdie),
+    near:parseQuickRate(values.near),handicap:parseQuickRate(values.handicap)}
+  const valid=priceFields.every(([key])=>Number.isFinite(rates[key]))
+  const preview=valid?previewQuickRates(base,rates):undefined
+  const before=base.final??quickReport(base)
+  useLayoutEffect(()=>{
+    const panel=dialog.current!
+    panel.showModal()
+    return ()=>panel.close()
+  },[])
+  function update(key:keyof QuickRates,value:string){
+    setValues(prev=>({...prev,[key]:value}))
+    setError('')
+  }
+  async function save(){
+    if(lock.current||stale||!preview?.changed)return
+    lock.current=true
+    setBusy(true)
+    setError('')
+    try{
+      if(await saveRates(rates))close()
+      else setError('금액을 저장하지 못했습니다. 입력값을 유지했습니다. 기록을 확인한 뒤 다시 시도하세요.')
+    }catch(e){
+      setError(e instanceof Error?e.message:'금액을 저장하지 못했습니다. 다시 시도하세요.')
+    }finally{lock.current=false;setBusy(false)}
+  }
+  return <dialog className="qr-rates" ref={dialog} aria-labelledby={titleId} data-dirty={!valid||!!preview?.changed}
+    onCancel={e=>{e.preventDefault();if(!lock.current)close()}}>
+    <div className="qr-rate-heading">
+      <h2 id={titleId} tabIndex={-1} autoFocus>정산 금액 {base.final?'정정':'수정'}</h2>
+      <button type="button" onClick={close} disabled={busy}>닫기</button>
+    </div>
+    <p>{base.final?'확정 원본은 보관하고 정정 사본에 새 금액을 적용합니다.':'기존 라운드 전체에 새 금액을 적용합니다.'} 선수와 타수, 파, 니어리스트는 유지됩니다.</p>
+    <div className="qr-rate-grid">
+      {priceFields.map(([key,label,off])=>{
+        const value=rates[key],ok=Number.isFinite(value)
+        const id=titleId+'-'+key
+        return <div key={key}>
+          <label htmlFor={id}>{label}</label>
+          <div className="qr-rate-input">
+            <input id={id} value={values[key]} inputMode="numeric" autoComplete="off" maxLength={40}
+              disabled={busy||stale} aria-invalid={!ok} aria-describedby={id+'-hint'}
+              onFocus={e=>e.target.select()} onChange={e=>update(key,e.target.value)}
+              onBlur={()=>{if(ok)update(key,value.toLocaleString('ko-KR'))}}/>
+            <span>원</span>
+          </div>
+          <small id={id+'-hint'}>{!ok?'0~9,999,999원 사이 정수를 입력하세요.':
+            '기존 '+won(q[key])+(value===0?' · '+off:'')}</small>
+        </div>
+      })}
+    </div>
+    {stale?<p role="alert">다른 화면에서 기록이 변경됐습니다. 이 창을 닫고 최신 결과를 확인한 뒤 수정하세요.</p>:
+      preview&&<div className="qr-rate-preview">
+        <h3>개인별 순액 비교</h3>
+        <p role="status">{before.complete?'전체 '+before.through+'홀':before.through?before.through+'번 홀까지 정산한 금액':'아직 정산된 홀이 없습니다.'}
+          {preview.quick.applied?' · 경기 후 핸디캡 적용 후':q.applied?' · 0원으로 변경하면 핸디캡이 해제됩니다.':
+           rates.handicap?' · 핸디캡 미적용. 모든 홀 입력 후 결과에서 적용할 수 있습니다.':' · 핸디캡 사용 안 함'}</p>
+        {!!before.through&&names.map((name,i)=>{
+          const total=preview.report.totals[i],delta=total-before.totals[i]
+          return <div key={base.players[i].id} className="qr-rate-diff">
+            <div className="qr-line"><b>{name}</b><strong data-sign={Math.sign(delta)}>차액 {signedWon(delta)}</strong></div>
+            <div className="qr-line"><span>변경 전 {signedWon(before.totals[i])}</span><span>변경 후 {signedWon(total)}</span></div>
+          </div>
+        })}
+      </div>}
+    {!stale&&error&&<p role="alert">{error}</p>}
+    <div className="qr-rate-actions">
+      <button type="button" disabled={busy} onClick={close}>취소</button>
+      <button type="button" className="qr-action" disabled={busy||stale||!preview?.changed} onClick={save}>
+        {busy?'저장 중…':base.final?'금액 정정 사본 만들기':'변경 금액 저장'}
+      </button>
+    </div>
+  </dialog>
+}
+
+export function QuickResult({round,setApplied,edit,finish,correct,saveRates}:QuickResultProps){
   const report=round.final ? round.final as QuickReport : quickReport(round)
   const q=round.quick!
   const names=playerLabels(round)
+  const [editingRates,setEditingRates]=useState(false)
   const locked=useRef(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -141,6 +233,14 @@ export function QuickResult({round,setApplied,edit,finish,correct}:QuickResultPr
         <><p>{q.handicap&&!q.applied?'핸디캡을 적용하지 않은 순액으로 확정합니다. ':''}확정 후에는 정정 사본에서 수정할 수 있습니다.</p>
         <button className="qr-action" type="button" disabled={busy} onClick={()=>run(finish)}>결과 확정</button></>}
     </div>}
+    <div className="qr-card qr-prices">
+      <h3>정산 금액</h3>
+      <p>1타 {won(q.unit)} · 버디 {won(q.birdie)} · 니어리스트 {won(q.near)} · 경기 후 핸디캡 1타 {won(q.handicap)}</p>
+      <button type="button" disabled={busy} aria-haspopup="dialog" onClick={()=>setEditingRates(true)}>
+        {round.final?'정산 금액 정정':'정산 금액 수정'}
+      </button>
+      {editingRates&&<RateEditor round={round} saveRates={saveRates} close={()=>setEditingRates(false)}/>}
+    </div>
     <ResultShare key={round.id} round={round} report={report}/>
     <HoleBreakdown round={round} report={report} names={names} edit={edit} disabled={busy}/>
   </section>

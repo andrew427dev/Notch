@@ -16,9 +16,13 @@ import {Btn,Field,Hero,Row,games} from './fields'
 import {ScoreRow,ScoreTable,NotationSelect,AssistPanel,RuleGuide} from './round-tools'
 import type {Notation} from './score'
 import {RoundHome} from './home'
+import {homeTargets} from './home-archive'
+import {useHomeArchive} from './use-home-archive'
+import {saveQuickRates,type QuickRates} from './quick-rates'
+import {eighteenReason} from './setup-summary'
 import {CourseTable,Standings} from './score-panels'
 import {ResultShare} from './result-share'
-import {playerLabels,labeledReason} from './result-share-data'
+import {playerLabels,labeledReason,matchSettlementPending} from './result-share-data'
 import {Setup,CourseEditor} from './setup'
 import {History,Backup,Presets,Stats,Help} from './library-screens'
 import {Photo} from './photo'
@@ -74,7 +78,9 @@ function App(){
   routeRef.current=route
   const guardRef=useRef<()=>Promise<boolean>>(async()=>true),navRef=useRef<(s:Screen,id?:string)=>void>(()=>{})
   const [page,roundId]=route.replace(/^#\/?/,'').split('/'),screen:Screen=Object.hasOwn(titles,page)?page as Screen:'home'
-  const round=db.rounds.find(r=>r.id===roundId),current=[...db.rounds].reverse().find(r=>!r.final)
+  const round=db.rounds.find(r=>r.id===roundId)
+  const {archived,archive,resetArchive}=useHomeArchive(error,notice)
+  const {current,latest,resultRound}=homeTargets(db.rounds,archived)
   const h=round?currentHole(round,positions):0
   const report=round&&(round.final??storedRoundReport(round))
   const nameRules=(r:Rules)=>r.games.map(g=>games[g.type]).join(' + ')
@@ -176,6 +182,8 @@ function App(){
     const active=document.activeElement;if(active instanceof HTMLInputElement&&active.matches('[data-rule-draft]'))active.blur()
     if(ruleSaveLock.current){notice('룰을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
     if(advanceLock.current){notice('현재 홀을 저장하는 중입니다. 잠시 후 이동하세요.');return false}
+    const rateEditor=document.querySelector('dialog.qr-rates[open][data-dirty="true"]')
+    if(rateEditor&&!window.confirm('저장하지 않은 정산 금액 변경을 버리고 이동할까요?'))return false
     if(!await holdScoreInputs())return false
     if((quickDirty.current&&!window.confirm('현재 홀의 변경 사항이 아직 저장되지 않았습니다. 저장된 점수만 반영한 채 나갈까요?'))||
        (courseDirty.current&&!window.confirm('저장하지 않은 코스 변경이 사라집니다. 이 화면을 나갈까요?'))||
@@ -261,6 +269,22 @@ function App(){
       await go('live',round.id,true)
     }
   }
+  async function changeQuickRates(rates:QuickRates){
+    if(!round?.quick||advanceLock.current||createLock.current)return false
+    advanceLock.current=true
+    setAdvancing(true)
+    try{
+      let id=round.id
+      const ok=await commit(lib=>{
+        id=saveQuickRates(lib,round,rates).id
+      },round.final?'금액 정정 사본을 만들었습니다. 순액을 확인하고 확정하세요.':'정산 금액을 변경했습니다.')
+      if(ok){
+        setQuickUndo(undefined)
+        if(id!==round.id)await go('result',id,true)
+      }
+      return ok
+    }finally{advanceLock.current=false;setAdvancing(false)}
+  }
   async function correctQuick(){
     if(!round?.final||createLock.current)return false
     createLock.current=true
@@ -279,7 +303,7 @@ function App(){
     setQuickUndo(undefined);setQuickCopy(undefined)
     // A merge never replaces existing rounds. The per-hole signature protects
     // against stale input without discarding drafts for unchanged rounds.
-    if(replaced)setPositions({})
+    if(replaced){setPositions({});resetArchive()}
   }
   function selectHole(value:number){
     void changeScoreView(()=>{moveHole(value);notice(`${value+1}번 홀로 이동했습니다. 저장 전 E는 해당 홀에서 확인하세요.`)})
@@ -287,9 +311,10 @@ function App(){
   function updateDraft(f:(d:Saved)=>void){setSetupActive(true);setDraft(prev=>{const copy=structuredClone(prev);f(copy);return copy})}
   function freshStart(rule=defaults(),p?:Preset,next='live'){
     const d=draft(rule);if(p)d.preset={id:p.id,version:p.revisions.at(-1)!.version}
-    if(rule.games.some(g=>g.type==='nassau')||rule.after.mode==='front')d.holes=course(18)
+    const reason=eighteenReason(rule)
+    if(reason)d.holes=course(18)
     const size=Math.max(2,...rule.games.flatMap(g=>(g.pair??[]).map(i=>i+1)));while(d.players.length<size)d.players.push({id:uid(),name:'선수 '+(d.players.length+1),handicap:0})
-    setDraft(d);setReserve(course(18));setSetupActive(true);setDraftNext(next);setNotation('relative');setCourseNotice('');void go('setup',next==='live'?'':next)
+    setDraft(d);setReserve(course(18));setSetupActive(true);setDraftNext(next);setNotation('relative');setCourseNotice(reason?reason+' 규칙에 맞춰 18홀로 설정했습니다.':'');void go('setup',next==='live'?'':next)
   }
   function start(rule=defaults(),p?:Preset,next='live'){cancelPresetRead();if(setupActive){setChoice({kind:'setup',fresh:()=>freshStart(rule,p,next)})}else freshStart(rule,p,next)}
   function reuseRound(copy:Saved){
@@ -394,7 +419,9 @@ function App(){
     ruleSaveLock.current=true
     setSavingRule(true)
     try{
-      validateRules(rules,fromSetup?newRound.players.length:8,fromSetup?newRound.holes.length:18)
+      const reason=fromSetup&&newRound.holes.length===9?eighteenReason(rules):''
+      validateRules(rules,fromSetup?newRound.players.length:8,fromSetup&&!reason?newRound.holes.length:18)
+      if(reason&&!window.confirm(reason+' 규칙을 적용하려면 18홀이 필요합니다. 현재 설정을 유지하고 후반 9홀을 추가할까요?'))return
       let saved:Preset|undefined
       if(save&&!await commit(library=>{
         const stored=library.presets.find(p=>p.id===presetId && !p.deleted)
@@ -403,6 +430,12 @@ function App(){
         const copyName=asCopy && (name===stored?.name || name===editBase?.name) ? copyPresetName(name) : name
         saved=savePreset(library,copyName,rules,asCopy?undefined:presetId||undefined)
       }))return
+      if(reason){
+        const next=resizeCourse(newRound.holes,reserve,18)
+        setReserve(next.reserve)
+        updateDraft(d=>{d.holes=next.holes})
+        setCourseNotice(reason+' 규칙에 맞춰 18홀로 전환했습니다. 기존 파와 난도는 유지했습니다.')
+      }
       if(fromSetup)updateDraft(d=>{d.rules=structuredClone(rules);if(saved)d.preset={id:saved.id,version:saved.revisions.length};else delete d.preset})
       setRuleActive(false)
       await go(fromSetup?'setup':'presets',fromSetup?ruleReturn:'',true)
@@ -410,8 +443,8 @@ function App(){
     finally{ruleSaveLock.current=false;setSavingRule(false)}
   }
   const dialog=choice&&<ResumeDialog kind={choice.kind==='setup'?'라운드 설정':'모임 룰'} title={choice.kind==='setup'?newRound.title:name} cancel={()=>setChoice(undefined)} resume={()=>{const kind=choice.kind;setChoice(undefined);void go(kind==='setup'?'setup':'builder',kind==='setup'&&draftNext!=='live'?draftNext:'')}} fresh={()=>{const action=choice.fresh;setChoice(undefined);action()}}/>
-  const target=round??current??db.rounds.at(-1)
-  const openTask=(task:'photo'|'result')=>{void go(task,target?.id)}
+  const target=round??current??latest
+  const openTask=(task:'photo'|'result')=>{void go(task,(round??(task==='result'?resultRound:target))?.id)}
   const parUndoButton=parUndo&&round&&parUndo.roundId===round.id&&!round.final&&round.revision===parUndo.revision&&sameJson(round,parUndo.snapshot)?<Btn onClick={undoPar}>{parUndo.hole+1}번 홀 기본 파 저장 취소</Btn>:null
   let hero:ReactNode,body:ReactNode,side:ReactNode
   const startedRound=screen==='setup'&&db.rounds.find(r=>r.id===newRound.id)
@@ -455,7 +488,7 @@ function App(){
         photo={()=>go('photo',round.id)} result={()=>go('result',round.id)}/>
     }
     if(screen==='result'||screen==='live'&&round.final){
-      body=<><QuickResult key={round.id} round={round} edit={index=>{moveHole(index);void go('live',round.id)}}
+      body=<><QuickResult key={round.id} round={round} saveRates={changeQuickRates} edit={index=>{moveHole(index);void go('live',round.id)}}
         setApplied={apply=>updateQuick(r=>{r.quick!.applied=apply;r.revision++},apply?'경기 후 핸디캡을 적용했습니다.':'핸디캡 적용을 취소했습니다.')}
         finish={()=>updateQuick(finalize,'정산 결과를 확정했습니다.')} correct={correctQuick}/>
         {canUndo&&<Btn onClick={undoQuick}>직전 홀 저장 취소</Btn>}</>
@@ -481,18 +514,20 @@ function App(){
     <div className="page-cta">{missing>0&&<p className="save-hint" id="next-hole-effect">저장 전 {missing}명 · 직접 입력한 타수는 먼저 저장하고, 남은 E는 파 {cell.par}타로 채웁니다.</p>}<Btn primary disabled={advancing} onClick={()=>advanceHole()}>{advancing?'저장 중…':h+1<round.holes.length?(missing?'파로 채우고 다음 홀':'다음 홀'):(missing?'파로 채우고 결과 보기':'결과 보기')}</Btn></div></fieldset>}
   if(screen==='result'&&round&&!round.quick&&report){
     const names=playerLabels(round)
+    const pending=matchSettlementPending(round,report)
     const matchOnly=round.rules.games.every(g=>g.type==='match')
     const detail=matchOnly?round.rules.games.map(g=>{
       const m=matchProgress(round,g)
       return names[g.pair![0]]+' / '+names[g.pair![1]]+' · 매치 '+(m.played?m.played+'번 홀 '+(m.closed?'종료':'진행 중'):'시작 전')
     }).join(' · '):report.through+'/'+round.holes.length+'홀 타수 반영 · '+nameRules(round.rules)
-    hero=<Hero label={round.title+' · '+roundStatus(round)} title={report.through===0&&!report.entries.length&&!round.final?'점수 입력 대기':round.rules.games.every(g=>g.type==='stableford')&&!report.entries.length?'스테이블포드 경기점수':round.final?'확정 결과':'결과 검토'} detail={detail}/>;body=<>{!round.final&&<section className="result-actions">{report.complete&&<p className="completion-hint">입력이 완료되었습니다. 아래 계산 근거를 검토한 뒤 결과를 확정하세요.</p>}<Btn primary={!report.complete} onClick={()=>go('live',round.id)}>스코어카드 계속</Btn>{!report.complete&&<><p>아직 확정할 수 없습니다. 남은 타수와 게임 종료 조건을 확인하세요.</p><Btn onClick={()=>{moveHole(Math.max(0,firstMissing(round)));void go('live',round.id)}}>{round.scores.filter(row=>row.includes(null)).length}개 미입력 홀 확인</Btn></>}<Btn primary={report.complete} disabled={!report.complete} onClick={()=>commit(d=>finalize(d.rounds.find(x=>x.id===round.id)!),'결과를 확정했습니다.')}>결과 확정</Btn>{parUndoButton}</section>}<Standings key={round.id} round={round} totals={report.totals} entries={report.entries} stable={report.stable}/>
+    hero=<Hero label={round.title+' · '+roundStatus(round)} title={pending?'정산 대기':report.through===0&&!report.entries.length&&!round.final?'점수 입력 대기':round.rules.games.every(g=>g.type==='stableford')&&!report.entries.length?'스테이블포드 경기점수':round.final?'확정 결과':'결과 검토'} detail={detail}/>;body=<>{!round.final&&<section className="result-actions">{report.complete&&<p className="completion-hint">입력이 완료되었습니다. 아래 계산 근거를 검토한 뒤 결과를 확정하세요.</p>}<Btn primary={!report.complete} onClick={()=>go('live',round.id)}>스코어카드 계속</Btn>{!report.complete&&<><p>아직 확정할 수 없습니다. 남은 타수와 게임 종료 조건을 확인하세요.</p><Btn onClick={()=>{moveHole(Math.max(0,firstMissing(round)));void go('live',round.id)}}>{round.scores.filter(row=>row.includes(null)).length}개 미입력 홀 확인</Btn></>}<Btn primary={report.complete} disabled={!report.complete} onClick={()=>commit(d=>finalize(d.rounds.find(x=>x.id===round.id)!),'결과를 확정했습니다.')}>결과 확정</Btn>{parUndoButton}</section>}{pending&&<p role="status" className="save-hint">{pending}</p>}
+    {(!pending||report.entries.length>0)&&<Standings key={round.id} round={round} totals={report.totals} entries={report.entries} stable={report.stable}/>}
     {round.rules.games.filter(g=>g.type==='match').map(g=>{const m=matchProgress(round,g);return <Row key={g.id} label={'매치 · '+names[g.pair![0]]+' 기준'} value={signed(m.lead)+'홀 · '+(m.closed?'종료':'진행')}/>})}
 
     <ResultShare round={round} report={report}/>
     <details><summary>홀별 계산 근거</summary>{!report.entries.length&&!report.audit.length&&<p>점수가 모두 입력된 첫 홀부터 정산합니다.</p>}{round.holes.map((_,i)=>{const a=report.audit[i],rows=report.entries.filter(e=>e.hole===i+1);if(!a&&!rows.length)return null;return <details key={i}><summary>{i+1}번 홀 · {rows.length}건</summary>{a&&<><div className="table-scroll" tabIndex={0} role="region" aria-label={`${i+1}번 홀 선수별 계산`}><table className="audit-table"><thead><tr><th>선수</th><th>총타</th><th>보정 타수</th></tr></thead><tbody>{round.players.map((p,s)=><tr key={p.id}><th>{names[s]}</th><td>{round.scores[i][s]??'—'}</td><td>{a.net[s]}</td></tr>)}</tbody></table></div><p>게임별 적용 배수와 한도 조정은 아래 근거를 확인하세요.</p>{a.triggers.map(k=><p key={k}>적용 조건 {triggerNames[round.rules.factors.find(f=>f.id===k)?.trigger??'']??'배판 조건'}</p>)}{a.notes.map(n=><p key={n}>{readableReason(n,round.rules,'note')}</p>)}{!!a.discarded.length&&<p>마지막 홀 다음 배판 종료</p>}</>}{rows.map((e,k)=><Row key={k} label={names[e.from]+' → '+names[e.to]+' · '+(round.rules.games.find(g=>g.id===e.game)?games[round.rules.games.find(g=>g.id===e.game)!.type]+' · ':'')+labeledReason(e.reason,round.rules)} value={e.points+' P'}/>)}</details>})}</details>
-    {round.final&&<Btn onClick={async()=>{const r=correction(round);if(await commit(d=>d.rounds.push(r)))openRound(r,true)}}>정정 사본 만들기</Btn>}<Row label="장부 순합" value={report.totals.reduce((a,b)=>a+b,0)+' P'}/></>}
-  if(screen==='history'){hero=<Hero label="보관된 라운드" title={`${db.rounds.length}개 기록`} detail="원본과 정정 이력을 함께 확인하세요."/>;body=<History db={db} reuse={reuseRound} returnFocus={returnPosition.current?.focus} openRound={openRound} start={()=>start()} backup={()=>go('backup')} stats={()=>go('stats')}/>}
+    {round.final&&<Btn onClick={async()=>{const r=correction(round);if(await commit(d=>d.rounds.push(r)))openRound(r,true)}}>정정 사본 만들기</Btn>}{!pending&&<Row label="장부 순합" value={report.totals.reduce((a,b)=>a+b,0)+' P'}/>}</>}
+  if(screen==='history'){hero=<Hero label="보관된 라운드" title={`${db.rounds.length}개 기록`} detail="원본과 정정 이력을 함께 확인하세요."/>;body=<History archived={archived} archive={archive} db={db} reuse={reuseRound} returnFocus={returnPosition.current?.focus} openRound={openRound} start={()=>start()} backup={()=>go('backup')} stats={()=>go('stats')}/>}
   if(screen==='backup'){hero=<Hero label="기기 이동" title="기록 백업" detail="라운드·프리셋·확정 장부를 안전하게 보관하세요."/>;body=<Backup onRestored={resetAfterRestore} db={db} commit={commit} error={error}/>}
   if(screen==='stats'){hero=<Hero label="확정 기록" title="전체 참가자 통계" detail="정정 사본은 중복 집계하지 않습니다."/>;body=<Stats rounds={db.rounds} openRound={openRound}/>}
   if(screen==='help'){body=<Help backup={()=>go('backup')} reload={async()=>{if(await canLeave())location.reload()}}/>}
@@ -525,7 +560,7 @@ function App(){
     body=<section className="form-panel"><h2>{locked?'확정된 라운드':roundId&&!round?'라운드를 찾을 수 없습니다':options.length?'라운드를 선택하세요':photo?'교정할 라운드가 필요합니다':'아직 결과 장부가 없습니다'}</h2><p>{locked?round.title+'의 점수를 고치려면 정정 사본을 만드세요.':photo?'사진의 점수를 연결할 코스와 선수를 먼저 정하세요.':'라운드를 만들고 점수를 입력하면 이곳에서 선수별 포인트와 계산 근거를 볼 수 있습니다.'}</p>{locked&&<Btn primary onClick={async()=>{const copy=correction(round);if(await commit(d=>d.rounds.push(copy)))void go('photo',copy.id)}}>정정 사본에서 사진 교정</Btn>}{options.map(r=><Btn key={r.id} onClick={()=>go(screen,r.id)}>{r.title} · {r.date} · {roundStatus(r)}</Btn>)}<Btn primary={!locked} onClick={()=>start(defaults(),undefined,screen)}>{photo?'새 라운드로 사진 교정':'새 라운드로 장부 시작'}</Btn>{!photo&&!db.rounds.length&&<Btn onClick={()=>go('backup')}>백업에서 라운드 복원</Btn>}</section>
   }
   if(!body&&ready)body=<><p>이 주소에서 열 수 있는 라운드가 없습니다.</p><Btn onClick={()=>go('history')}>기록 보기</Btn></>
-  if(screen==='home')return <><RoundHome quickStart={startQuick} quickCopy={quickCopy} clearQuickCopy={()=>setQuickCopy(undefined)} brand={<Brand/>} rounds={db.rounds} ready={ready} error={err} notice={note} retry={loadError?load:undefined} start={()=>start()} openRound={openRound} presets={()=>go('presets')} history={()=>go('history')} photo={()=>openTask('photo')} result={()=>openTask('result')} help={()=>go('help')} draftTitle={setupActive?newRound.title||'새 라운드 설정':undefined} resumeDraft={()=>go('setup',draftNext==='live'?'':draftNext)} positions={positions}/>{dialog}</>
+  if(screen==='home')return <><RoundHome archive={archive} archived={archived} quickStart={startQuick} quickCopy={quickCopy} clearQuickCopy={()=>setQuickCopy(undefined)} brand={<Brand/>} rounds={db.rounds} ready={ready} error={err} notice={note} retry={loadError?load:undefined} start={()=>start()} openRound={openRound} presets={()=>go('presets')} history={()=>go('history')} photo={r=>void go('photo',r?.id)} result={r=>void go('result',r?.id)} help={()=>go('help')} draftTitle={setupActive?newRound.title||'새 라운드 설정':undefined} resumeDraft={()=>go('setup',draftNext==='live'?'':draftNext)} positions={positions}/>{dialog}</>
   const active=screen==='setup'?'live':screen==='builder'?'presets':['backup','stats'].includes(screen)?'history':screen
   const showTabs=['history','stats','presets','backup','help'].includes(screen)
   const actions=[{key:'home',label:'라운드 홈',run:()=>go('home')},{key:'live',label:'스코어카드',run:()=>target?openRound(target,true):start()},{key:'presets',label:'프리셋',run:()=>go('presets')},{key:'photo',label:'사진 교정',run:()=>openTask('photo')},{key:'result',label:'결과 장부',run:()=>openTask('result')},{key:'history',label:'라운드 기록',run:()=>go('history')},{key:'help',label:'설치·도움말',run:()=>go('help')}]

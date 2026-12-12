@@ -1,12 +1,13 @@
 import {storedRoundReport} from './range-recovery'
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {Fragment,useEffect,useMemo,useRef,useState} from 'react'
 import {defaults,type Rules,type GameType} from './engine'
 import {type Library,type Saved,type Preset,mergeBackup,applyBackup,repairDuplicateRounds,repairPresetLinks,validateBackup,sameJson,copyPresetName,exportBackup,presetFile,savePreset} from './records'
-import {download,read,readRestorePoint,type RestorePoint} from './storage'
+import {download,read,readRestoreSnapshot,sameRestoreSnapshot,restoreConflict,type RestoreSnapshot,type Checkpoint} from './storage'
 import {Btn,Field,Row,games} from './fields'
 import {RuleGuide,explanations} from './round-tools'
 import {template} from './builder'
-import {APP_VERSION,localDate,settlementLabel,triggerNames,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
+import {APP_VERSION,localDate,settlementLabel,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
+import {bonusTargetSummary,eighteenReason,factorSummary,gameSummary} from './setup-summary'
 import {finalRoundsForStats} from './statistics'
 import {loadDraft,saveDraft} from './drafts'
 import {BackupActivity,recordBackupActivity} from './backup-activity'
@@ -14,7 +15,7 @@ import {readBackupSelection} from './import-files'
 import {createReusableRound,defaultReuseOptions,matchesHistory,type HistoryFilter,type ReuseOptions} from './round-reuse'
 import './library-followup.css'
 
-export type Commit=(change:(d:Library)=>void,message?:string,checkpoint?:boolean)=>Promise<boolean>
+export type Commit=(change:(d:Library)=>void,message?:string,checkpoint?:Checkpoint)=>Promise<boolean>
 export function LocalStorageNote(){return <p className="storage-note">현재 브라우저의 <b>{location.hostname}</b>에 저장합니다. 다른 기기·브라우저·주소와 자동 동기화되지 않습니다. 기록을 옮기거나 보관하려면 백업 파일을 사용하세요.</p>}
 
 const historyPageSize=50
@@ -33,7 +34,7 @@ function CorrectionHistory({group,head,returnFocus,button}:{group:Saved[],head:S
   return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>원본·정정 이력 {group.length}개</summary>
     {open&&<>
-      <p>원본과 정정본을 함께 보관합니다. 통계에는 최신 확정본 하나를 반영합니다.</p>
+      <p>통계에는 ‘통계 반영본’으로 표시한 확정 기록 하나만 포함합니다. 정정 이력이 갈라지면 확정 시각과 관계없이 보관 순서로 선택합니다.</p>
       {others.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(button)}
       {lastPage>0&&<div className="actions">
         <Btn disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>이전 이력</Btn>
@@ -87,7 +88,7 @@ function ReuseRoundDialog({source,db,reuse,close}:{source:Saved,db:Library,reuse
   </dialog>
 }
 
-export function History({db,openRound,start,backup,stats,returnFocus,reuse}:{db:Library,openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void,returnFocus?:string,reuse:(r:Saved)=>void}){
+export function History({db,openRound,start,backup,stats,returnFocus,reuse,archived,archive}:{db:Library,archived:ReadonlySet<string>,archive:(r:Saved)=>void,openRound:(r:Saved)=>void,start:()=>void,backup:()=>void,stats:()=>void,returnFocus?:string,reuse:(r:Saved)=>void}){
   const {rounds}=db
   const initial=useRef(loadDraft<HistoryFilter>('history-filter',v=>v&&typeof v.query==='string'&&typeof v.status==='string'&&typeof v.date==='string'&&(v.environment===undefined||['all','field','screen','unknown'].includes(v.environment))))
   const [query,setQuery]=useState(initial.current?.query??''),[status,setStatus]=useState(initial.current?.status??'all'),[date,setDate]=useState(initial.current?.date??''),[environment,setEnvironment]=useState(initial.current?.environment??'all')
@@ -102,7 +103,13 @@ export function History({db,openRound,start,backup,stats,returnFocus,reuse}:{db:
   const [page,setPage]=useState(()=>Math.floor(Math.max(0,returning)/historyPageSize))
   const lastPage=Math.max(0,Math.ceil(visibleFamilies.length/historyPageSize)-1),currentPage=Math.min(page,lastPage)
   function filter(change:()=>void){change();setPage(0)}
-  const button=(r:Saved)=><button id={'round-'+r.id} className="record-button" key={r.id} onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명 · {settlementLabel(r)}</span><span className="record-participants">{r.players.map(p=>p.name).join(' · ')}</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}</span></button>
+  const counted=useMemo(()=>new Set(families.map(group=>group.find(r=>r.final))),[families])
+  const button=(r:Saved)=>{
+    const hidden=!r.final&&archived.has(r.id)
+    return <Fragment key={r.id}><button id={'round-'+r.id} className="record-button" onClick={e=>{e.currentTarget.focus();openRound(r)}}><b>{r.title}</b><span>{r.environment==='screen'?'스크린':r.environment==='field'?'필드':'환경 미기록'} · {r.date} · {r.holes.length}홀 · {r.players.length}명 · {settlementLabel(r)}</span><span className="record-participants">{r.players.map(p=>p.name).join(' · ')}</span><span className="status-chip">{r.previous?'정정판 · ':''}{roundStatus(r)}{counted.has(r)&&' · 통계 반영본'}{hidden&&' · 보관'}</span></button>
+      {hidden&&<button type="button" className="text-button" aria-describedby={'round-'+r.id} onClick={()=>archive(r)}>홈에 다시 표시</button>}
+    </Fragment>
+  }
   return <><div className="history-grid"><section className="record-list"><h2>저장한 라운드</h2>
     <Field label="라운드 검색"><input type="search" value={query} placeholder="코스 또는 참가자 이름" onChange={e=>filter(()=>setQuery(e.target.value))}/></Field>
     <div className="pair"><Field label="기록 상태"><select value={status} onChange={e=>filter(()=>setStatus(e.target.value))}><option value="all">전체</option><option value="active">입력·정정 중</option><option value="final">확정</option></select></Field><Field label="라운드 날짜 필터"><input type="date" value={date} onChange={e=>filter(()=>setDate(e.target.value))}/></Field></div>
@@ -110,11 +117,11 @@ export function History({db,openRound,start,backup,stats,returnFocus,reuse}:{db:
     {(query||date||status!=='all'||environment!=='all')&&<Btn onClick={()=>filter(()=>{setQuery('');setDate('');setStatus('all');setEnvironment('all')})}>필터 초기화</Btn>}
     <p role="status">{visibleFamilies.length}개 라운드 묶음</p>
     {visibleFamilies.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(({group,head})=>{const lastFinal=group.find(r=>r.final),latest=group[0];return <article className="record-family" key={group.at(-1)!.id}>
-      {button(head)}<div className="record-family-actions"><button id={'reuse-round-'+head.id} onClick={e=>{e.currentTarget.focus();setReuseSource(head)}}>이 구성으로 새 라운드</button>{latest!==head&&<button id={'latest-round-'+latest.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(latest)}}>최신판 보기</button>}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>최신 확정본 보기</button>}</div>
+      {button(head)}<div className="record-family-actions"><button id={'reuse-round-'+head.id} onClick={e=>{e.currentTarget.focus();setReuseSource(head)}}>이 구성으로 새 라운드</button>{latest!==head&&<button id={'latest-round-'+latest.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(latest)}}>최신판 보기</button>}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>통계 반영본 보기</button>}</div>
       {group.length>1&&<CorrectionHistory group={group} head={head} returnFocus={returnFocus} button={button}/>}
     </article>})}
     {lastPage>0&&<nav className="history-pagination" aria-label="기록 목록 페이지"><Btn disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>이전 기록</Btn><span role="status">{currentPage+1} / {lastPage+1} 페이지</span><Btn disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>다음 기록</Btn></nav>}
-    {!rounds.length?<Btn primary onClick={start}>첫 라운드 만들기</Btn>:!visibleFamilies.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}
+    {!rounds.length?<Btn primary onClick={start}>고급 경기 · 포인트</Btn>:!visibleFamilies.length&&<p>조건에 맞는 기록이 없습니다. 검색어와 필터를 확인하세요.</p>}
   </section><section className="form-panel"><h2>기록 관리</h2><LocalStorageNote/><BackupActivity db={db}/><Btn onClick={backup}>백업 및 복원</Btn><Btn onClick={stats}>통계 보기</Btn></section></div>{reuseSource&&<ReuseRoundDialog source={reuseSource} db={db} reuse={reuse} close={()=>setReuseSource(undefined)}/>}</>
 }
 
@@ -122,45 +129,103 @@ function backupDisplayText(value:unknown,fallback:string){
   return typeof value==='string'&&value.trim()?value:fallback
 }
 
-export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,error:(s:string)=>void,onRestored:(replaced:boolean)=>void}){
+export function Backup({db:live,commit,error,onRestored}:{db:Library,commit:Commit,error:(s:string)=>void,onRestored:(replaced:boolean)=>void}){
   const input=useRef<HTMLInputElement>(null)
   const exportLock=useRef(false)
   const [exporting,setExporting]=useState(false)
   const generation=useRef(0),mounted=useRef(true)
   const [reading,setReading]=useState(''),[sourceName,setSourceName]=useState('')
-  const [restore,setRestore]=useState<Library>(),[mode,setMode]=useState<'merge'|'replace'>('merge'),[point,setPoint]=useState<RestorePoint>(),[busy,setBusy]=useState(false),[fromPoint,setFromPoint]=useState(false)
+  const writing=useRef(false),refreshGeneration=useRef(0)
+  const [snapshot,setSnapshot]=useState<RestoreSnapshot>()
+  const [preview,setPreview]=useState<{data:Library,reviewed:RestoreSnapshot,fromPoint:boolean}>()
+  const [mode,setMode]=useState<'merge'|'replace'>('merge'),[busy,setBusy]=useState(false)
+  const db=snapshot?.current??live,point=snapshot?.point
+  // Suppress a stale preview during render, before the effect clears it.
+  const stale=!!preview&&preview.reviewed!==snapshot
+  const restore=stale?undefined:preview?.data,fromPoint=preview?.fromPoint
   const [repairedCount,setRepairedCount]=useState(0)
   const [detachedCount,setDetachedCount]=useState(0)
   const localRecovery=useMemo(()=>{
     try{return {count:repairDuplicateRounds(db.rounds).count,links:repairPresetLinks(db.rounds,db.presets).count,problem:''}}
     catch(e){return {count:0,links:0,problem:friendlyError(e)}}
   },[db.rounds,db.presets])
-  const refreshPoint=()=>readRestorePoint().then(value=>{if(mounted.current)setPoint(value)}).catch(e=>{if(mounted.current)error(friendlyError(e))})
-  useEffect(()=>{mounted.current=true;void refreshPoint();return()=>{mounted.current=false;generation.current++}},[])
+  async function refreshPoint(){
+    const request=++refreshGeneration.current
+    try{
+      const next=await readRestoreSnapshot()
+      if(mounted.current&&request===refreshGeneration.current)
+        setSnapshot(old=>old&&sameRestoreSnapshot(old,next)?old:next)
+    }catch(e){
+      if(mounted.current&&request===refreshGeneration.current){
+        cancelRead();setSnapshot(undefined);error(friendlyError(e))
+      }
+    }
+  }
+  useEffect(()=>{
+    mounted.current=true
+    const refresh=()=>{if(!writing.current&&!document.hidden)void refreshPoint()}
+    const onStorage=(event:StorageEvent)=>{if(event.key==='notch:backup-activity')refresh()}
+    window.addEventListener('storage',onStorage)
+    document.addEventListener('visibilitychange',refresh)
+    window.addEventListener('focus',refresh)
+    window.addEventListener('pageshow',refresh)
+    return()=>{
+      mounted.current=false;generation.current++;refreshGeneration.current++
+      window.removeEventListener('storage',onStorage)
+      document.removeEventListener('visibilitychange',refresh)
+      window.removeEventListener('focus',refresh)
+      window.removeEventListener('pageshow',refresh)
+    }
+  },[])
+  useEffect(()=>{if(!writing.current)void refreshPoint()},[live.revision])
+  useEffect(()=>{if(stale){cancelRead();error(restoreConflict)}},[stale])
   function showRepairs(duplicates:number,links:number){setRepairedCount(duplicates);setDetachedCount(links)}
-  function cancelRead(){generation.current++;setReading('');setRestore(undefined);setSourceName('');showRepairs(0,0)}
+  function cancelRead(){generation.current++;setReading('');setPreview(undefined);setSourceName('');showRepairs(0,0)}
   async function importFile(file:File){
-    const selected=++generation.current,current=()=>mounted.current&&generation.current===selected
-    error('');setRestore(undefined);setFromPoint(false);setSourceName('');setReading(file.name);showRepairs(0,0)
-    try{const v=await readBackupSelection(file,db,current,(duplicates,links)=>{if(current())showRepairs(duplicates,links)});if(current()){setRestore(v);setSourceName(file.name);setMode('merge')}}
+    if(writing.current)return
+    cancelRead()
+    const selected=generation.current,current=()=>mounted.current&&generation.current===selected
+    error('');setReading(file.name)
+    try{
+      const data=await readBackupSelection(file,db,current,(duplicates,links)=>{if(current())showRepairs(duplicates,links)})
+      if(!current())return
+      const reviewed=await readRestoreSnapshot()
+      if(current()){
+        refreshGeneration.current++;setSnapshot(reviewed)
+        setPreview({data,reviewed,fromPoint:false});setSourceName(file.name);setMode('merge')
+      }
+    }
     catch(e){if(current()&&(e as Error).name!=='AbortError')error(friendlyError(e))}
     finally{if(current())setReading('')}
   }
   const merged=useMemo(()=>restore?mergeBackup(db,restore):undefined,[db,restore]),impact=useMemo(()=>restore?replacementImpact(db,restore):undefined,[db,restore])
   const needsLocalRepair=mode==='merge'&&(localRecovery.count>0||localRecovery.links>0||!!localRecovery.problem)
   const noChange=!!restore&&(mode==='merge'?merged?.added===0:sameJson(db.rounds,restore.rounds)&&sameJson(db.presets,restore.presets))
-  async function repairLocal(){
-    if(busy)return
-    setBusy(true)
+  async function checkpoint(reviewed:RestoreSnapshot,change:(d:Library)=>boolean,message:string,replaced:boolean){
+    if(writing.current)return
+    writing.current=true;refreshGeneration.current++;generation.current++;setBusy(true)
+    let changed=false
     try{
-      if(await commit(d=>{
-        const fixed=repairDuplicateRounds(d.rounds)
-        const links=repairPresetLinks(fixed.rounds,d.presets)
-        if(!fixed.count&&!links.count)return false
-        d.rounds=links.rounds
-        return true
-      },'라운드 기록을 복구했습니다.',true)){onRestored(false);await refreshPoint()}
-    }finally{setBusy(false)}
+      if(await commit(d=>{changed=change(d);return changed},message,reviewed)&&changed){
+        onRestored(replaced)
+        if(preview)void recordBackupActivity('restored')
+      }
+    }finally{
+      // Never retry a previous selection after a failed write, even if the
+      // latest read fails too. Keep controls disabled until the write settles.
+      writing.current=false
+      if(mounted.current){cancelRead();setBusy(false);void refreshPoint()}
+    }
+  }
+  async function repairLocal(){
+    if(!snapshot)return
+    await checkpoint(snapshot,d=>{
+      const fixed=repairDuplicateRounds(d.rounds)
+      const links=repairPresetLinks(fixed.rounds,d.presets)
+      if(!fixed.count&&!links.count)return false
+      d.rounds=links.rounds
+      return true
+    },'라운드 기록을 복구했습니다.',false)
   }
   async function exportCurrent(){
     if(exportLock.current)return
@@ -172,37 +237,37 @@ export function Backup({db,commit,error,onRestored}:{db:Library,commit:Commit,er
     }catch(e){error(friendlyError(e))}
     finally{exportLock.current=false;if(mounted.current)setExporting(false)}
   }
-  function previewRestorePoint(){
+  async function selectRestorePoint(action:'preview'|'download'){
+    if(!snapshot||!point||writing.current)return
     cancelRead();error('')
-    if(!point)return
+    const selected=generation.current
     try{
+      const reviewed=await readRestoreSnapshot()
+      if(!mounted.current||selected!==generation.current)return
+      refreshGeneration.current++;setSnapshot(reviewed)
+      if(!sameRestoreSnapshot(snapshot,reviewed)){error(restoreConflict);return}
+      if(action==='download'){download('Notch-before-restore.json',exportBackup(point.data));return}
       const data=validateBackup({format:'golf-ledger',schemaVersion:1,data:point.data},showRepairs)
-      setRestore(data);setMode('replace');setFromPoint(true);setSourceName('복원 전 보관본')
-    }catch(e){error(friendlyError(e))}
+      setPreview({data,reviewed,fromPoint:true});setMode('replace');setSourceName('복원 전 보관본')
+    }catch(e){if(mounted.current&&selected===generation.current)error(friendlyError(e))}
   }
   const archivedRangeCount=useMemo(()=>restore?.rounds.filter(r=>!r.final&&storedRoundReport(r)===null).length??0,[restore])
   async function apply(){
-    if(!restore||busy||noChange||needsLocalRepair)return
-    setBusy(true)
-    let changed=false
-    try{
-      if(await commit(d=>{changed=applyBackup(d,restore,mode);return changed},'복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',true)){
-        if(changed){onRestored(mode==='replace');void recordBackupActivity('restored')}
-        setRestore(undefined);await refreshPoint()
-      }
-    }finally{setBusy(false)}
+    if(!preview||!restore||busy||noChange||needsLocalRepair)return
+    await checkpoint(preview.reviewed,d=>applyBackup(d,restore,mode),
+      '복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',mode==='replace')
   }
   return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity db={db}/>
-    {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
+    {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy||!snapshot} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
     {localRecovery.problem&&<p role="alert">{localRecovery.problem}</p>}
-    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={previewRestorePoint}>복원 전 기록 복구 미리보기</Btn><Btn onClick={()=>download('Notch-before-restore.json',exportBackup(point.data))}>복원 전 보관본 내려받기</Btn></details>}
+    {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={()=>selectRestorePoint('preview')}>복원 전 기록 복구 미리보기</Btn><Btn disabled={busy} onClick={()=>selectRestorePoint('download')}>복원 전 보관본 내려받기</Btn></details>}
   </section><section className="form-panel"><h2>백업 복원</h2><input hidden ref={input} type="file" accept=".json" onChange={e=>{if(e.target.files?.[0])void importFile(e.target.files[0]);e.target.value=''}}/><Btn disabled={busy} onClick={()=>input.current?.click()}>백업 파일 열기</Btn>
     {reading&&<div role="status"><p>{reading} 읽는 중…</p><Btn onClick={cancelRead}>파일 선택 취소</Btn></div>}
     {restore&&<fieldset disabled={busy} className="restore-preview"><legend>{fromPoint?'복원 전 기록 복구':'복원 미리보기'}</legend><p>선택한 자료: {sourceName}</p>{archivedRangeCount>0&&<p>환산 범위 확인이 필요한 미확정 기록 {archivedRangeCount}개를 원본으로 보존합니다. 복원 후 기록을 열면 점수 확인과 복구 사본 만들기가 가능합니다.</p>}{repairedCount>0&&<p>백업의 중복 라운드 {repairedCount}개를 각각 별도 ID로 복원합니다. 기존 점수와 확정 장부는 그대로 유지합니다.</p>}<Field label="복원 방식"><select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="merge">기존 기록과 병합</option><option value="replace">현재 기록 전체 교체</option></select></Field>
       {detachedCount>0&&<p>라운드 {detachedCount}개의 원래 프리셋 버전을 확인할 수 없어 연결을 해제합니다. 라운드에 저장된 룰과 타수, 확정 장부로 복원합니다.</p>}
-      <Row label="현재 보관함" value={`${db.rounds.length} 라운드 · ${db.presets.length} 프리셋`}/><Row label="파일 내용" value={`${restore.rounds.length} 라운드 · ${restore.presets.length} 프리셋`}/>
+      <Row label="현재 보관함" value={`${db.rounds.length} 라운드 · ${db.presets.length} 프리셋`}/><Row label={fromPoint?'보관본 내용':'파일 내용'} value={`${restore.rounds.length} 라운드 · ${restore.presets.length} 프리셋`}/>
       {restore.rounds.length>0&&<Row label="파일의 정산 방식" value={settlementCounts(restore.rounds)}/>}
-      {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다.</p></>:<>
+      {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다. 즐겨찾기만 다르면 현재 설정을 유지합니다.</p></>:<>
         <p className="error">현재 기록 전체를 파일 내용으로 교체합니다. 복원 전에 현재 기록의 보관본을 자동 저장합니다.</p>
         <Row label="빠지는 라운드" value={impact!.removedRounds.length}/><Row label="내용이 바뀌는 라운드" value={impact!.changedRounds.length}/><Row label="빠지는 프리셋" value={impact!.removedPresets.length}/><Row label="내용이 바뀌는 프리셋" value={impact!.changedPresets.length}/>
         <details><summary>영향받는 항목 보기</summary>{[...impact!.removedRounds,...impact!.changedRounds].map(r=><p key={r.id}>{backupDisplayText(r.title,'이름을 읽을 수 없는 라운드')} · {backupDisplayText(r.date,'날짜 확인 필요')} · {settlementLabel(r)}</p>)}{[...impact!.removedPresets,...impact!.changedPresets].map(p=><p key={p.id}>프리셋 · {backupDisplayText(p.name,'이름 확인 필요')}</p>)}</details><Btn onClick={exportCurrent}>현재 기록 먼저 내려받기</Btn>
@@ -223,9 +288,11 @@ export function Presets({db,commit,start,edit,importPreset,cancelImport}:{db:Lib
     {!!list.length&&!!query&&!shown.length&&<p role="status">검색 결과가 없습니다. 검색어를 바꿔 보세요.</p>}
     {shown.map(p=>{const revision=p.revisions.at(-1)!,rules=revision.rules;return <section className="card preset-card" aria-label={p.name} key={p.id}>
       <div className="preset-card-header"><h3>{p.name}</h3><div className="preset-tools"><button className="preset-favorite" aria-label={p.favorite?'즐겨찾기 해제':'즐겨찾기'} aria-pressed={!!p.favorite} onClick={()=>commit(d=>{d.presets.find(x=>x.id===p.id)!.favorite=!p.favorite})}><span aria-hidden="true">{p.favorite?'★':'☆'}</span></button><details><summary>더보기</summary><div className="actions"><Btn onClick={()=>edit(p)}>수정</Btn><Btn onClick={()=>commit(d=>{savePreset(d,copyPresetName(p.name),rules)})}>복제</Btn><Btn onClick={()=>download(presetFilename(p),JSON.stringify(presetFile(p),null,2))}>공유 파일</Btn><Btn onClick={()=>setPending(p.id)}>삭제</Btn></div></details></div></div>
-      <p>v{revision.version} · {rules.basis==='net'?'핸디 차감':'총타'} 기준 · {rules.games.map(g=>`${games[g.type]} ${g.type==='stableford'?'경기점수':g.type==='nassau'?g.segments?.join('/')+' P':g.unit+' P'}`).join(' · ')}</p>
+      <p>v{revision.version} · {rules.basis==='net'?'핸디 차감':'총타'} 기준 · {gameSummary(rules)}</p>
+      {eighteenReason(rules)&&<p>{eighteenReason(rules)} 규칙에 맞춰 18홀로 시작합니다.</p>}
       <p>배판 {rules.factors.length}개 · 버디 {rules.bonus.birdie} P · 이글 {rules.bonus.eagle} P</p>
-      {!!rules.factors.length&&<p>{rules.factors.slice(0,1).map(f=>`${triggerNames[f.trigger]} → ${f.timing==='next'?'다음':'현재'} 홀 ${f.factor}배`).join('')}{rules.factors.length>1&&` 외 ${rules.factors.length-1}개 조건`}</p>}
+      {!!rules.factors.length&&<p>{factorSummary(rules,rules.factors[0])}{rules.factors.length>1&&` 외 ${rules.factors.length-1}개 조건`}</p>}
+      {!!(rules.bonus.birdie||rules.bonus.eagle||rules.bonus.better)&&<p>{bonusTargetSummary(rules)}</p>}
       <RuleGuide rules={rules}/>
       {p.revisions.length>1&&<details><summary>룰 변경 이력</summary>{p.revisions.map((v,i)=><p key={v.version}>v{v.version} · {ruleChanges(p.revisions[i-1]?.rules,v.rules).join(', ')}</p>)}<p>수정 전 라운드에는 당시 룰이 보존됩니다.</p></details>}
       <Btn primary onClick={()=>start(rules,p)}>이 룰로 시작</Btn>

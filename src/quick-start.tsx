@@ -1,34 +1,25 @@
 import {useEffect,useId,useRef,useState,type FormEvent} from 'react'
 import {defaults} from './engine'
 import {QUICK_ENGINE} from './quick-engine'
+import {normalizedName} from './player-names'
+import {priceFields,parseQuickRate as amount} from './quick-rates'
 import type {Saved} from './records'
 import {defaultQuickRates,localDate} from './ux'
 import {loadDraft,saveDraft} from './drafts'
 
 const lengths=[3,6,9,18]
 const aliases=Array.from('ABCDEFGH')
-const priceFields=[
-  ['unit','1타당 금액','타수 차이 정산 없음'],
-  ['birdie','버디 보너스','고정 보너스 없음'],
-  ['near','니어리스트 보너스','니어리스트 지급 없음'],
-  ['handicap','경기 후 핸디캡','핸디캡 사용 안 함']
-] as const
 type PriceKey=(typeof priceFields)[number][0]
 type Draft={
   title:string,environment:'field'|'screen',size:number,count:number,names:string[],
   prices:Record<PriceKey,string>,course:Saved['holes']
 }
 type Props={
-  rounds:Saved[], current?:Saved, quickCopy?:Saved, clearQuickCopy:()=>void,
+  rounds:Saved[], archived:ReadonlySet<string>, current?:Saved, quickCopy?:Saved, clearQuickCopy:()=>void,
   quickStart:(round:Saved)=>Promise<boolean>
 }
 const draftKey='quick-start-v1'
 const grouped=(amount:number)=>amount.toLocaleString('ko-KR')
-function amount(text:string){
-  if(!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(text.trim()))return NaN
-  const value=Number(text.replaceAll(',',''))
-  return Number.isSafeInteger(value)&&value<=9999999?value:NaN
-}
 function validDraft(d:Draft){
   return d&&typeof d.title==='string'&&d.title.length<=80&&['field','screen'].includes(d.environment)
     &&Number.isInteger(d.size)&&d.size>=2&&d.size<=8&&lengths.includes(d.count)
@@ -73,7 +64,7 @@ export function Green(){
   </svg>
 }
 
-export function QuickStart({rounds,current,quickStart,quickCopy,clearQuickCopy}:Props){
+export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQuickCopy}:Props){
   const id=useId()
   const [data,setData]=useState<Draft>(()=>loadDraft<Draft>(draftKey,validDraft)??blank())
   const [expanded,setExpanded]=useState(false)
@@ -85,7 +76,7 @@ export function QuickStart({rounds,current,quickStart,quickCopy,clearQuickCopy}:
   const form=useRef<HTMLFormElement>(null)
   const launching=useRef(false)
   const appliedCopy=useRef<Saved|undefined>(undefined)
-  const recent=[...rounds].reverse().find(r=>r.engine===QUICK_ENGINE&&!!r.quick)
+  const recent=[...rounds].reverse().find(r=>r.engine===QUICK_ENGINE&&!!r.quick&&(r.final||!archived.has(r.id)))
   const open=!current||expanded
   function update(next:Draft){
     setData(next);setFailed(false);setUndo(undefined)
@@ -101,7 +92,7 @@ export function QuickStart({rounds,current,quickStart,quickCopy,clearQuickCopy}:
     clearQuickCopy()
     requestAnimationFrame(()=>form.current?.focus())
   },[quickCopy])
-  const names=data.names.slice(0,data.size).map((n,i)=>n.trim()||aliases[i])
+  const names=data.names.slice(0,data.size).map((n,i)=>normalizedName(n)||aliases[i])
   const repeated=names.map(n=>names.filter(x=>x===n).length>1)
   const prices={unit:amount(data.prices.unit),birdie:amount(data.prices.birdie),near:amount(data.prices.near),handicap:amount(data.prices.handicap)}
   const invalid=repeated.some(Boolean)||Object.values(prices).some(n=>!Number.isFinite(n))
@@ -134,12 +125,12 @@ export function QuickStart({rounds,current,quickStart,quickCopy,clearQuickCopy}:
 
   return <>
     {current&&<button type="button" className="quick-toggle" aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(!expanded)}>
-      간편 경기 시작하기 <span aria-hidden="true">{open?'−':'+'}</span>
+      간편 경기 · 원화 시작 <span aria-hidden="true">{open?'−':'+'}</span>
     </button>}
     <form ref={form} id={id} hidden={!open} className="quick-start" tabIndex={-1} aria-label="간편 정산" onSubmit={begin}
       onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&event.target instanceof HTMLInputElement){event.preventDefault();event.target.blur()}}}>
       <div className="round-panel quick-heading">
-        <div><h2>간편 정산</h2><p>스트로크 경기 · 원 단위</p></div><Green/>
+        <div><h2>간편 경기 · 원화</h2><p>스트로크 정산</p></div><Green/>
       </div>
       <fieldset className="quick-fields" disabled={pending}>
         {undo?<div className="q-copy"><span role="status">이전 구성만 불러왔습니다. 점수는 새로 기록합니다.</span><button type="button" onClick={()=>update(undo)}>되돌리기</button></div>
@@ -188,21 +179,23 @@ export function QuickStart({rounds,current,quickStart,quickCopy,clearQuickCopy}:
           })}</div>
           <p id={id+'-terms'}>보너스는 상대 한 명당, 핸디캡은 총타 차이 1타당 금액입니다.</p>
         </div>
+        <div className="q-preview" aria-live="polite">{invalid?'이름과 금액을 확인하세요.':<>
+          <span>파4에서 나만 버디, 나머지는 파</span>
+          <strong>{grouped((prices.unit*2+prices.birdie)*(data.size-1))}원</strong>
+        </>}</div>
         <div className="q-launch">
-          <div className="q-preview" aria-live="polite">{invalid?'이름과 금액을 확인하세요.':<>
-            <span>파4에서 나만 버디, 나머지는 파</span>
-            <strong>{grouped((prices.unit*2+prices.birdie)*(data.size-1))}원</strong>
-          </>}</div>
           <button className="q-go" type="submit" aria-label={data.count+'홀 시작'} aria-disabled={invalid||pending}>
             {pending?'저장 중…':data.count+'홀 시작'}<span aria-hidden="true">→</span>
           </button>
-          {failed&&<p className="q-error" role="alert">경기를 시작하지 못했습니다. 설정을 확인하고 다시 시도하세요.</p>}
-          {draftWarning&&<p className="q-error" role="alert">설정 초안을 저장할 수 없습니다. 이 화면을 벗어나면 입력값이 사라집니다.</p>}
         </div>
+        {failed&&<p className="q-error" role="alert">경기를 시작하지 못했습니다. 설정을 확인하고 다시 시도하세요.</p>}
+        {draftWarning&&<p className="q-error" role="alert">설정 초안을 저장할 수 없습니다. 이 화면을 벗어나면 입력값이 사라집니다.</p>}
         <details className="q-rules">
           <summary>정산 규칙과 예시 계산</summary>
           <p>{data.size}명 · {data.count}홀 · 파 합계 {holeTotal}. 각 홀에서 실제 타수를 기록합니다.</p>
           <p>버디는 정산할 때만 1타 더 줄이고 고정 보너스를 더합니다. 위 예시는 일반 홀에서 1타당 금액의 두 배와 보너스를 나머지 {data.size-1}명에게 각각 받는 경우입니다.</p>
+          <p>파4에서 A가 이글 2타, B가 버디 3타라면 B만 1타를 더 빼서 정산 타수는 2타로 같습니다. {Number.isFinite(prices.birdie)&&prices.birdie>0?'A가 B에게 버디 보너스 '+grouped(prices.birdie)+'원을 줍니다.':'두 선수 사이에 타차로 주고받을 금액은 없습니다.'}</p>
+          <p>버디 보너스가 0원이어도 버디 1타 보정과 다음 홀 2배는 유지됩니다.</p>
           <p>버디가 있거나 파3에서 5타, 파4에서 7타, 파5에서 8타 이상이면 다음 홀은 2배입니다. 조건이 겹쳐도 최대 2배이며 보너스는 그대로입니다.</p>
           <p>파3에서 티샷으로 그린에 올린 사람 중 핀에 가장 가까운 한 명을 니어리스트로 선택합니다. 해당자가 없으면 건너뜁니다. 버디와 함께 받을 수 있습니다.</p>
           <p>경기 후 핸디캡을 적용하면 총타가 적은 사람이 많은 사람에게 타수 차이만큼 지급합니다. 0원으로 설정하면 적용하지 않습니다.</p>

@@ -1,0 +1,75 @@
+{
+  "repository": "andrew427dev/Notch",
+  "release": "v021-notch-040",
+  "releaseSource": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+  "htmlUrl": "https://github.com/andrew427dev/Notch/releases/tag/v021-notch-040",
+  "releaseId": 479637702,
+  "artifacts": [
+    {
+      "artifactId": 16626245497,
+      "name": "responsive-screen-qa",
+      "runId": 48993381297,
+      "headSha": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+      "size": 10436165,
+      "sha256": "e21d46b914e6b4401a44bb37bba136d824a86d691c3e72bacc5424f20bb157cf",
+      "filename": "v021-responsive-screen-qa-run-48993381297-attempt-1-artifact-16626245497.zip",
+      "attempt": 1,
+      "releaseAssetId": 870886621,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v021-notch-040/v021-responsive-screen-qa-run-48993381297-attempt-1-artifact-16626245497.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16625757806,
+      "name": "dependency-advisory",
+      "runId": 48993381297,
+      "headSha": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+      "size": 446,
+      "sha256": "af5ed1e7e3a5bd19da6c5ffa29e1826fec3d32592fac3e75b40866beee658e50",
+      "filename": "v021-dependency-advisory-run-48993381297-attempt-1-artifact-16625757806.zip",
+      "attempt": 1,
+      "releaseAssetId": 870886615,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v021-notch-040/v021-dependency-advisory-run-48993381297-attempt-1-artifact-16625757806.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16625444569,
+      "name": "candidate-measurements",
+      "runId": 48993381297,
+      "headSha": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+      "size": 218038,
+      "sha256": "e85d3c4f18e5704da6f7cc9ddb7f24c3be506bb16b07851396f7dced2508b9dc",
+      "filename": "v021-candidate-measurements-run-48993381297-attempt-1-artifact-16625444569.zip",
+      "attempt": 1,
+      "releaseAssetId": 870886614,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v021-notch-040/v021-candidate-measurements-run-48993381297-attempt-1-artifact-16625444569.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16625425005,
+      "name": "preservation-performance",
+      "runId": 48993381281,
+      "headSha": "e4998cebbebd37e65d7d4aa16f2753c5050399e1",
+      "size": 2767,
+      "sha256": "542b9dcf9989ac1aebca6fef8d42139bce99d9e9a7c0c51b6fda5a77ec9695ff",
+      "filename": "v021-preservation-performance-run-48993381281-attempt-1-artifact-16625425005.zip",
+      "attempt": 1,
+      "releaseAssetId": 870886616,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v021-notch-040/v021-preservation-performance-run-48993381281-attempt-1-artifact-16625425005.zip",
+      "redownloadVerified": true
+    },
+    {
+      "artifactId": 16627386936,
+      "name": "published-qa-evidence",
+      "runId": 48997895387,
+      "headSha": "f96c5064ae05d111abfa96fb807a53e29aa78732",
+      "size": 860628,
+      "sha256": "544c92e86caf2e1e2682dc9a47f5fd9f0c991e99fb135eb351c356cad3ef092a",
+      "filename": "v021-published-qa-evidence-run-48997895387-attempt-1-artifact-16627386936.zip",
+      "attempt": 1,
+      "releaseAssetId": 870944908,
+      "url": "https://github.com/andrew427dev/Notch/releases/download/v021-notch-040/v021-published-qa-evidence-run-48997895387-attempt-1-artifact-16627386936.zip",
+      "redownloadVerified": true
+    }
+  ],
+  "checkedAt": "2026-12-12T16:54:19.300781+00:00"
+}

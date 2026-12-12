@@ -8,6 +8,8 @@ Cloudflare Pages 프로젝트 `notch`에 0.4.0을 배포했다. [정식 주소](
 
 기존 포인트 장부는 2.1.1 계열, 새 간편 장부는 quick-1.0으로 계산한다. 이전 0.3.0은 간편 장부를 읽지 못하므로 문제가 생기면 [백업과 호환 버전 복구 절차](qa/quick-round-040.md)를 따른다.
 
+[0.4.0 운영 검증과 보관 결과](qa/release-0.4.0.md) · [정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v021-notch-040)
+
 ### 과거 배포 이력
 
 Cloudflare Pages 프로젝트 `notch`의 직전 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [통과한 공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)

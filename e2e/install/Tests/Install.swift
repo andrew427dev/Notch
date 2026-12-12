@@ -222,13 +222,13 @@ final class GolfInstall: XCTestCase {
         }
         capture("Standalone home before New Round")
         start.tap()
-        guard standaloneLabel(["어디서 플레이하나요?"], button: false, timeout: 35) != nil else {
+        guard standaloneLabel(["이번 라운드"], button: false, timeout: 35) != nil else {
             capture("Standalone screen after New Round tap")
             XCTFail("Expected the setup form heading after tapping New Round. " + standalone.debugDescription)
             return
         }
         XCTAssertEqual(standalone.state, .runningForeground)
         capture("Standalone new round setup")
-        print("Verified standalone New Round tap and setup heading: 어디서 플레이하나요?")
+        print("Verified standalone New Round tap and setup heading: 이번 라운드")
     }
 }

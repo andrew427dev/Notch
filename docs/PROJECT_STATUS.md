@@ -2,12 +2,16 @@
 
 ## 0.4.0 간편 정산 운영 배포
 
+[운영 검증과 직전 버전 전환](qa/release-0.4.0.md) · [후속 시험표](qa/device-photo-checklist.md)
+
 | 항목 | 배포 내역 |
 |---|---|
 | 운영 주소 | [Notch](https://notch-ave.pages.dev/) · [고정 주소](https://0b0572be.notch-ave.pages.dev/) |
 | 운영 명세 | [v021](releases/v021-notch-040.json) · 원화 quick-1.0 · 포인트 2.1.1 |
 | 소스 | [e4998ce](https://github.com/andrew427dev/Notch/commit/e4998cebbebd37e65d7d4aa16f2753c5050399e1) · [PR #32](https://github.com/andrew427dev/Notch/pull/32) 병합 c1ceedd |
 | [후보 빌드](https://github.com/andrew427dev/Notch/actions/runs/48993381297) | 단위·통합 175건, 브라우저 260건, 구버전 복구 2건 통과. 의존성 검사에서 보고된 취약점 0건 |
+| [공개 검사](https://github.com/andrew427dev/Notch/actions/runs/48997895387) | 브라우저 394/394, 두 주소의 자산·헤더·캐시 대조와 오프라인 재실행, 정식 주소의 오프라인 점수 저장·독립 복원 통과 |
+| [정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v021-notch-040) | 태그와 실제 빌드 소스 일치. 첨부 11개 재다운로드 후 SHA256 대조 통과 |
 | 추가 검증 | [기록 보존과 규모 검사](https://github.com/andrew427dev/Notch/actions/runs/48993381281) · [병합 후 검사](https://github.com/andrew427dev/Notch/actions/runs/48996383256) |
 
 미리보기에서 4인 3홀의 정정 후 타수로 입력했다. 핸디캡 적용 전후 개인별 순액이 [계산 예시](qa/quick-round-040.md)와 일치했고 두 경우 모두 합계가 0원이었다. 같은 ZIP을 운영에 배포한 뒤 홈의 기본 금액과 도움말 버전을 확인했다.

@@ -2,6 +2,8 @@
 
 **[Notch 웹앱 바로 열기 ↗](https://notch-ave.pages.dev/)**
 
+이전 화면이 계속 보이면 편집 중인 내용을 저장하고 온라인에서 앱을 다시 연 뒤 **설치·도움말**에서 0.4.0을 확인하세요. 사이트 데이터를 지우면 기록도 사라질 수 있습니다.
+
 업데이트 후 홈이 열리지 않으면 기록을 저장한 브라우저에서 새 탭으로 [기록 백업 바로 열기](https://notch-ave.pages.dev/#/backup)를 열어 **백업 내려받기**를 선택하세요. 작성 중인 점수나 사진이 열린 탭은 먼저 저장하세요. [버전 복구 안내](docs/qa/rollback-recovery.md)
 
 Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직전 주소](https://notch.golf-ledger-498.pages.dev/) 또는 [최초 주소](https://golf-ledger-498.pages.dev/)에 남는다. 실제 사용하던 주소에서 JSON 백업을 내려받아 새 주소에서 복원한다. [주소 변경·기록 이전 안내](docs/qa/notch-address-20261128.md)를 참고한다.
@@ -14,7 +16,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 2. 홀의 파를 고르고 파와 다른 선수만 타수를 바꿉니다. 기본 E는 저장할 때 파로 기록됩니다. 파3 니어리스트는 없거나 한 명입니다. 아직 모르는 점수는 ‘미입력으로 넘기기’를 사용하세요.
 3. 마지막 홀을 저장하면 개인별 순액이 먼저 나옵니다. ‘경기 후 핸디캡 적용’을 누르면 각 상대와의 총타 차이에 따른 조정액과 적용 후 순액을 비교할 수 있습니다.
 
-기존 포인트 게임, 직접 만든 규칙과 프리셋은 **고급 설정**에서 사용합니다. [간편 정산 예시와 기록 복구](docs/qa/quick-round-040.md) · [운영 명세](docs/releases/v021-notch-040.json) · [검증 현황](docs/PROJECT_STATUS.md)
+기존 포인트 게임, 직접 만든 규칙과 프리셋은 **고급 설정**에서 사용합니다. [간편 정산 예시와 기록 복구](docs/qa/quick-round-040.md) · [운영 명세](docs/releases/v021-notch-040.json) · [운영 검증](docs/qa/release-0.4.0.md) · [0.4.0 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v021-notch-040)
 
 |문서|주요 결정|
 |---|---|

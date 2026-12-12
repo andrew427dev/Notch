@@ -1,8 +1,9 @@
-import {test,expect,type Page} from '@playwright/test'
+import {expect,type Page} from '@playwright/test'
+import {test} from './round-origin'
 
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
-const start=async(page:Page)=>{
-  await page.goto('/')
+const start=async(page:Page,address='/')=>{
+  await page.goto(address)
   await button(page,'3홀').click()
   await button(page,'3홀 시작').click()
   await expect(button(page,'1번 홀 저장하고 다음 홀')).toBeVisible()
@@ -60,9 +61,12 @@ test('quick round: three holes, nearest, correction, optional handicap, share an
   await expect(button(page,'결과 확정')).toHaveCount(0)
 })
 
-test('quick round: keyboard, explicit gaps, undo and offline restore',async({page,context})=>{
-  await start(page)
-  await page.evaluate(async()=>{await navigator.serviceWorker.ready})
+test('quick round: keyboard, explicit gaps, undo and offline restore',async({page,context,browserName,origin})=>{
+  // WebKit's emulated offline mode can fail the navigation before the worker
+  // can respond. Disconnect the real server and prove a cache miss fails.
+  const webkit=browserName==='webkit'
+  await start(page,webkit?origin.url:'/')
+  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
   await page.reload()
   const tap=(name:string)=>button(page,name).click()
   const input=page.getByLabel('A 타수',{exact:true})
@@ -78,14 +82,20 @@ test('quick round: keyboard, explicit gaps, undo and offline restore',async({pag
   await tap('A 한 타 늘리기')
   await tap('1번 홀 저장하고 다음 홀')
   await expect(button(page,'2번 홀 저장하고 다음 홀')).toBeVisible()
-  await context.setOffline(true)
+  if(webkit)origin.available=false
+  else await context.setOffline(true)
   try{
-    await page.reload()
+    const offline=await page.evaluate(async()=>{
+      try{await fetch('/?check-offline='+Date.now(),{cache:'no-store'});return false}
+      catch{return true}
+    })
+    expect(offline).toBe(true)
+    await page.reload({waitUntil:'domcontentloaded'})
     await expect(button(page,'2번 홀 저장하고 다음 홀')).toBeVisible()
     await tap('저장된 결과')
     await expect(page.locator('.qr-total').first()).toContainText('-3,000원')
     await expect(button(page,'경기 후 핸디캡 적용')).toHaveCount(0)
-  }finally{await context.setOffline(false)}
+  }finally{if(webkit)origin.available=true;else await context.setOffline(false)}
 })
 
 test('the last missing hole reopens with protected gaps and returns directly to settlement',async({page})=>{

@@ -116,7 +116,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
     {different&&<div className="ql-alert" role="alert">다른 화면에서 이 기록이 변경됐습니다. 아래의 내 입력과 최신 점수를 대조하세요.
       <p>현재 저장값　{round.scores[h]?.map(v=>v??'미입력').join(' / ')}</p><button onClick={reset}>내 초안 버리고 다시 열기</button></div>}
     {storageWarning&&<small role="alert">이 탭에 임시 보관할 수 없습니다. 화면을 나가기 전에 저장하세요.</small>}
-    {firstMissing>=0&&firstMissing<h&&<div className="ql-alert">{completed}개 홀 입력 · {existing.through}번 홀까지 정산했습니다. <button onClick={()=>select(firstMissing)}>{firstMissing+1}번 홀로</button></div>}
+    {firstMissing>=0&&firstMissing<h&&<div className="ql-alert">{completed}개 홀 입력 · {existing.through?existing.through+'번 홀까지 정산했습니다.':'1번 홀 입력을 마치면 정산을 시작합니다.'} <button onClick={()=>select(firstMissing)}>{firstMissing+1}번 홀로</button></div>}
     <div className="ql-grid"><div className="ql-input">
       <div className="ql-intro"><h3>선수별 타수</h3><div role="group" aria-label="금액 보기">
         <button aria-pressed={shelf==='hole'} onClick={()=>setShelf('hole')}>이번 홀</button><button aria-pressed={shelf==='total'} onClick={()=>setShelf('total')}>누적</button></div></div>

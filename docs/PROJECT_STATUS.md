@@ -1,5 +1,11 @@
 # Notch 개발 현황 · 2026-12-13
 
+## 0.4.3 운영 전환
+
+[운영 주소](https://notch-ave.pages.dev/) · [고정 주소](https://ed4665a6.notch-ave.pages.dev/) · [v022 명세](releases/v022-notch-043.json) · [검증과 복구](qa/release-0.4.3.md)
+
+정정본 공유 선택, 사진 교정, 매치 컨시드, 백업 호환성과 오프라인 실행 파일 복구를 반영했다. [후보](https://github.com/andrew427dev/Notch/actions/runs/49105904065/attempts/1)와 [보존](https://github.com/andrew427dev/Notch/actions/runs/49105904064), [미리보기](https://github.com/andrew427dev/Notch/actions/runs/49115411157) 검사를 통과했다. 실제 기기와 신규 사용자 시간은 [후속 확인표](qa/device-photo-checklist.md)에서 구분한다.
+
 ## 0.4.0 간편 정산 운영 배포
 
 [운영 검증과 직전 버전 전환](qa/release-0.4.0.md) · [후속 시험표](qa/device-photo-checklist.md)

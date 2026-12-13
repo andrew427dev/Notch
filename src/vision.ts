@@ -3,18 +3,21 @@ import {deskewGrid,photoQuality} from './photo-quality.ts'
 import {checkPhotoSize} from './photo-limits.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
-export type Grid={layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
+export type Grid={quick?:boolean,layout?:'auto'|'grid'|'personal',seat?:number,notation?:Notation,polarity?:'light'|'dark',pars?:number[],allowances?:number[][],rows:number,cols:number,firstRow:number,firstCol:number,firstHole:number,order:number[],crop:[number,number,number,number],rotate:number,auto:boolean,header?:boolean,total?:boolean}
 export type Cell={notation?:Notation,par?:number,raw?:string,hole:number,seat:number,value:number|null,confidence:number,bbox:[number,number,number,number]}
 type Box=[number,number,number,number]
+
+export const quickNetWarning='간편 경기는 선수별 핸디를 적용하지 않아 네트 점수를 가져올 수 없습니다. 총타나 파 대비 점수를 사용하세요.'
 
 export function photoMappingError(g:Grid,holes:number):string|undefined {
   const [left,top,right,bottom]=g.crop
   if(g.crop.some(n=>!Number.isFinite(n)||n<0||n>100)||left>=right||top>=bottom)
     return '인식 영역의 왼쪽은 오른쪽보다, 위는 아래보다 작게 지정하세요.'
+  if(g.quick&&g.notation==='net')return quickNetWarning
   if(g.layout==='personal')
     return holes===18 ? undefined : '전후반 개인 카드는 18홀 라운드에서 가져오세요.'
   if(!Number.isInteger(g.rows)||g.rows<1||g.rows>12||!Number.isInteger(g.cols)||g.cols<1||g.cols>24||
-    !Number.isInteger(g.firstRow)||g.firstRow<0||g.firstRow>=g.rows||!Number.isInteger(g.firstCol)||g.firstCol<0||g.firstCol>=g.cols||
+    !Number.isInteger(g.firstRow)||g.firstRow<0||g.firstRow>=g.rows||!Number.isInteger(g.firstCol)||g.firstCol<0||g.firstCol>=g.cols-Number(!!g.total)||
     !Number.isInteger(g.firstHole)||g.firstHole<0||g.firstHole>=holes)
     return '일반 표의 행·열 수와 시작 위치를 확인하세요.'
 }
@@ -83,6 +86,15 @@ function boundaries(mask:Uint8Array,w:number,h:number,vertical:boolean){
   const flags=Array.from({length},(_,p)=>{let ink=0;for(let q=0;q<cross;q++)ink+=mask[vertical?q*w+p:p*w+q];return ink>cross*.48})
   return groups(flags).map(([a,b])=>Math.floor((a+b-1)/2))
 }
+// Compare like with like. Net and relative scores are printed before
+// handicap or par is added. An unreadable cell is never worth zero.
+export function checkPrintedTotal(cells:Pick<Cell,'raw'|'value'>[],total:string|undefined){
+  const printed=(token:string|undefined)=>token==='E'?0:token&&/^[+-]?\d+$/.test(token)?Number(token):NaN
+  const sum=cells.length&&cells.every(c=>c.value!==null&&Number.isInteger(printed(c.raw)))
+    ?cells.reduce((n,c)=>n+printed(c.raw),0):null
+  return {sum,verified:sum!==null&&sum===printed(total)}
+}
+
 // Personal digital cards have two contrasting hole headers separated by Par, Score,
 // Putt and Sensor rows. Locate the headers before interpreting any numbers.
 function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
@@ -130,10 +142,8 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
       section.push({hole,seat,raw,notation,par:cardPar,value,confidence:candidate.confidence,bbox:[ox+Math.round(x-column/2),oy+Math.round(y-pitch/2),Math.round(column),Math.round(pitch)]})
     }
     const scoreTotal=read((right+last)/2,top+pitch*2.46,column*.73,pitch*.55,notation).raw
-    const numberOnCard=(token:string|undefined)=>token==='E'?0:Number(token)
-    const sum=section.every(c=>c.value!==null)?section.reduce((n,c)=>n+numberOnCard(c.raw),0):null
+    const {sum,verified}=checkPrintedTotal(section,scoreTotal)
     const label={relative:'상대타',gross:'총타',net:'Net'}[notation]
-    const verified=sum!==null&&scoreTotal!==undefined&&numberOnCard(scoreTotal)===sum
     if(!verified)uncheckedTotals++
     notes.push((half?'후반':'전반')+' '+label+' 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(verified?'일치':'확인 필요'))
     cells.push(...section)
@@ -145,12 +155,23 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
 // A player's first few scores can look like printed hole numbers. Never
 // shift the roster on a prefix alone or when a player row would disappear.
 export function findHoleHeader(rows:(number|null)[][],rowCount:number,g:Pick<Grid,'firstRow'|'rows'|'order'|'cols'|'firstCol'|'total'>,holes:number){
-  const players=Math.min(g.order.length,g.rows-g.firstRow)
+  const players=g.order.length
   const columns=g.cols-g.firstCol-Number(!!g.total)
   let best:{row:number,col:number,hole:number,length:number}|undefined
   let ambiguous=false
   for(const [row,numbers] of rows.entries()){
     const end=numbers.length-Number(!!g.total)
+    // A cut or misread leading digit can leave a convincing sequence even
+    // when a cropped player row makes the height look exactly right.
+    for(const start of [1,10]){
+      const width=Math.min(columns,holes-start+1,9)
+      if(width<3)continue
+      for(let offset=-2;offset+width<=end+2;offset++){
+        let hits=0
+        for(let j=0;j<width;j++)if(numbers[offset+j]===start+j&&offset+j<end)hits++
+        if(hits>=Math.max(2,width-2)&&hits<width)ambiguous=true
+      }
+    }
     for(let col=0;col<end;col++){
       const start=numbers[col];if(start!==1&&start!==10)continue
       let length=1
@@ -163,12 +184,16 @@ export function findHoleHeader(rows:(number|null)[][],rowCount:number,g:Pick<Gri
         const tail=numbers.slice(col+length,col+expected)
         if(rowCount===g.rows&&col+expected<=end&&tail.every((v,i)=>v!==null&&v!==start+length+i))continue
         ambiguous=true
-      }else if(rowCount-row-1-g.firstRow<players){
-        ambiguous=true
+      }else if(rowCount-row-1-g.firstRow!==players){
+        // A later number sequence cannot repair an earlier full header
+        // with extra or missing players.
+        return 'ambiguous'
       }else if(!best||length>best.length)best={row,col,hole:start-1,length}
     }
   }
-  return best??(ambiguous?'ambiguous':undefined)
+  // Without a reliable header, unexpected rows (e.g. PAR) must not
+  // be divided evenly across the roster by the fallback grid.
+  return best??(ambiguous||rowCount>g.rows||rowCount>g.firstRow+players?'ambiguous':undefined)
 }
 
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
@@ -196,21 +221,21 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   let ys=g.auto&&by.length===g.rows+1?by:fallback(g.rows,h)
   let firstRow=g.firstRow,firstCol=g.firstCol,firstHole=g.firstHole,endCol=xs.length-1-(g.total?1:0)
   const notes:string[]=[]
-  let uncheckedTotals=0,clipped=false
+  let uncheckedTotals=0,clipped=false,checkRows=false
   function area(x:number[],y:number[],col:number,row:number):Box|null{
     const cw=x[col+1]-x[col],ch=y[row+1]-y[row],mx=Math.max(2,Math.floor(cw*.07)),my=Math.max(2,Math.floor(ch*.08))
     return cw>mx*2&&ch>my*2?[x[col]+mx,y[row]+my,cw-2*mx,ch-2*my]:null
   }
   const unsupportedTilt=skewed&&!shifts
-  if(g.auto&&!unsupportedTilt&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=2&&by.length<=15){
-    const rows=by.slice(0,Math.min(4,Math.max(1,by.length-2))).map((_,row)=>
-      bx.slice(0,-1).map((_,col)=>{const b=area(bx,by,col,row);return b?readCell(mask,w,h,b).value:null}))
+  if(g.auto&&!unsupportedTilt&&g.header&&by.length>=2){
+    const readable=bx.length>=4&&bx.length<=25&&by.length<=15
+    const rows=readable?by.slice(0,Math.min(4,Math.max(1,by.length-2))).map((_,row)=>
+      bx.slice(0,-1).map((_,col)=>{const b=area(bx,by,col,row);return b?readCell(mask,w,h,b).value:null})) : []
     const best=findHoleHeader(rows,by.length-1,g,holes)
     if(best==='ambiguous'){
-      notes.push('홀 번호와 선수 행을 구분할 수 없어 판독을 보류했습니다. 모든 선수 행을 포함하거나, 점수 영역만 지정하고 ‘인쇄된 홀 번호로 전·후반 찾기’를 해제하세요.')
-      return {cells:[],canvas,notes,detected:[bx.length-1,by.length-1],quality:{...photoQuality([],skewed,true),corrected:!!shifts}}
+      return {cells:[],canvas,notes,detected:[bx.length-1,by.length-1],quality:{...photoQuality([],skewed,true),corrected:!!shifts,ambiguousRows:true}}
     }
-    if(best){xs=bx;ys=by;firstRow=best.row+1+g.firstRow;firstCol=best.col;firstHole=best.hole;endCol=firstCol+best.length;notes.push('인식한 홀 번호 '+(firstHole+1)+'~'+(firstHole+best.length)+' · 선수 행을 원본과 대조하세요.')}
+    if(best){checkRows=true;xs=bx;ys=by;firstRow=best.row+1+g.firstRow;firstCol=best.col;firstHole=best.hole;endCol=firstCol+best.length;notes.push('인식한 홀 번호 '+(firstHole+1)+'~'+(firstHole+best.length)+' · 선수 행을 원본과 대조하세요.')}
   }
   const cells:Cell[]=[]
   for(let k=0;k<g.order.length;k++){
@@ -238,15 +263,18 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
       const bbox:Box=[ox+xs[j],oy+Math.max(0,top),xs[j+1]-xs[j],Math.min(h,bottom)-Math.max(0,top)]
       rowCells.push({hole,seat:g.order[k],notation,bbox,...seen,value})
     }
-    if(g.total&&endCol<xs.length-1&&(!g.notation||g.notation==='gross')){
-      const bbox=area(xs,ys,xs.length-2,row),total=bbox?readCell(mask,w,h,bbox,3).value:null
-      if(total===null||rowCells.some(c=>c.value===null)){uncheckedTotals++;notes.push((k+1)+'번째 선수 합계 판독 보류')}
-      else{const sum=rowCells.reduce((n,c)=>n+c.value!,0);if(sum!==total)uncheckedTotals++;notes.push((k+1)+'번째 선수 '+(sum===total?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total)}
+    if(g.total){
+      const bbox=area(xs,ys,xs.length-2,row)
+      const total=bbox?readCell(mask,w,h,bbox,4,g.notation).raw:undefined
+      const complete=rowCells.length===endCol-firstCol
+      const {sum,verified}=checkPrintedTotal(complete?rowCells:[],total)
+      if(!verified)uncheckedTotals++
+      notes.push((k+1)+'번째 선수 '+(sum===null||!total?'합계 판독 보류':(verified?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total))
     }
     cells.push(...rowCells)
   }
   const incomplete=(count:number,expected:number)=>(count>0||Math.max(bx.length,by.length)>=3)&&count<expected+1
   const partial=(g.auto&&(incomplete(bx.length,g.cols)||incomplete(by.length,g.rows)))||
     cells.length<Math.min(g.order.length,g.rows-g.firstRow)*Math.min(holes-firstHole,g.cols-g.firstCol-Number(!!g.total))
-  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1],quality:{...photoQuality(cells,skewed,partial||clipped),corrected:!!shifts,uncheckedTotals}}
+  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1],quality:{...photoQuality(cells,skewed,partial||clipped),corrected:!!shifts,uncheckedTotals,checkRows}}
 }

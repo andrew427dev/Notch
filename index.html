@@ -28,6 +28,9 @@
     #launch .notch-mark { width:clamp(76px,15vmin,122px); height:auto; aspect-ratio:1 }
     #launch strong { font-size:clamp(44px,8vmin,72px); line-height:1.32; letter-spacing:-.06em; margin-top:12px }
     #launch .purpose { margin:12px 12px 0; color:var(--sub); font:500 15px/1.5 system-ui,sans-serif; text-align:center }
+    #launch .retry { visibility:hidden; animation:show-retry 0s 8s forwards; position:absolute; bottom:max(16px,env(safe-area-inset-bottom));
+      padding:10px; color:var(--brand-ring); background:var(--surface); font-size:15px; text-align:center }
+    @keyframes show-retry { to{visibility:visible} }
     @media (prefers-reduced-motion:no-preference) {
       #launch .ring { stroke-dasharray:1; animation:record-birdie 420ms cubic-bezier(.25,.65,.3,1) both }
       @keyframes record-birdie { from{stroke-dashoffset:1} to{stroke-dashoffset:0} }
@@ -44,6 +47,7 @@
     </div>
     <strong aria-hidden="true">Notch</strong>
     <p class="purpose">한 타 한 타, 우리만의 룰로.</p>
+    <a class="retry" href="/">화면이 열리지 않으면 인터넷 연결 후 다시 열기</a>
   </div>
   <noscript>노치를 사용하려면 자바스크립트를 켜 주세요.</noscript>
   <div id="root" inert></div>

@@ -81,3 +81,61 @@ for(const legacy of [false,true])test('independent preset edits restore the new 
   await round.click()
   await expect(page.getByRole('region',{name:'선택한 선수의 상대별 장부'}).locator(':scope > strong')).toHaveText('+9 P')
 })
+
+test('the final owner can retain a legacy draft without counting its renamed final twice',async({page})=>{
+  const final:Saved={id:'round',title:'두 기기 경기',date:'2026-12-13',engine:ENGINE,revision:0,events:[],
+    rules:defaults(),players:['가','나'].map((name,i)=>({id:'p'+i,name,handicap:0})),
+    holes:Array.from({length:9},(_,i)=>({par:4,si:i+1})),scores:Array.from({length:9},()=>[4,5])}
+  finalize(final)
+  const draft=structuredClone(final)
+  delete draft.final
+  draft.scores[1][0]=null
+  const alias={...final,id:'round~1'}
+  const preview=page.locator('.restore-preview')
+  const confirm=page.getByRole('button',{name:'병합 확인',exact:true})
+  async function select(rounds:Saved[]){
+    await expect(page.getByRole('button',{name:'백업 파일 열기',exact:true})).toBeEnabled()
+    await page.locator('input[type=file]').setInputFiles({
+      name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(exportBackup({...empty(),rounds}))
+    })
+    await expect(preview).toBeVisible()
+  }
+  await page.goto('/#/backup')
+  await select([final])
+  await confirm.click()
+  await expect(preview).toHaveCount(0)
+  await select([alias,draft])
+  await expect(preview).toContainText('중복 의심 경기 1건')
+  await expect(preview).toContainText('추가되는 기록·프리셋2')
+  const keep=page.getByRole('checkbox',{name:'중복 의심 경기를 기존 기록으로 유지'})
+  await expect(keep).not.toBeChecked()
+  await keep.check()
+  await expect(preview).toContainText('추가되는 기록·프리셋1')
+  await confirm.click()
+  await expect(preview).toHaveCount(0)
+  await page.reload()
+  await select([draft,alias])
+  await expect(keep).not.toBeChecked()
+  await keep.check()
+  await expect(confirm).toBeDisabled()
+  const saving=page.waitForEvent('download')
+  await page.getByRole('button',{name:'백업 내려받기',exact:true}).click()
+  const file=await (await saving).path()
+  const raw=await readFile(file!,'utf8')
+  const archived=JSON.parse(raw).data
+  expect(archived.rounds).toEqual([final,{...draft,id:'round~2'}])
+  expect(archived.mergeOrigins).toEqual([{kind:'round',id:'round~2',sourceId:'round'}])
+  expect(parseBackup(raw).rounds).toEqual([final,{...draft,id:'round~2',mergeSourceId:'round'}])
+  // Older tabs read the actual object store without running our JSON parser.
+  const stored=await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('golf-ledger',1)
+    request.onerror=()=>reject(request.error)
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction('library'),store=tx.objectStore('library')
+      const current=store.get('current'),point=store.get('before-restore')
+      tx.oncomplete=()=>{db.close();resolve({current:current.result,before:point.result.data.rounds})}
+      tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+  }))
+  expect(stored).toEqual({current:archived,before:[final]})
+})

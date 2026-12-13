@@ -1,12 +1,17 @@
 import type {Cell} from './vision.ts'
 
-export type PhotoQuality={skewed:boolean,partial:boolean,weak:number,corrected?:boolean,uncheckedTotals?:number}
+export type PhotoQuality={skewed:boolean,partial:boolean,weak:number,corrected?:boolean,uncheckedTotals?:number,ambiguousRows?:boolean,checkRows?:boolean}
 export function photoQuality(cells:Cell[],skewed=false,partial=false):PhotoQuality{
   return {skewed,partial,weak:cells.filter(c=>c.value===null||c.confidence<.82).length}
 }
 export function reviewPhotoQuality(quality:PhotoQuality,count:number):string[]{
   const reasons:string[]=[]
   if(quality.skewed)reasons.push(quality.corrected?'가로선 기울기를 보정했습니다. 원본과 각 칸을 대조하세요.':'표의 가로선이 기울어 보입니다. 정면에서 다시 촬영하세요.')
+  if(quality.ambiguousRows){
+    reasons.push('홀 번호와 선수 행을 구분할 수 없어 판독을 보류했습니다. 모든 선수 행과 홀 번호가 보이는지 확인하세요. 홀 번호 아래 PAR 행이 한 줄 있으면 ‘첫 선수 행’을 2로 설정하세요. 홀 번호가 잘렸다면 점수 영역만 지정하고 ‘인쇄된 홀 번호로 전·후반 찾기’를 해제하세요.')
+    return reasons
+  }
+  if(quality.checkRows)reasons.push('PAR 행이 선수 점수로 잘못 읽힐 수 있습니다. 원본에서 모든 선수 행이 보이는지, 순서가 맞는지 확인하세요.')
   if(quality.partial)reasons.push('표 일부가 잘렸거나 지정한 행·열과 다를 수 있습니다. 인식 영역을 확인하세요.')
   if(quality.uncheckedTotals)reasons.push('사진의 합계와 대조하지 못한 구간이 '+quality.uncheckedTotals+'개입니다. 잘못 읽은 총타는 직접 입력하세요.')
   if(!count)reasons.push('점수 칸을 찾지 못했습니다. 표 전체가 보이도록 영역을 지정하세요.')

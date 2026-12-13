@@ -32,3 +32,5 @@
 .result-share .share-changes dl,.result-share .share-changes dd{margin:0}
 .result-share .share-changes dl>div{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .result-share .share-changes dd{font-variant-numeric:tabular-nums}
+.result-share .share-branches article{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.result-share .share-branches button{white-space:normal;min-height:44px}

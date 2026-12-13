@@ -8,7 +8,8 @@ import {RuleGuide,explanations} from './round-tools'
 import {template} from './builder'
 import {APP_VERSION,localDate,settlementLabel,roundStatus,roundFamilies,replacementImpact,ruleChanges,presetFilename,friendlyError} from './ux'
 import {bonusTargetSummary,eighteenReason,factorSummary,gameSummary} from './setup-summary'
-import {finalRoundsForStats} from './statistics'
+import {OfflineStatus} from './offline-status'
+import {correctionTips,finalRoundsForStats} from './statistics'
 import {loadDraft,saveDraft} from './drafts'
 import {BackupActivity,recordBackupActivity} from './backup-activity'
 import {readBackupSelection} from './import-files'
@@ -116,8 +117,9 @@ export function History({db,openRound,start,backup,stats,returnFocus,reuse,archi
     <Field label="기록 환경"><select value={environment} onChange={e=>filter(()=>setEnvironment(e.target.value))}><option value="all">필드·스크린 전체</option><option value="field">필드</option><option value="screen">스크린</option><option value="unknown">환경 미기록</option></select></Field>
     {(query||date||status!=='all'||environment!=='all')&&<Btn onClick={()=>filter(()=>{setQuery('');setDate('');setStatus('all');setEnvironment('all')})}>필터 초기화</Btn>}
     <p role="status">{visibleFamilies.length}개 라운드 묶음</p>
-    {visibleFamilies.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(({group,head})=>{const lastFinal=group.find(r=>r.final),latest=group[0];return <article className="record-family" key={group.at(-1)!.id}>
-      {button(head)}<div className="record-family-actions"><button id={'reuse-round-'+head.id} onClick={e=>{e.currentTarget.focus();setReuseSource(head)}}>이 구성으로 새 라운드</button>{latest!==head&&<button id={'latest-round-'+latest.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(latest)}}>최신판 보기</button>}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>통계 반영본 보기</button>}</div>
+    {visibleFamilies.slice(currentPage*historyPageSize,(currentPage+1)*historyPageSize).map(({group,head})=>{const lastFinal=group.find(r=>r.final),latest=group[0],branched=correctionTips(group).length>1;return <article className="record-family" key={group.at(-1)!.id}>
+      {branched&&<p>서로 다른 정정본이 있습니다. 보관 순서는 확정 시각과 다를 수 있으니 공유할 장부와 통계 반영본을 확인하세요.</p>}
+      {button(head)}<div className="record-family-actions"><button id={'reuse-round-'+head.id} onClick={e=>{e.currentTarget.focus();setReuseSource(head)}}>이 구성으로 새 라운드</button>{latest!==head&&<button id={'latest-round-'+latest.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(latest)}}>{branched?'최근 보관본 보기':'최신판 보기'}</button>}{lastFinal&&lastFinal.id!==head.id&&<button id={'latest-final-'+lastFinal.id} className="text-button" onClick={e=>{e.currentTarget.focus();openRound(lastFinal)}}>통계 반영본 보기</button>}</div>
       {group.length>1&&<CorrectionHistory group={group} head={head} returnFocus={returnFocus} button={button}/>}
     </article>})}
     {lastPage>0&&<nav className="history-pagination" aria-label="기록 목록 페이지"><Btn disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>이전 기록</Btn><span role="status">{currentPage+1} / {lastPage+1} 페이지</span><Btn disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>다음 기록</Btn></nav>}
@@ -258,7 +260,7 @@ export function Backup({db:live,commit,error,onRestored}:{db:Library,commit:Comm
     await checkpoint(preview.reviewed,d=>applyBackup(d,restore,mode,keepSuspected),
       '복원을 완료했습니다. 복원 전 보관본으로 되돌릴 수 있습니다.',mode==='replace')
   }
-  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity db={db}/>
+  return <><LocalStorageNote/><div className="backup-grid"><section className="form-panel"><h2>기록 내보내기</h2><p>라운드와 프리셋을 JSON 파일로 저장합니다. 사진 원본과 작성 중 초안은 포함하지 않습니다.</p><p>백업은 암호화되지 않습니다. 참가자 이름, 단가, 정산 내역과 프리셋이 담기므로 본인만 접근할 수 있는 곳에 보관하세요. 다른 사람에게는 필요한 정보만 골라 결과문으로 공유하세요.</p><Btn primary disabled={exporting} onClick={exportCurrent}>{exporting?'백업 준비 중…':'백업 내려받기'}</Btn><BackupActivity db={db}/>
     {(localRecovery.count>0||localRecovery.links>0)&&<section><h3>라운드 기록 복구</h3>{localRecovery.count>0&&<p>같은 ID를 쓰는 추가 기록 {localRecovery.count}개를 새 ID로 구분합니다.</p>}{localRecovery.links>0&&<p>라운드 {localRecovery.links}개의 원래 프리셋 버전을 확인할 수 없습니다. 프리셋 연결만 해제하고 라운드의 룰과 타수, 확정 장부를 보존합니다.</p>}<p>복구 전 보관본도 남깁니다.</p><Btn disabled={busy||!snapshot} onClick={repairLocal}>{localRecovery.links?'라운드 기록 복구하기':'중복 라운드 분리하기'}</Btn></section>}
     {localRecovery.problem&&<p role="alert">{localRecovery.problem}</p>}
     {point&&<details><summary>복원 전 보관본</summary><p>{new Date(point.createdAt).toLocaleString('ko-KR')} · {point.data.rounds.length}라운드 · {point.data.presets.length}프리셋</p><p>가장 최근 복원 직전의 기록입니다. 복구 전에 현재 기록과의 차이를 다시 확인합니다.</p><Btn disabled={busy} onClick={()=>selectRestorePoint('preview')}>복원 전 기록 복구 미리보기</Btn><Btn disabled={busy} onClick={()=>selectRestorePoint('download')}>복원 전 보관본 내려받기</Btn></details>}
@@ -322,22 +324,5 @@ export function Stats({rounds,openRound}:{rounds:Saved[],openRound:(r:Saved)=>vo
 
 export function Help({backup,reload}:{backup:()=>void,reload:()=>void}){
   const [device,setDevice]=useState(()=>/Android/i.test(navigator.userAgent)?'android':'ios')
-  const [online,setOnline]=useState(navigator.onLine),[offline,setOffline]=useState('확인 중')
-  useEffect(()=>{
-    let mounted=true
-    const update=()=>setOnline(navigator.onLine)
-    const report=(value:string)=>{if(mounted)setOffline(value)}
-    async function checkOffline(){
-      try{
-        const worker=navigator.serviceWorker
-        if(!worker){report('이 브라우저에서는 오프라인 실행을 지원하지 않습니다.');return}
-        const registration=await worker.getRegistration()
-        report(registration?.active?'이 브라우저에 오프라인 실행 파일이 설치되어 있습니다.':'온라인에서 한 번 더 열어 설치를 준비하세요.')
-      }catch{report('오프라인 실행 상태를 확인하지 못했습니다.')}
-    }
-    addEventListener('online',update);addEventListener('offline',update)
-    void checkOffline()
-    return()=>{mounted=false;removeEventListener('online',update);removeEventListener('offline',update)}
-  },[])
-  return <section className="form-panel"><h2>설치와 데이터 보관</h2><p>앱 버전 {APP_VERSION}</p><LocalStorageNote/><Btn onClick={backup}>기록 백업·복원 열기</Btn><details open><summary>홈 화면에 설치</summary><div className="mode-tabs" aria-label="설치 기기"><button aria-pressed={device==='ios'} onClick={()=>setDevice('ios')}>iPhone·iPad</button><button aria-pressed={device==='android'} onClick={()=>setDevice('android')}>Android</button></div>{device==='ios'?<p>Safari에서 앱 주소를 열고 공유 메뉴의 ‘홈 화면에 추가’를 선택하세요. 앱 안의 브라우저에서는 Safari로 열기가 필요할 수 있습니다.</p>:<p>Chrome 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 브라우저 버전에 따라 메뉴 이름이 다를 수 있습니다.</p>}<p>설치한 앱을 온라인에서 한 번 연 뒤 오프라인 사용을 확인하세요. 설치 메뉴가 보이지 않으면 브라우저에서 계속 사용할 수 있습니다.</p></details><details><summary>간편 정산과 고급 게임</summary><p>간편 정산은 3·6·9·18홀에서 원화로 계산합니다. 파3에서는 니어리스트를 한 명까지 선택하고, 마지막 홀 입력 후 경기 후 핸디캡 적용 전후를 확인할 수 있습니다.</p><p>고급 게임은 9·18홀에서 포인트로 계산합니다. 프리셋과 배판 조건을 설정할 수 있습니다.</p></details><details><summary>E·총타·Net과 저장 방법</summary><p>E와 상대타 0은 파입니다. 총타 0은 사용할 수 없습니다. Net은 플레이 핸디를 차감한 표기이며, 룰의 Gross/Net 계산 기준과 별개입니다.</p><p>간편 정산에서 E를 그대로 저장하면 해당 홀의 파와 같은 타수로 기록합니다. 직접 지운 칸은 다시 입력하거나 E를 선택하세요. 고급 게임은 직접 바꾼 타수를 입력 후 저장하며, 현재 홀의 미입력 선수만 파로 채울 수 있습니다.</p></details><details><summary>사진 교정과 승인</summary><p>사진 선택 → 카드 양식·선수·표기 확인 → 후보 읽기 → 원본 대조 → 선택한 셀 적용 순서로 진행하세요. 0·+1·−1 표는 파 대비, 4·5·3 표는 총타인지 먼저 확인하세요.</p><p>후보는 자동 저장되지 않습니다. 다른 홀·필터에서 선택한 셀도 적용되므로 적용 전 요약을 확인하세요. 사진·교정 초안은 백업에 포함되지 않습니다.</p></details><details><summary>기기·주소를 바꿀 때</summary><p>미저장 타수와 사진 교정을 먼저 저장하고, 기존 주소에서 JSON 백업을 내려받아 새 주소의 백업·복원에서 여세요. 병합 미리보기를 확인한 뒤 복원하세요. 기존 기록을 지울 필요는 없습니다.</p><Btn onClick={backup}>백업·복원으로 이동</Btn></details><details><summary>연결·오프라인·업데이트</summary><p>브라우저 연결 표시: {online?'온라인':'오프라인'} · 인터넷 접근 성공을 보장하는 표시는 아닙니다.</p><p>{offline}</p><p>열려 있는 입력 화면은 새 배포가 있어도 강제로 새로고침하지 않습니다. 입력을 저장한 뒤 새로고침하면 설치된 최신 화면을 엽니다.</p><Btn onClick={reload}>입력 확인 후 새로고침</Btn></details><p>사이트 데이터를 지우거나 비공개 브라우징을 종료하면 기록이 사라질 수 있습니다. 중요한 라운드는 백업 파일로 보관하세요.</p></section>
+  return <section className="form-panel"><h2>설치와 데이터 보관</h2><p>앱 버전 {APP_VERSION}</p><LocalStorageNote/><Btn onClick={backup}>기록 백업·복원 열기</Btn><details open><summary>홈 화면에 설치</summary><div className="mode-tabs" aria-label="설치 기기"><button aria-pressed={device==='ios'} onClick={()=>setDevice('ios')}>iPhone·iPad</button><button aria-pressed={device==='android'} onClick={()=>setDevice('android')}>Android</button></div>{device==='ios'?<p>Safari에서 앱 주소를 열고 공유 메뉴의 ‘홈 화면에 추가’를 선택하세요. 앱 안의 브라우저에서는 Safari로 열기가 필요할 수 있습니다.</p>:<p>Chrome 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 브라우저 버전에 따라 메뉴 이름이 다를 수 있습니다.</p>}<p>설치한 앱을 온라인에서 한 번 연 뒤 오프라인 사용을 확인하세요. 설치 메뉴가 보이지 않으면 브라우저에서 계속 사용할 수 있습니다.</p></details><details><summary>간편 정산과 고급 게임</summary><p>간편 정산은 3·6·9·18홀에서 원화로 계산합니다. 파3에서는 니어리스트를 한 명까지 선택하고, 마지막 홀 입력 후 경기 후 핸디캡 적용 전후를 확인할 수 있습니다.</p><p>고급 게임은 9·18홀에서 포인트로 계산합니다. 프리셋과 배판 조건을 설정할 수 있습니다.</p></details><details><summary>E·총타·Net과 저장 방법</summary><p>E와 상대타 0은 파입니다. 총타 0은 사용할 수 없습니다. Net은 플레이 핸디를 차감한 표기이며, 룰의 Gross/Net 계산 기준과 별개입니다.</p><p>간편 정산에서 E를 그대로 저장하면 해당 홀의 파와 같은 타수로 기록합니다. 직접 지운 칸은 다시 입력하거나 E를 선택하세요. 고급 게임은 직접 바꾼 타수를 입력 후 저장하며, 현재 홀의 미입력 선수만 파로 채울 수 있습니다.</p></details><details><summary>사진 교정과 승인</summary><p>사진 선택 → 카드 양식·선수·표기 확인 → 후보 읽기 → 원본 대조 → 선택한 셀 적용 순서로 진행하세요. 0·+1·−1 표는 파 대비, 4·5·3 표는 총타인지 먼저 확인하세요.</p><p>후보는 자동 저장되지 않습니다. 다른 홀·필터에서 선택한 셀도 적용되므로 적용 전 요약을 확인하세요. 사진·교정 초안은 백업에 포함되지 않습니다.</p></details><details><summary>기기·주소를 바꿀 때</summary><p>미저장 타수와 사진 교정을 먼저 저장하고, 다른 탭을 닫으세요. 기존 주소에서 JSON 백업을 내려받아 새 주소의 백업·복원에서 여세요. 병합 미리보기를 확인한 뒤 복원하세요. 이전 버전에서 만든 백업은 최신 버전에서 검토한 뒤 새 파일로 다시 내보내세요. 서로 다른 버전에서 편집했다면 경기 수와 정정 내역을 확인하세요.</p><Btn onClick={backup}>백업·복원으로 이동</Btn></details><details><summary>연결·오프라인·업데이트</summary><OfflineStatus/><p>열려 있는 입력 화면은 새 배포가 있어도 강제로 새로고침하지 않습니다. 입력을 저장한 뒤 새로고침하면 설치된 최신 화면을 엽니다.</p><Btn onClick={reload}>입력 확인 후 새로고침</Btn></details><p>사이트 데이터를 지우거나 비공개 브라우징을 종료하면 기록이 사라질 수 있습니다. 중요한 라운드는 백업 파일로 보관하세요.</p></section>
 }

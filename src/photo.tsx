@@ -4,14 +4,14 @@ import {photoQuality,reviewPhotoQuality,type PhotoQuality} from './photo-quality
 import {retainedPhotoChoices,selectedPhotoPars,projectedScore, quickPhotoImpact, reviewChoice, unverifiedPhotoScores, validPhotoScore, type PhotoChoice, type PhotoCoordinate} from './photo-review'
 import {photoMappingChanges,photoTargetKey} from './photo-target'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {photoMappingError,type Grid,type Cell} from './vision'
+import {photoMappingError,quickNetWarning,type Grid,type Cell} from './vision'
 import type {Saved} from './records'
 import {allowance} from './engine'
 import {Select,Btn,Field,Num} from './fields'
 import {readPhotoSelection} from './import-files'
 import {PHOTO_LIMITS,photoDimensions,photoTask,moveCropCorner} from './photo-limits'
 import './photo-followup.css'
-type Page={file:File,hash:string,pixels:number,grid:Grid,cells?:Cell[],quality?:PhotoQuality,notes?:string[],originalUrl:string,url:string,width:number,height:number}
+type Page={file:File,hash:string,pixels:number,grid:Grid,cells?:Cell[],quality?:PhotoQuality,rowsConfirmed?:boolean,notes?:string[],originalUrl:string,url:string,width:number,height:number}
 type Applied={hole:number,seat:number,value:number,source:string,par?:number}
 type PhotoCandidate={p:Page,c:Cell}
 
@@ -104,7 +104,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     if(!selected.length){if(notes.length)say(notes.join(' · '));return}
     for(const {index,hash,pixels} of selected){
       const file=list[index]
-      const grid:Grid={layout:round.holes.length===18&&round.environment==='screen'?'auto':'grid',seat:0,polarity:'light',pars:round.holes.map(h=>h.par),allowances:round.holes.map(h=>round.players.map(p=>allowance(p.handicap,h.si,round.holes.length))),rows:round.players.length,cols:Math.min(9,round.holes.length),firstRow:0,firstCol:0,firstHole:0,order:round.players.map((_,i)=>i),crop:[0,0,100,100],rotate:0,auto:true,header:true}
+      const grid:Grid={quick:!!round.quick,layout:round.holes.length===18&&round.environment==='screen'?'auto':'grid',seat:0,polarity:'light',pars:round.holes.map(h=>h.par),allowances:round.holes.map(h=>round.players.map(p=>allowance(p.handicap,h.si,round.holes.length))),rows:round.players.length,cols:Math.min(9,round.holes.length),firstRow:0,firstCol:0,firstHole:0,order:round.players.map((_,i)=>i),crop:[0,0,100,100],rotate:0,auto:true,header:true}
       const originalUrl=url(file);created.push(originalUrl)
       next.push({file,hash,pixels:pixels!,grid,originalUrl,url:originalUrl,width:0,height:0})
     }
@@ -124,6 +124,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     setPages(old=>old.map(p=>{
       if(p.url!==p.originalUrl)release(p.url)
       const grid=structuredClone(p.grid)
+      grid.quick=!!latest.quick
       grid.pars=latest.holes.map(h=>h.par);grid.allowances=latest.holes.map(h=>latest.players.map(player=>allowance(player.handicap,h.si,latest.holes.length)))
       if(latest.holes.length!==round.holes.length){
         grid.cols=Math.min(9,latest.holes.length);grid.firstCol=0;grid.firstHole=0
@@ -147,7 +148,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     try{const next=[];for(const [index,p] of pages.entries()){setProgress(index+1);const w=new Worker(new URL('./ocr.worker.ts',import.meta.url),{type:'module'});worker.current=w
       const controller=new AbortController()
       try{cancelWork.current=()=>{w.terminate();controller.abort()};const result=await photoTask(new Promise<{cells:Cell[],quality?:PhotoQuality,preview:Blob,notes:string[],width:number,height:number}>((res,rej)=>{w.onmessage=e=>e.data.error?rej(Error(e.data.error)):res(e.data);w.onerror=e=>rej(Error(e.message||'이 브라우저에서 사진 판독을 실행할 수 없습니다.'));w.postMessage({file:p.file,grid:p.grid,holes:round.holes.length})}),controller.signal,PHOTO_LIMITS.scanMs,'사진 한 장의 판독 시간이 30초를 넘었습니다.')
-      if(!mounted.current||scanGeneration.current!==generation)return;const previewUrl=url(result.preview);created.push(previewUrl);next.push({...p,cells:result.cells,quality:result.quality,notes:result.notes,url:previewUrl,width:result.width,height:result.height})
+      if(!mounted.current||scanGeneration.current!==generation)return;const previewUrl=url(result.preview);created.push(previewUrl);next.push({...p,rowsConfirmed:false,cells:result.cells,quality:result.quality,notes:result.notes,url:previewUrl,width:result.width,height:result.height})
       }finally{controller.abort();w.terminate();worker.current=null;cancelWork.current=undefined}}
       pages.forEach(p=>{if(p.url!==p.originalUrl)release(p.url)})
       const retained=retainedPhotoChoices(choices,next)
@@ -197,7 +198,13 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
   // A numeric value can still have multiple sources, or depend on an
   // unapproved par. Reuse the same set for counts, cards, filters and apply.
   const pendingPars=new Set(usePars?[]:parChanges.map(([hole])=>hole))
-  const accepted=reviews.filter(c=>!stale&&validPhotoScore(c.value)&&!sourceRequired(c.key)&&!pendingPars.has(c.hole))
+  // A cropped final player can make a PAR row look like the first player.
+  // Require a per-photo roster check for automatic header mapping. Manual
+  // corrections and scores from unrelated photos are independent.
+  const uncheckedRows=new Set(pages.filter(p=>p.quality?.checkRows&&!p.rowsConfirmed).map(p=>p.hash))
+  const pendingRows=(key:string)=>{const choice=choices[key];return choice&&'hash' in choice&&uncheckedRows.has(choice.hash)}
+  const pendingRowReview=reviews.find(c=>pendingRows(c.key))
+  const accepted=reviews.filter(c=>!stale&&!pendingRows(c.key)&&validPhotoScore(c.value)&&!sourceRequired(c.key)&&!pendingPars.has(c.hole))
   const confirmed=new Set(accepted.map(c=>c.key))
   const adjusted=reviews.filter(c=>c.adjusted)
   const firstInvalid=reviews.find(c=>!validPhotoScore(c.value))
@@ -234,6 +241,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
   }
   return <><ol className="photo-steps" aria-label="사진 교정 단계">{['사진·양식 선택','후보 읽기','대조·승인'].map((label,i)=><li key={label} aria-current={(allReady?2:pages.length?1:0)===i?'step':undefined}>{i+1}. {label}</li>)}</ol><div className="photo-grid"><section className="photo-source" aria-label="원본 카드"><h2>원본 카드</h2><div className="photo-upload"><strong>스코어카드 사진 선택</strong><p>숫자가 또렷하고 표가 정면으로 보이는 사진을 골라 주세요.</p><Field label="스코어카드 사진 여러 장"><input ref={picker} className="file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={working||stale} onChange={e=>{void files(Array.from(e.target.files??[]));e.target.value=''}}/></Field></div>
   <p className="field-hint">JPEG·PNG·WebP 정지 이미지 · 사진당 16MB·2,400만 화소 이하 · 최대 12장, 합계 48MB·4,800만 화소 이하. 이 기기 안에서 읽으며 서버로 보내지 않습니다. 비스듬한 표는 정면으로 다시 촬영하세요. 손글씨·지원하지 않는 양식은 직접 교정하세요.</p>
+  {round.quick&&<p className="field-hint">간편 경기는 총타 또는 파 대비 점수만 읽습니다. 네트 점수가 적힌 사진은 사용할 수 없습니다.</p>}
   {phase==='prepare'&&<Btn onClick={()=>cancelWork.current?.()}>사진 준비 취소</Btn>}
   {preview&&<figure className={'source-preview '+(zoomed?'zoomed':'')} ref={sourcePreview} tabIndex={-1} aria-label="대조할 사진 원본">{pages.length>1&&<Field label="대조할 사진"><select value={source} onChange={e=>setSource(+e.target.value)}>{pages.map((p,i)=><option value={i} key={p.hash}>{p.file.name}</option>)}</select></Field>}<div className="photo-image-scroll"><img src={preview.originalUrl} alt={preview.file.name+' 카드 전체'}/></div><figcaption>{preview.file.name}</figcaption><div className="pair"><Btn onClick={()=>zoom(!zoomed)}>{zoomed?'원본 축소':'원본 확대'}</Btn><Btn disabled={working} onClick={()=>removeSource(source)}>선택한 사진 제거</Btn></div>{returnCell&&<Btn onClick={()=>focusCell(returnCell)}>검토하던 셀로 돌아가기</Btn>}</figure>}
   {pages.map((p,i)=><details id={'photo-map-'+i} key={p.hash}><summary>{i+1} · {p.file.name}</summary>
@@ -247,6 +255,13 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     {allReady&&warnings.map(({i,reasons,file,key})=><section key={i} className="photo-adjusted" aria-label="사진 판독 주의">
       <h3>{file} · 판독 주의</h3>
       <p role="status">{reasons.join(' ')}</p>
+      {pages[i].quality?.checkRows&&<label className="photo-par-confirm">
+        <input type="checkbox" id={'photo-row-check-'+i} checked={!!pages[i].rowsConfirmed} disabled={working||stale} onChange={e=>{
+          const rowsConfirmed=e.target.checked
+          setPages(current=>current.map((p,k)=>k===i?{...p,rowsConfirmed}:p))
+        }}/>
+        {file} · 홀 번호 아래 {pages[i].grid.firstRow+1}번째 행부터 {pages[i].grid.order.map(seat=>labels[seat]).join(' → ')} 선수 행 순서를 확인했습니다.
+      </label>}
       <div className="actions">
         <Btn disabled={working||stale} onClick={()=>showMapping(i)}>영역 다시 잡기</Btn>
         <Btn disabled={working||stale} onClick={()=>picker.current?.click()}>다시 찍은 사진 추가</Btn>
@@ -278,7 +293,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
       }
       return <section className="card" id={'photo-cell-'+key} aria-labelledby={'photo-name-'+key} tabIndex={-1} key={key} data-reviewed={resolved}>
       <h3 id={'photo-name-'+key}>{c.hole+1}번 홀 · {labels[c.seat]}{conflict?' · 충돌':''}</h3>
-      <p className="photo-decision">{stale?'최신 기록 재검토 필요':alternatives?'파 출처 선택 필요':resolved?'선택 완료':valid&&pendingPars.has(c.hole)?'파 변경 확인 필요':'확인 필요'}{valid&&!alternatives?' · '+values[key]+'타 · '+(selectedSource?'선택한 사진 후보 · '+selectedSource:'직접 입력'):''}</p>
+      <p className="photo-decision">{stale?'최신 기록 재검토 필요':pendingRows(key)?'선수 행 순서 확인 필요':alternatives?'파 출처 선택 필요':resolved?'선택 완료':valid&&pendingPars.has(c.hole)?'파 변경 확인 필요':'확인 필요'}{valid&&!alternatives?' · '+values[key]+'타 · '+(selectedSource?'선택한 사진 후보 · '+selectedSource:'직접 입력'):''}</p>
       <p>{stale?'검토 당시 기록':'기존 기록'} {manual??'미입력'}{resolved?' → '+values[key]+'타 · 적용 선택됨':''}</p>
       {parConflictFor(items)&&<p className="field-hint">이 홀의 사진에 서로 다른 파가 있습니다 ({[...sourcePars.get(c.hole)!].sort((a,b)=>a-b).map(par=>'PAR '+par).join(' / ')}). 원본을 대조한 뒤 사용할 사진을 선택하거나 총타를 직접 입력하세요.</p>}
       {stale&&latest&&latest.holes[c.hole]&&latest.players[c.seat]?.id===round.players[c.seat].id&&<p>보관함의 기존 기록 {latest.scores[c.hole][c.seat]??'미입력'}</p>}
@@ -321,6 +336,13 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     {allReady&&differs>0&&!unsupported&&!ambiguous&&<p className="field-hint">{parChanges.map(([hole,pars])=>(hole+1)+'번 홀 파 '+round.holes[hole].par+' → '+[...pars][0]).join(' · ')}. 파 대비 점수만 새 파로 환산됩니다. 직접 입력한 총타는 유지됩니다.</p>}
     {allReady&&adjusted.length>0&&<p role="status" className="photo-adjusted">{adjusted.map(c=>(c.hole+1)+'번 홀 · '+labels[c.seat]+' '+c.value+'타').join(' / ')} · 파 변경으로 다시 환산했습니다.</p>}
     {allReady&&<section className="approval-summary" aria-label="적용 전 변경 요약"><h3>적용 전 확인</h3><p>새 입력 {impact.added}셀 · 기존 타수 변경 {impact.changed}셀 · 동일 {impact.unchanged}셀 · 파 변경 {impact.parChanges.length}홀</p><p>전체 사진·모든 홀·모든 필터에서 선택한 값의 합계입니다.</p><details><summary>선택한 변경 {impact.cells.length}셀 보기</summary>{impact.cells.map(c=><p key={c.key}>{c.hole+1}번 홀 · {labels[c.seat]}: {c.before??'미입력'} → {c.after}타</p>)}{impact.parChanges.map(c=><p key={c.hole}>{c.hole+1}번 홀 파: {c.before} → {c.after} · 해당 홀 전체 선수 재계산</p>)}</details><Btn disabled={working||!Object.keys(values).length} onClick={()=>{choose({});setApprovedPars('');setEditingKey('')}}>전체 선택 해제</Btn></section>}
+    {allReady&&pendingRowReview&&<div role="alert" className="field-error">
+      적용하려면 사진의 선수 행 순서를 확인하세요.
+      <Btn disabled={working||stale} onClick={()=>{
+        const choice=choices[pendingRowReview.key]
+        if('hash' in choice)document.getElementById('photo-row-check-'+pages.findIndex(p=>p.hash===choice.hash))?.focus()
+      }}>선수 행 확인으로 이동</Btn>
+    </div>}
     {allReady&&pendingSource&&<div role="alert" className="field-error">
       같은 타수에 여러 파가 있습니다. 사용할 사진을 먼저 선택하세요.
       <Btn disabled={working} onClick={()=>focusCell(pendingSource)}>출처 선택으로 이동</Btn>
@@ -343,13 +365,24 @@ function PhotoMapping({page,players,labels,holeCount,disabled,edit}:{
     {layout!=='grid'&&<Field label="개인 카드 선수"><select value={g.seat??0} onChange={e=>edit(next=>{next.seat=+e.target.value})}>
       {players.map((player,i)=><option key={player.id} value={i}>{labels[i]}</option>)}
     </select></Field>}
-    <Select label="원본 점수 표기" value={g.notation??'auto'} options={{auto:'양식 기본값 · 개인 2단은 파 대비, 일반 표는 총타',gross:'총타',net:'네트',relative:'파 대비 E / +1 / −1'}} onChange={value=>edit(next=>{next.notation=value==='auto'?undefined:value})}/>
+    <Field label="원본 점수 표기" hint={g.quick?quickNetWarning:undefined}>
+      <select value={g.notation??'auto'} onChange={e=>{
+        const value=e.target.value as 'auto'|NonNullable<Grid['notation']>
+        edit(next=>{next.notation=value==='auto'?undefined:value})
+      }}>
+        <option value="auto">양식 기본값 · 개인 2단은 파 대비, 일반 표는 총타</option>
+        <option value="gross">총타</option>
+        <option value="net" disabled={g.quick}>네트</option>
+        <option value="relative">파 대비 E / +1 / −1</option>
+      </select>
+    </Field>
     <Select label="사진 배경" value={g.polarity??'light'} options={{light:'밝은 배경',dark:'어두운 배경'}} onChange={value=>edit(next=>{next.polarity=value})}/>
     <p className="field-hint">E·0·+1·−1은 파 대비, 실제 친 타수는 총타입니다. Net은 핸디 차감 점수입니다.</p>
     <details><summary>인식 영역·고급 매핑</summary>
       {layout!=='grid'&&<p>개인 카드는 선택한 선수의 1~18홀을 읽습니다. 사진 영역에 전·후반 홀 번호 띠와 각 구간의 합계 열을 모두 포함하세요.</p>}
       {layout!=='personal'&&<fieldset><legend>{layout==='auto'?'일반 표로 감지될 때 적용':'일반 표 설정'}</legend>
         <p>선수 점수 영역을 지정하세요. 이름과 핸디 등 점수 이외의 열·행은 제외하세요.</p>
+        {g.auto&&g.header&&<p className="field-hint">인쇄된 홀 번호 바로 아래부터 행을 셉니다. PAR 행이 한 줄 있으면 ‘첫 선수 행’을 2로 설정하세요. 점수 행만 지정할 때는 홀 번호 찾기를 해제하고 첫 홀 번호를 확인하세요.</p>}
         <Num label="첫 홀 번호" min={1} max={holeCount} value={g.firstHole+1} onChange={n=>edit(next=>{next.firstHole=n-1})}/>
         <div className="pair"><Num label="표 열 수" min={1} max={24} value={g.cols} onChange={n=>edit(next=>{next.cols=n})}/>
           <Num label="표 행 수" min={1} max={12} value={g.rows} onChange={n=>edit(next=>{next.rows=n})}/>

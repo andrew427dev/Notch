@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import type {Entry} from './engine'
 import type {Saved} from './records'
-import {playerLabels,labeledReason,opponentBalances,balanceDirection,settlementScope} from './result-share-data'
+import {playerLabels,entryReason,opponentBalances,balanceDirection,settlementScope} from './result-share-data'
 import './result-share.css'
 
 const signed=(v:number)=>(v>0?'+':'')+v.toLocaleString('ko-KR')
@@ -55,7 +55,7 @@ export function Standings({round,totals,entries,stable,showSettlement}:{round:Sa
     <small>선택한 선수 기준입니다. 실제 지급 완료를 뜻하지 않습니다.</small>
     {pairs.length?pairs.map(({seat:other,points:value})=><details className="ledger-line" key={other}><summary><span>{labels[other]} 상대<small>{value>0?'상대에게 받을':value<0?'상대에게 줄':'주고받을'} 포인트 · 근거 보기</small></span><b>{balanceDirection(value)} {Math.abs(value).toLocaleString('ko-KR')} P</b></summary>
       {entries.filter(e=>(e.from===other&&e.to===selected.seat)||(e.to===other&&e.from===selected.seat)).map((e,i)=>
-        <p key={i}>{e.hole}번 홀 · {labeledReason(e.reason,round.rules)} = {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
+        <p key={i}>{e.hole}번 홀 · {entryReason(e,round.rules,labels)} = {signed(e.to===selected.seat?e.points:-e.points)} P</p>)}</details>):<p>집계된 선수 간 포인트가 없습니다.</p>}
     </section><section className="rank-panel"><h2>선수별 정산포인트 (P)</h2>
     <table className="ranking"><thead><tr><th>순위</th><th>선수</th><th>총타수</th><th>포인트</th></tr></thead><tbody>
       {order.map(({player,seat,points,gross,played})=><tr key={player.id} data-selected={selected.seat===seat}><td>{order.findIndex(x=>x.points===points)+1}</td>

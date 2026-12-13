@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {defaults,calculate,validateRules,ENGINE} from '../src/engine.ts'
 import {finalize} from '../src/records.ts'
-import {matchSettlementPending,resultShareText} from '../src/result-share-data.ts'
+import {entryReason,matchSettlementPending,resultShareText} from '../src/result-share-data.ts'
 import {activeRuleNotes,bonusTargetSummary,eighteenReason,gameSummary} from '../src/setup-summary.ts'
 import {ruleSummary} from '../src/ux-improvements.ts'
 import {resizeCourse} from '../src/ux.ts'
@@ -179,4 +179,52 @@ test('legacy bonus summaries retain the shared multiplier and never rewrite froz
     assert.doesNotMatch(text,/보너스 대상 스트로크/)
     assert.deepEqual(r,before)
   }
+})
+
+test('two matches with the same players keep their absolute game numbers and point units',()=>{
+  const r=round()
+  r.rules.games.push({id:'first',type:'match',pair:[0,1],unit:1},{id:'second',type:'match',pair:[0,1],unit:10})
+  r.concessions={first:{1:0}}
+  const report=calculate(r),share=resultShareText(r,report,false)
+  assert.deepEqual(report.totals,[1,-1])
+  assert.match(share,/게임 2 · 참가자 1 \/ 참가자 2 · 매치 9번 홀 종료 · 참가자 1 1홀 차 승리 · 컨시드 승자 참가자 1\(1번 홀\) · 기준 1 P/)
+  assert.match(share,/게임 3 · 참가자 1 \/ 참가자 2 · 매치 9번 홀 종료 · 무승부 · 기준 10 P/)
+  assert.doesNotMatch(share,/가람|하나/)
+  assert.match(entryReason(report.entries[0],r.rules,['가람','하나']),/^게임 2 · 매치플레이 · 가람 대 하나 · 1 P · /)
+  r.concessions={second:{1:0}}
+  const other=calculate(r)
+  assert.deepEqual(other.totals,[10,-10])
+  assert.match(entryReason(other.entries[0],r.rules,['가람','하나']),/^게임 3 · 매치플레이 · 가람 대 하나 · 10 P · /)
+})
+
+test('a front-nine handicap needs the missing strokes behind a concession even when hole ten is scored',()=>{
+  const r=round(18)
+  r.rules.games=[{id:'m',type:'match',pair:[0,1],unit:1}]
+  r.rules.after.mode='front'
+  r.concessions={m:{1:0}}
+  r.scores[0]=[null,4]
+  const report=calculate(r),share=resultShareText(r,report,false)
+  assert.equal(report.complete,false)
+  assert.match(matchSettlementPending(r,report),/전반.*1번 홀.*가람/)
+  assert.match(share,/전반.*1번 홀.*참가자 1/)
+  assert.doesNotMatch(share,/10번 홀부터|가람|하나/)
+  r.scores[0]=[4,4]
+  assert.equal(calculate(r).complete,true)
+  assert.equal(matchSettlementPending(r,calculate(r)),'')
+})
+
+test('a missing front-nine score outside the match pair is identified without revealing names in anonymous results',()=>{
+  const r=round(18)
+  r.rules.games=[{id:'m',type:'match',pair:[0,1],unit:1}]
+  r.rules.after.mode='front'
+  r.players.push({id:'third',name:'새봄',handicap:0})
+  r.scores.forEach(row=>row.push(4))
+  r.scores[7][2]=null
+  const report=calculate(r)
+  assert.match(matchSettlementPending(r,report),/8번 홀.*새봄/)
+  const share=resultShareText(r,report,false)
+  assert.match(share,/8번 홀.*참가자 3/)
+  assert.doesNotMatch(share,/새봄|가람|하나|10번 홀부터/)
+  r.rules.after.mode='off'
+  assert.equal(calculate(r).complete,true)
 })

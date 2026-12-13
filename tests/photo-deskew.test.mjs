@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {deskewGrid,reviewPhotoQuality} from '../src/photo-quality.ts'
-import {findHoleHeader} from '../src/vision.ts'
+import {findHoleHeader,photoMappingError,checkPrintedTotal} from '../src/vision.ts'
 
 const grid={firstRow:0,rows:2,order:[0,1],cols:9,firstCol:0}
 const front=[1,2,3,4,5,6,7,8,9],back=[10,11,12,13,14,15,16,17,18]
@@ -21,6 +21,57 @@ test('full printed headers need enough rows for the mapped players and offsets',
   const rows=[[],[null,...back,45]]
   assert.equal(findHoleHeader(rows,4,configured,18),'ambiguous')
   assert.deepEqual(findHoleHeader(rows,5,configured,18),{row:1,col:1,hole:9,length:9})
+})
+
+test('extra PAR or metadata rows require an exact first-player offset',()=>{
+  for(const par of [[4,4,3,5,4,3,4,5,4],Array(9).fill(4)]){
+    assert.equal(findHoleHeader([front,par],4,grid,9),'ambiguous')
+    assert.equal(findHoleHeader([par],3,grid,9),'ambiguous')
+    assert.equal(findHoleHeader([par],3,{...grid,rows:3},9),'ambiguous')
+    assert.equal(findHoleHeader([par],3,{...grid,rows:3,firstRow:1},9),undefined)
+    assert.equal(findHoleHeader([front,front],4,grid,9),'ambiguous')
+    const offset={...grid,firstRow:1}
+    assert.deepEqual(findHoleHeader([front,par],4,offset,9),{row:0,col:0,hole:0,length:9})
+    for(const rowCount of [3,5])assert.equal(findHoleHeader([front,par],rowCount,offset,9),'ambiguous')
+  }
+})
+
+test('a damaged header cannot fall through to player scores after cropping',()=>{
+  for(const header of [front,back]){
+    for(const damaged of [[null,...header.slice(1)],[7,...header.slice(1)],[header[0],null,...header.slice(2)],[null,null,...header.slice(2)],header.slice(1)]){
+      for(const rowCount of [2,3])assert.equal(findHoleHeader([damaged],rowCount,grid,18),'ambiguous')
+    }
+  }
+})
+
+test('quick games cannot import net scores and a total cannot be the first score',()=>{
+  const settings={...grid,firstHole:0,crop:[0,0,100,100]}
+  for(const layout of ['grid','personal','auto']){
+    const net={...settings,layout,notation:'net'}
+    assert.match(photoMappingError({...net,quick:true},18),/간편 경기.*네트/)
+    assert.equal(photoMappingError({...net,quick:false},18),undefined)
+    assert.equal(photoMappingError({...net,quick:true,notation:'gross'},18),undefined)
+  }
+  assert.match(photoMappingError({...settings,total:true,firstCol:8},9),/일반 표/)
+})
+
+test('printed totals compare raw net and relative scores before converting to gross',()=>{
+  const net=[{raw:'3',value:4},{raw:'0',value:1},{raw:'-1',value:1}]
+  assert.deepEqual(checkPrintedTotal(net,'2'),{sum:2,verified:true})
+  assert.deepEqual(checkPrintedTotal(net,'6'),{sum:2,verified:false})
+  const relative=[{raw:'E',value:4},{raw:'+2',value:6},{raw:'-2',value:2}]
+  for(const total of ['0','E'])assert.deepEqual(checkPrintedTotal(relative,total),{sum:0,verified:true})
+  for(const total of ['9',undefined,'+'])assert.deepEqual(checkPrintedTotal(relative,total),{sum:0,verified:false})
+  assert.deepEqual(checkPrintedTotal([{raw:'3',value:null}],'3'),{sum:null,verified:false})
+  assert.deepEqual(checkPrintedTotal([], '0'),{sum:null,verified:false})
+})
+
+test('mapping guidance explains both a held scan and the order check',()=>{
+  const quality={weak:0,partial:true,skewed:false,ambiguousRows:true}
+  const reasons=reviewPhotoQuality(quality,0)
+  assert.equal(reasons.length,1)
+  assert.match(reasons[0],/PAR.*첫 선수 행.*2.*해제/)
+  assert.match(reviewPhotoQuality({weak:0,partial:false,skewed:false,checkRows:true},18)[0],/PAR.*순서/)
 })
 
 const w=901,h=161

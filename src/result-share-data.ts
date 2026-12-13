@@ -2,7 +2,8 @@ import {matchProgress,type calculate,type Entry,type Rules} from './engine.ts'
 import type {QuickReport} from './quick-engine.ts'
 import type {Saved} from './records.ts'
 import {readableReason} from './ux.ts'
-import {activeRuleNotes,gameSummary} from './setup-summary.ts'
+import {activeRuleNotes,gameLabel,gameSummary} from './setup-summary.ts'
+import {games} from './game-labels.ts'
 import {normalizedName} from './player-names.ts'
 
 export type RoundReport=ReturnType<typeof calculate>
@@ -12,6 +13,12 @@ export const signedPoints=(value:number)=>(value>0?'+':'')+value.toLocaleString(
 // cap adjustments retain the engine's explanation and operands unchanged.
 export function labeledReason(reason:string,rules:Rules){
   return readableReason(reason,rules).replace(/^타차 (\d+) × (\d+) × (\d+)$/,'타차 $1 × 기준 $2 P × 배수 $3')
+}
+
+export function entryReason(entry:Entry,rules:Rules,names:string[],includeGame=false){
+  const game=rules.games.find(g=>g.id===entry.game)
+  const label=game?.type==='match'&&rules.games.length>1?gameLabel(rules,game,names):game&&includeGame?games[game.type]:''
+  return (label?label+' · ':'')+labeledReason(entry.reason,rules)
 }
 
 export function opponentBalances(entries:Entry[],seat:number){
@@ -63,7 +70,8 @@ export function matchOutcomeLines(round:Saved,names:string[]){
     const [a,b]=game.pair!
     const {lead,played,closed}=matchProgress(round,game)
     const label=(round.rules.games.length>1?'게임 '+(index+1)+' · ':'')+names[a]+' / '+names[b]+' · 매치 '
-    if(!played){lines.push(label+'시작 전');return}
+    const unit=round.rules.games.length>1?' · 기준 '+game.unit.toLocaleString('ko-KR')+' P':''
+    if(!played){lines.push(label+'시작 전'+unit);return}
     const outcome=lead?names[lead>0?a:b]+' '+Math.abs(lead)+'홀 차 '+(closed?'승리':'우세'):closed?'무승부':'동률'
     const winners:string[]=[]
     const concessions=round.concessions?.[game.id]
@@ -73,19 +81,28 @@ export function matchOutcomeLines(round:Saved,names:string[]){
       if(holes.length)winners.push(names[seat]+'('+holes.join(', ')+'번 홀)')
     }
     lines.push(label+played+'번 홀 '+(closed?'종료':'진행 중')+' · '+outcome+
-      (winners.length?' · 컨시드 승자 '+winners.join(', '):''))
+      (winners.length?' · 컨시드 승자 '+winners.join(', '):'')+unit)
   })
   return lines
 }
 
 // A match can be decided by concessions while another rule still requires
 // actual strokes. The stored ledger remains authoritative for completed games.
-export function matchSettlementPending(round:Saved,report:RoundReport):string{
+export function matchSettlementPending(round:Saved,report:RoundReport,names=playerLabels(round)):string{
   if(round.quick||round.final||report.complete)return ''
   const r=round.rules
   const matches=r.games.filter(g=>g.type==='match')
   const progress=matches.map(g=>matchProgress(round,g))
   const closed=progress.filter(m=>m.closed)
+  // A concession can advance the match without supplying the front-nine
+  // stroke totals used to allocate the back-nine handicap for every player.
+  if(r.after.mode==='front'&&progress.some(m=>!m.closed&&m.played>=9)){
+    const gap=round.scores.slice(0,9).findIndex(row=>row.includes(null))
+    if(gap>=0){
+      const missing=names.filter((_,i)=>round.scores[gap][i]===null)
+      return '전반 타수 누락으로 후핸디 정산 대기. '+(gap+1)+'번 홀에서 '+missing.join(', ')+' 선수의 타수를 입력하세요.'
+    }
+  }
   const nextMatchInput=()=>{
     const next=Math.min(...progress.filter(m=>!m.closed).map(m=>m.played))+1
     return next+'번 홀부터 매치의 타수나 컨시드 승자를 입력하세요.'
@@ -121,7 +138,7 @@ export function resultShareText(round:Saved,report:RoundReport,includeNames=true
 
   // A match may finish entirely by concession, even with no gross scores.
   const matches=round.rules.games.filter(g=>g.type==='match')
-  const pending=matchSettlementPending(round,result)
+  const pending=matchSettlementPending(round,result,names)
   const awaiting=quick?result.through===0:!!pending&&!result.entries.length
   const earlyMatch=matches.length>0&&matches.length===round.rules.games.length&&result.through<n&&(result.complete||result.entries.length>0||matches.some(game=>matchProgress(round,game).played>0))
   if(!earlyMatch)lines.push((matches.length===round.rules.games.length?'타수 반영 ':'정산 반영 ')+result.through+'/'+n+'홀 · '+(quick?'간편 정산':'고급 경기'))

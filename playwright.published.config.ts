@@ -36,6 +36,8 @@ if(hasPhotoReviewFixes)suites.push(
   'e2e/photo-042.spec.ts','e2e/summary-consistency.spec.ts',
   'e2e/share-fresh.spec.ts','e2e/preset-merge.spec.ts'
 )
+const hasBranchReview=major>0||minor>4||(minor===4&&patch>=3)
+if(hasBranchReview)suites.push('e2e/input-043.spec.ts','e2e/photo-043.spec.ts','e2e/backup-043.spec.ts','e2e/offline-043.spec.ts')
 const legacyHome=major===0&&(minor<4||minor===4&&patch===0)
 if(hasQuickRound)suites.push('e2e/quick-round.spec.ts','e2e/quick-layout.spec.ts')
 if(!legacyHome)suites.push(
@@ -57,8 +59,8 @@ export default defineConfig({
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{legacyHome,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{legacyHome,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
+    {name:`origin-${i+1}-chromium`,metadata:{legacyHome,hasBranchReview,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{legacyHome,hasBranchReview,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
       // This WebKit case disconnects a local dist/ server in the candidate suite.
       // Published WebKit offline launch is verified separately on both real origins.
       grepInvert:hasQuickRound ? /quick round: keyboard, explicit gaps, undo and offline restore$/ : undefined,

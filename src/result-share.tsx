@@ -1,8 +1,9 @@
-import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import type {Saved} from './records'
 import {resultShareText,resultShareFilename,wrapShareLines,playerLabels,type RoundReport} from './result-share-data.ts'
 import {gameSummary,activeRuleNotes} from './setup-summary.ts'
-import {shareAmountChanges} from './share-freshness'
+import {shareAmountChanges,shareBalances,shareDifferences} from './share-freshness'
+import {storedRoundReport} from './range-recovery'
 import {useShareFreshness} from './use-share-freshness'
 import './result-share.css'
 
@@ -34,11 +35,24 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
   const [image,setImage]=useState<{url:string,text:string}>()
   const preview=useRef<HTMLTextAreaElement>(null)
   const options={includeTitle,includeDate}
-  const text=resultShareText(round,report,names,options)
   const reset=useCallback(()=>{setMessage('');setError('');setImage(undefined);setBusy(false)},[])
-  const {generation,invalidate,verify,review,unavailable,confirm,newest,before}=useShareFreshness(round,open,reset)
+  const {generation,invalidate,verify,review,unavailable,confirm,newest,before,branches,original,selected,reselect}=useShareFreshness(round,open,reset)
+  const choices=useMemo(()=>{
+    if(!open||!original)return []
+    const cards=branches.map((candidate,i)=>({
+      candidate,label:'정정본 '+(i+1),result:candidate.final??storedRoundReport(candidate),
+      differences:shareDifferences(original,candidate)
+    }))
+    if(!branches.some(r=>r.id===round.id))cards.push({
+      candidate:round,label:round.previous?'이전 정정본':'원본',result:report,differences:shareDifferences(original,round)
+    })
+    return cards
+  },[open,branches,original,round,report])
+  const chosen=choices.find(card=>card.candidate.id===selected)
+  const sharedRound=chosen?.candidate??round
+  const text=original&&!chosen?.result?'':resultShareText(sharedRound,chosen?.result??report,names,options)
   const changes=open&&!unavailable&&shareAmountChanges(before,round,report,names)
-  const blocked=review||unavailable||busy
+  const blocked=!text||review||unavailable||busy
   useLayoutEffect(()=>{invalidate()},[text,open,invalidate])
   useEffect(()=>()=>{if(image)URL.revokeObjectURL(image.url)},[image])
   async function copy(){
@@ -64,7 +78,7 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
   }
   async function saveImage(){
     if(blocked||!image||image.text!==text||!await verify(generation.current))return
-    const anchor=document.createElement('a');anchor.href=image.url;anchor.download=resultShareFilename(round,'png',options);document.body.append(anchor);anchor.click();anchor.remove()
+    const anchor=document.createElement('a');anchor.href=image.url;anchor.download=resultShareFilename(sharedRound,'png',options);document.body.append(anchor);anchor.click();anchor.remove()
     setError('');setMessage('이미지 저장을 요청했습니다. 기기의 다운로드 위치를 확인하세요.')
   }
   async function share(){
@@ -80,7 +94,7 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
     }
     try{
       if(!navigator.share)throw Error('이 브라우저에서는 기기 공유를 지원하지 않습니다.')
-      await navigator.share({title:'Notch '+(round.final?'확정 결과':'잠정 결과'),text})
+      await navigator.share({title:'Notch '+(sharedRound.final?'확정 결과':'잠정 결과'),text})
       if(request===generation.current)setMessage('기기 공유 창을 완료했습니다.')
     }catch(error){if(request===generation.current&&(error as Error).name!=='AbortError')setError('기기 공유를 완료하지 못했습니다. 텍스트 복사 또는 이미지 저장을 사용하세요.')}
   }
@@ -105,8 +119,21 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
         <p role="alert">저장된 결과를 확인하지 못해 공유를 중단했습니다. 기록을 다시 확인해 주세요.</p>
         <button type="button" onClick={()=>void verify(generation.current)}>기록 다시 확인</button>
       </div>:<>
-        <label className="share-preview-label">공유할 결과 미리보기<textarea aria-label="공유할 결과 미리보기" ref={preview} readOnly value={text} rows={Math.min(16,text.split('\n').length)}/></label>
-        {review&&<div className="share-check">
+        {original&&(chosen?<div className="share-check">
+          <p role="status">공유할 기록 · {chosen.label} · {sharedRound.final?'확정':'잠정'}{sharedRound.id!==round.id?' · 현재 화면과 다른 기록':''}</p>
+          <small>이번 공유에만 적용됩니다. 저장된 기록과 통계는 바뀌지 않습니다.</small>
+          <button type="button" disabled={busy} onClick={reselect}>정정본 다시 선택</button>
+        </div>:<section className="share-check share-branches" aria-label="정정본 비교">
+          <p role="alert">정정 이력이 여러 갈래입니다. 보관 순서와 아래 번호로는 어떤 기록이 더 나중에 작성됐는지 알 수 없습니다. 결과를 비교하고 공유할 기록을 선택하세요.</p>
+          {choices.map(({candidate,label,result,differences})=><article key={candidate.id}>
+            <b>{label} · {candidate.final?'확정':'잠정'}{candidate.id===round.id?' · 현재 화면':''}</b>
+            {result?<p>{shareBalances(candidate,result,names).join(' · ')}</p>:<p>공유하려면 먼저 환산 범위를 복구하세요.</p>}
+            {candidate.id!==original.id&&<small>원본과 비교 · {differences.join(' / ')||'입력된 정산 항목이 같습니다.'}</small>}
+            <button type="button" disabled={!result} onClick={()=>void confirm(candidate.id)}>{label} 공유용으로 선택</button>
+          </article>)}
+        </section>)}
+        {text&&<label className="share-preview-label">공유할 결과 미리보기<textarea aria-label="공유할 결과 미리보기" ref={preview} readOnly value={text} rows={Math.min(16,text.split('\n').length)}/></label>}
+        {review&&!original&&<div className="share-check">
           {newest?<><p role="alert">이 기록 이후에 정정 사본이 생겼습니다. 공유할 결과가 맞는지 확인하세요.</p>
             <a href={'#/result/'+newest.id}>최신 정정 사본 보기</a></>:
             <p role="alert">다른 화면에서 기록이 바뀌어 결과를 갱신했습니다. 공유 전 최신 내용을 확인하세요.</p>}
@@ -116,7 +143,7 @@ export function ResultShare({round,report}:{round:Saved;report:RoundReport}){
               <dt>{row.name}</dt><dd>{row.before} → <strong>{row.after}</strong></dd>
             </div>)}</dl>
           </section>}
-          <button type="button" onClick={confirm}>{newest?'이전 기록으로 공유 확인':'최신 결과 확인'}</button>
+          <button type="button" onClick={()=>void confirm(round.id)}>{newest?'이전 기록으로 공유 확인':'최신 결과 확인'}</button>
         </div>}
       </>}
       <div className="share-actions"><button type="button" disabled={blocked} onClick={copy}>텍스트 복사</button><button type="button" disabled={blocked} onClick={prepareImage}>{busy?'이미지 만드는 중…':'이미지 미리보기'}</button>{typeof navigator.share==='function'&&<button type="button" disabled={blocked} onClick={share}>텍스트 기기 공유</button>}</div>

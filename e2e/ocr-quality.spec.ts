@@ -123,7 +123,9 @@ test('measure local OCR on independently labelled synthetic card transformations
   // Exact same player rows, with and without a header. A crop that removes
   // a player from the printed version must never move scores to another seat.
   const front=[1,2,3,4,5,6,7,8,9],first=[1,2,3,4,4,4,4,4,4],second=Array(9).fill(5)
-  for(const rows of [[first,second],[front,first,second],[front,second]]){
+  const par=[4,4,3,5,4,3,4,5,4],last=Array(9).fill(6)
+  for(const rows of [[first,second],[front,first,second],[front,second],
+    [['',...front.slice(1)],second],[[1,'',...front.slice(2)],second],[front,par,second],[front,par,second,last]]){
     const png=await page.evaluate(lines=>{
       ;(window as any).measuredPhotoCells=null
       const canvas=document.createElement('canvas')
@@ -140,11 +142,31 @@ test('measure local OCR on independently labelled synthetic card transformations
     await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
     await expect.poll(()=>page.evaluate(()=>(window as any).measuredPhotoCells!==null)).toBe(true)
     const cells=await page.evaluate(()=>(window as any).measuredPhotoCells as {seat:number,hole:number,value:number|null}[])
-    if(rows.includes(first)){
+    if(rows.includes(par)&&rows.length===3){
+      // A PAR row followed by just one player looks like two score rows.
+      // Block application until the user checks the row order against the card.
+      const confirm=page.getByRole('checkbox',{name:/선수 행 순서를 확인했습니다/})
+      await expect(confirm).not.toBeChecked()
+      await page.getByRole('button',{name:'4타 선택',exact:true}).click()
+      await expect(page.getByRole('button',{name:/스코어카드에 적용/})).toBeDisabled()
+      await page.getByRole('button',{name:'선수 행 확인으로 이동',exact:true}).click()
+      await expect(confirm).toBeFocused()
+      await confirm.check()
+      await expect(page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})).toBeEnabled()
+      await confirm.uncheck()
+    }else if(rows.includes(first)){
       expect(cells.map(c=>[c.seat,c.hole,c.value])).toEqual([first,second].flatMap((line,seat)=>line.map((n,hole)=>[seat,hole,n])))
     }else{
       expect(cells).toHaveLength(0)
       await expect(page.getByText(/홀 번호와 선수 행을 구분할 수 없어/)).toBeVisible()
+      if(rows.length===4){
+        await page.getByRole('button',{name:'영역 다시 잡기'}).click()
+        await page.getByLabel('첫 선수 행 (1부터)',{exact:true}).fill('2')
+        await page.evaluate(()=>{(window as any).measuredPhotoCells=null})
+        await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
+        await expect.poll(()=>page.evaluate(()=>(window as any).measuredPhotoCells?.map((c:any)=>[c.seat,c.hole,c.value])))
+          .toEqual([second,last].flatMap((line,seat)=>line.map((n,hole)=>[seat,hole,n])))
+      }
     }
     await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
     await page.getByRole('button',{name:'선택한 사진 제거',exact:true}).click()

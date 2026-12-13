@@ -1,19 +1,20 @@
 import {parseBackup,validateBackup,type BackupRepairNotice,type Library} from './records.ts'
 
-import {readLargeBackup} from './backup-reader.ts'
+import {backupDecoder,readLargeBackup} from './backup-reader.ts'
 import {PHOTO_LIMITS,type PhotoSize} from './photo-limits.ts'
 
 function check(current:()=>boolean){if(!current())throw new DOMException('선택이 취소되거나 바뀌었습니다.','AbortError')}
-export async function readBackupSelection(file:Pick<File,'size'|'text'>&Partial<Pick<Blob,'stream'>>, _db:Library,current:()=>boolean,onRepair?:BackupRepairNotice){
+export async function readBackupSelection(file:Pick<File,'size'|'arrayBuffer'>&Partial<Pick<Blob,'stream'>>, _db:Library,current:()=>boolean,onRepair?:BackupRepairNotice){
   check(current)
   if(file.size>20_000_000&&typeof file.stream==='function'){
     const envelope=await readLargeBackup({stream:()=>file.stream!()},current)
     check(current)
     return validateBackup(envelope,onRepair)
   }
-  const raw=await file.text()
+  const bytes=await file.arrayBuffer()
   check(current)
-  return parseBackup(raw,onRepair)
+  const decode=backupDecoder()
+  return parseBackup(decode(bytes),onRepair)
 }
 export async function readPhotoSelection<T extends Pick<File,'size'|'arrayBuffer'>>(files:T[],existingHashes:string[],current:()=>boolean,canPreview:(file:T)=>Promise<boolean>,budget:{bytes?:number,pixels?:number,dimensions?:(bytes:ArrayBuffer)=>PhotoSize}={}){
   check(current)

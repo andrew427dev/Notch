@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {defaults,ENGINE} from '../src/engine.ts'
 import {applyBackup,correction,empty,exportBackup,finalize,mergeBackup,parseBackup,savePreset,setScore} from '../src/records.ts'
+import {readBackupSelection} from '../src/import-files.ts'
 import {finalRoundsForStats} from '../src/statistics.ts'
 
 const reload=db=>parseBackup(exportBackup(db))
@@ -227,5 +228,133 @@ test('legacy round trips preserve the chosen count without displacing a proven s
       assert.equal(applyBackup(target,reload(source),'merge',true),i===0&&target===old)
       assert.deepEqual(target,approved.data)
     }
+  }
+})
+
+test('a legacy draft and a renamed final return to the final owner with an explicit choice, regardless of order',()=>{
+  const {remote}=devices()
+  const final=remote.rounds[0]
+  const draft=structuredClone(final)
+  delete draft.final
+  draft.scores[1][0]=null
+  const alias={...structuredClone(final),id:'round~1'}
+  for(const pair of [[draft,alias],[alias,draft]]){
+    const legacy=reload({...remote,rounds:pair})
+    const before=reload(remote)
+    const normal=mergeBackup(remote,legacy)
+    assert.deepEqual(normal.suspectedRounds,[alias])
+    assert.equal(normal.added,2)
+    assert.equal(finalRoundsForStats(normal.data.rounds).length,2)
+    const approved=mergeBackup(remote,legacy,true)
+    assert.deepEqual(approved.suspectedRounds,[alias])
+    assert.equal(approved.added,1)
+    assert.deepEqual(finalRoundsForStats(approved.data.rounds),[final])
+    assert.equal(approved.data.rounds[1].id,'round~2')
+    assert.deepEqual(approved.data.rounds[1].scores,draft.scores)
+    assert.deepEqual(remote,before)
+    for(const keep of [false,true]){
+      const combined=mergeBackup(remote,legacy,keep).data
+      assert.equal(mergeBackup(reload(combined),legacy,keep).added,0)
+      const sender=reload(legacy)
+      for(let i=0;i<3;i++)for(const [target,source] of [[sender,combined],[combined,sender]]){
+        applyBackup(target,reload(source),'merge',true)
+        assert.equal(finalRoundsForStats(target.rounds).length,keep?1:2)
+        assert.equal(target.rounds.length,keep?2:3)
+      }
+    }
+    const reverse=mergeBackup(legacy,remote,true)
+    assert.deepEqual(reverse.suspectedRounds,[final])
+    assert.equal(reverse.added,0)
+    const distinct=reload(legacy)
+    distinct.rounds.find(r=>r.id===alias.id).events[0].source='다른 입력'
+    const different=mergeBackup(remote,distinct,true)
+    assert.equal(different.suspected,0)
+    assert.equal(different.added,2)
+  }
+  // Neither a trailing number alone nor a duplicate with its own exact
+  // match may consume the original, even under blanket consent.
+  for(const pair of [[alias],[alias,final],[final,alias]]){
+    const checked=mergeBackup(remote,reload({...remote,rounds:pair}),true)
+    assert.equal(checked.suspected,0)
+    assert.equal(checked.data.rounds.length,2)
+  }
+})
+
+test('an old reader comparing whole records sees its own preset and round payloads after a conflict',()=>{
+  const {local,remote}=devices()
+  local.rounds.push({...structuredClone(remote.rounds[0]),title:'내 경기'})
+  const merged=mergeBackup(local,remote).data
+  assert.equal(merged.presets[1].mergeSourceId,'rule')
+  assert.equal(merged.rounds[1].mergeSourceId,'round')
+  const persisted=JSON.parse(exportBackup(merged)).data
+  const {presets,rounds}=persisted
+  assert.deepEqual(presets[1],{...remote.presets[0],id:'rule~1'})
+  assert.deepEqual(rounds[1],{...remote.rounds[0],id:'round~1',preset:{id:'rule~1',version:1}})
+  assert.deepEqual(persisted.mergeOrigins,[
+    {kind:'preset',id:'rule~1',sourceId:'rule'},
+    {kind:'round',id:'round~1',sourceId:'round'}
+  ])
+  assert.deepEqual(reload(merged),merged)
+  // A 0.4.2 inline archive still works, with a clean payload on re-export.
+  const inline=parseBackup(JSON.stringify({format:'golf-ledger',schemaVersion:1,data:merged}))
+  assert.deepEqual(inline,merged)
+  assert.deepEqual(JSON.parse(exportBackup(inline)).data,persisted)
+  for(const corrupt of [
+    hints=>hints.push({...hints[0]}),
+    hints=>hints[1].sourceId='different',
+    hints=>hints[1].kind='unknown'
+  ]){
+    const damaged=structuredClone(persisted)
+    corrupt(damaged.mergeOrigins)
+    const recovered=parseBackup(JSON.stringify({format:'golf-ledger',schemaVersion:1,data:damaged}))
+    assert.deepEqual(recovered.rounds,rounds)
+    assert.deepEqual(recovered.presets,presets)
+    assert.equal(mergeBackup(recovered,remote).suspected,1)
+  }
+  // Old versions may replace records while leaving unrelated envelope
+  // extensions behind. A stale index must not lend provenance to new IDs.
+  persisted.revision++
+  const returned=parseBackup(JSON.stringify({format:'golf-ledger',schemaVersion:1,data:persisted}))
+  assert.equal(returned.presets[1].mergeSourceId,undefined)
+  assert.equal(returned.rounds[1].mergeSourceId,undefined)
+  assert.equal(mergeBackup(returned,remote).suspected,1)
+})
+
+test('large provenance pages stream back intact and stay below the legacy extension limit',async()=>{
+  const {remote}=devices()
+  const item=remote.presets[0]
+  const db=empty()
+  for(let i=0;i<2100;i++){
+    const sourceId=String(i).padStart(200,'a')
+    const suffix='~'+(i+1)
+    db.presets.push({...item,id:sourceId.slice(0,200-suffix.length)+suffix,mergeSourceId:sourceId})
+  }
+  const raw=exportBackup(db)
+  const pages=Object.entries(JSON.parse(raw).data).filter(([key])=>key.startsWith('mergeOrigins'))
+  assert.ok(pages.length>1)
+  for(const [,entries] of pages)assert.ok(JSON.stringify(entries,null,2).length<1_000_000)
+  const file=new Blob([raw])
+  const restored=await readBackupSelection({size:20_000_001,stream:()=>file.stream()},empty(),()=>true)
+  assert.deepEqual(restored,db)
+  assert.deepEqual(parseBackup(raw),db)
+})
+
+test('a legacy final with both IDs renamed stays single after repeated approved exchanges',()=>{
+  const {local,remote}=devices()
+  const draft=structuredClone(remote.rounds[0])
+  delete draft.final
+  draft.scores[1][0]=null
+  local.rounds.push(draft)
+  const old=mergeBackup(local,remote).data
+  for(const record of [...old.presets,...old.rounds])delete record.mergeSourceId
+  edit(remote,20)
+  for(let i=0;i<3;i++)for(const [target,source] of [[remote,old],[old,remote]]){
+    const preview=mergeBackup(reload(target),reload(source),true)
+    assert.equal(preview.suspected,1)
+    assert.equal(applyBackup(target,reload(source),'merge',true),i===0)
+    assert.deepEqual(target,preview.data)
+    assert.equal(target.presets.length,3)
+    assert.equal(target.rounds.length,2)
+    assert.deepEqual(finalRoundsForStats(target.rounds).map(r=>r.final.totals),[[9,-9]])
   }
 })

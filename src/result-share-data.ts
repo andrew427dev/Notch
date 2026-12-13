@@ -43,10 +43,14 @@ const shareTitle=(round:Saved,options:ShareOptions)=>{
 }
 const money=(n:number)=>signedPoints(n)+'원'
 
+function appliedScope(through:number,unit:'누적 순액'|'순포인트'){
+  const range=through===1?'1번 홀':'1~'+through+'번 홀'
+  return (unit==='누적 순액'?'누적 순액은 ':'순포인트는 ')+range+'만 반영합니다.'
+}
+
 // Gross strokes include later entries. Settlement stops at the first gap.
 export function settlementScope(through:number,unit:'누적 순액'|'순포인트'){
-  const range=through===1?'1번 홀':'1~'+through+'번 홀'
-  const scope=through?(unit==='누적 순액'?'누적 순액은 ':'순포인트는 ')+range+'만 반영합니다.':'정산 대기 · 아직 정산된 홀이 없습니다.'
+  const scope=through?appliedScope(through,unit):'정산 대기 · 아직 정산된 홀이 없습니다.'
   return scope+' '+(through+1)+'번 홀부터 비어 있는 타수를 입력하세요. 총타는 입력한 모든 타수의 합계입니다.'
 }
 
@@ -86,23 +90,23 @@ export function matchSettlementPending(round:Saved,report:RoundReport):string{
     const next=Math.min(...progress.filter(m=>!m.closed).map(m=>m.played))+1
     return next+'번 홀부터 매치의 타수나 컨시드 승자를 입력하세요.'
   }
-  if(!closed.length){
-    if(report.entries.length)return ''
-    if(matches.length===r.games.length&&progress.some(m=>m.played>0)){
-      return '매치 진행 중 · 정산 대기. '+nextMatchInput()
-    }
-    return report.through?'':settlementScope(0,'순포인트')
-  }
   const reasons:string[]=[]
   if(r.bonus.targets?.length!==0&&(r.bonus.birdie||r.bonus.eagle||r.bonus.better))reasons.push('보너스')
   if(r.after.mode==='total')reasons.push('최종 타차')
   if(r.maxFactor>1&&r.factors.some(f=>f.trigger!=='manual'&&f.factor>1&&matches.some(g=>g.unit>0&&f.targets?.includes(g.id))))reasons.push('배판')
-  if(matches.length<r.games.length)reasons.push('다른 게임')
-  const status=closed.length===matches.length?'매치 종료':'일부 매치 종료'
+  const matchOnly=matches.length===r.games.length
+  // Concessions advance match play past missing strokes, but point rules
+  // requiring those strokes still post only up to the first score gap.
+  if(!closed.length&&(!matchOnly||!progress.some(m=>m.played>0))){
+    return report.through?'':settlementScope(0,'순포인트')
+  }
+  if(!matchOnly)reasons.push('다른 게임')
+  const status=!closed.length?'매치 진행 중':closed.length===matches.length?'매치 종료':'일부 매치 종료'
   if(!reasons.length&&closed.length<matches.length)return status+' · 정산 대기. '+nextMatchInput()
   const missing=round.scores.findIndex(row=>row.includes(null))
   const input=missing>=0?`${missing+1}번 홀부터 비어 있는 선수별 타수를 모두 입력하세요.`:'타수 입력 상태를 확인하세요.'
-  return `${status} · ${reasons.length?reasons.join('·')+' ':''}정산 대기. ${input}`
+  const scope=matchOnly&&report.through?' '+appliedScope(report.through,'순포인트')+' 총타는 입력한 모든 타수의 합계입니다.':''
+  return `${status} · ${reasons.length?reasons.join('·')+' ':''}정산 대기. ${input}${scope}`
 }
 
 export function resultShareText(round:Saved,report:RoundReport,includeNames=true,options:ShareOptions={}){

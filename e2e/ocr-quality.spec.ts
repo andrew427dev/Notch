@@ -27,7 +27,7 @@ test('measure local OCR on independently labelled synthetic card transformations
       for(let i=0;i<=2;i++)ctx.fillRect(0,i*80,source.width,1)
       if(kind==='mismatch')for(let row=0;row<2;row++)ctx.fillText('9',937,55+row*80)
       const truth=[]
-      // Keep the first row out of the printed hole-header detection pattern.
+      // Header-like scores are checked independently below.
       const mixed=['8','6','3','2','1','9','7','5','4','10','11','12','','5','4','10','8','']
       const relative=['E','+1','-1','+2','-2','0','','+3','-3','+1','E','+2','-1','0','E','-2','+1','']
       for(let seat=0;seat<2;seat++)for(let hole=0;hole<9;hole++){
@@ -119,4 +119,34 @@ test('measure local OCR on independently labelled synthetic card transformations
     await page.getByRole('button',{name:'선택한 사진 제거',exact:true}).click()
   }
   await info.attach('ocr-quality.json',{body:JSON.stringify({browser:info.project.name,scope:'synthetic 2-player ruled card only; real card variants unavailable',measurements},null,2),contentType:'application/json'})
+
+  // Exact same player rows, with and without a header. A crop that removes
+  // a player from the printed version must never move scores to another seat.
+  const front=[1,2,3,4,5,6,7,8,9],first=[1,2,3,4,4,4,4,4,4],second=Array(9).fill(5)
+  for(const rows of [[first,second],[front,first,second],[front,second]]){
+    const png=await page.evaluate(lines=>{
+      ;(window as any).measuredPhotoCells=null
+      const canvas=document.createElement('canvas')
+      canvas.width=901;canvas.height=80*lines.length+1
+      const ctx=canvas.getContext('2d')!
+      ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+      ctx.fillStyle='black';ctx.font='40px Arial'
+      for(let x=0;x<canvas.width;x+=100)ctx.fillRect(x,0,1,canvas.height)
+      for(let y=0;y<canvas.height;y+=80)ctx.fillRect(0,y,canvas.width,1)
+      lines.forEach((line,y)=>line.forEach((n,x)=>ctx.fillText(String(n),x*100+37,y*80+55)))
+      return canvas.toDataURL().split(',')[1]
+    },rows)
+    await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'rows.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+    await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
+    await expect.poll(()=>page.evaluate(()=>(window as any).measuredPhotoCells!==null)).toBe(true)
+    const cells=await page.evaluate(()=>(window as any).measuredPhotoCells as {seat:number,hole:number,value:number|null}[])
+    if(rows.includes(first)){
+      expect(cells.map(c=>[c.seat,c.hole,c.value])).toEqual([first,second].flatMap((line,seat)=>line.map((n,hole)=>[seat,hole,n])))
+    }else{
+      expect(cells).toHaveLength(0)
+      await expect(page.getByText(/홀 번호와 선수 행을 구분할 수 없어/)).toBeVisible()
+    }
+    await expect(page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
+    await page.getByRole('button',{name:'선택한 사진 제거',exact:true}).click()
+  }
 })

@@ -142,6 +142,35 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
   return {cells,notes,uncheckedTotals}
 }
 
+// A player's first few scores can look like printed hole numbers. Never
+// shift the roster on a prefix alone or when a player row would disappear.
+export function findHoleHeader(rows:(number|null)[][],rowCount:number,g:Pick<Grid,'firstRow'|'rows'|'order'|'cols'|'firstCol'|'total'>,holes:number){
+  const players=Math.min(g.order.length,g.rows-g.firstRow)
+  const columns=g.cols-g.firstCol-Number(!!g.total)
+  let best:{row:number,col:number,hole:number,length:number}|undefined
+  let ambiguous=false
+  for(const [row,numbers] of rows.entries()){
+    const end=numbers.length-Number(!!g.total)
+    for(let col=0;col<end;col++){
+      const start=numbers[col];if(start!==1&&start!==10)continue
+      let length=1
+      while(col+length<end&&start+length<=holes&&numbers[col+length]===start+length)length++
+      if(length<3)continue
+      const expected=Math.min(columns,holes-start+1)
+      if(length<expected){
+        // On an otherwise matching score grid, e.g. 1 2 3 4 4 4 4 4 4,
+        // the rest of the row contradicts the supposed header.
+        const tail=numbers.slice(col+length,col+expected)
+        if(rowCount===g.rows&&col+expected<=end&&tail.every((v,i)=>v!==null&&v!==start+length+i))continue
+        ambiguous=true
+      }else if(rowCount-row-1-g.firstRow<players){
+        ambiguous=true
+      }else if(!best||length>best.length)best={row,col,hole:start-1,length}
+    }
+  }
+  return best??(ambiguous?'ambiguous':undefined)
+}
+
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   checkPhotoSize(bitmap)
   const error=photoMappingError(g,holes)
@@ -173,17 +202,13 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
     return cw>mx*2&&ch>my*2?[x[col]+mx,y[row]+my,cw-2*mx,ch-2*my]:null
   }
   const unsupportedTilt=skewed&&!shifts
-  if(g.auto&&!unsupportedTilt&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=3&&by.length<=15){
-    // Only accept a contiguous printed hole-number sequence. Each proposal is
-    // still shown beside its source crop for explicit human confirmation.
-    let best:{row:number,col:number,hole:number,length:number}|undefined
-    for(let row=0;row<Math.min(4,by.length-2);row++){
-      const numbers=bx.slice(0,-1).map((_,col)=>{const b=area(bx,by,col,row);return b?readCell(mask,w,h,b).value:null})
-      for(let col=0;col<numbers.length;col++){
-        const start=numbers[col];if(start!==1&&start!==10)continue
-        let length=1;while(col+length<numbers.length&&start+length<=holes&&numbers[col+length]===start+length)length++
-        if(length>=3&&(!best||length>best.length))best={row,col,hole:start-1,length}
-      }
+  if(g.auto&&!unsupportedTilt&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=2&&by.length<=15){
+    const rows=by.slice(0,Math.min(4,Math.max(1,by.length-2))).map((_,row)=>
+      bx.slice(0,-1).map((_,col)=>{const b=area(bx,by,col,row);return b?readCell(mask,w,h,b).value:null}))
+    const best=findHoleHeader(rows,by.length-1,g,holes)
+    if(best==='ambiguous'){
+      notes.push('홀 번호와 선수 행을 구분할 수 없어 판독을 보류했습니다. 모든 선수 행을 포함하거나, 점수 영역만 지정하고 ‘인쇄된 홀 번호로 전·후반 찾기’를 해제하세요.')
+      return {cells:[],canvas,notes,detected:[bx.length-1,by.length-1],quality:{...photoQuality([],skewed,true),corrected:!!shifts}}
     }
     if(best){xs=bx;ys=by;firstRow=best.row+1+g.firstRow;firstCol=best.col;firstHole=best.hole;endCol=firstCol+best.length;notes.push('인식한 홀 번호 '+(firstHole+1)+'~'+(firstHole+best.length)+' · 선수 행을 원본과 대조하세요.')}
   }

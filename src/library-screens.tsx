@@ -270,9 +270,12 @@ export function Backup({db:live,commit,error,onRestored}:{db:Library,commit:Comm
       {restore.rounds.length>0&&<Row label="파일의 정산 방식" value={settlementCounts(restore.rounds)}/>}
       {mode==='merge'?<><Row label="추가되는 기록·프리셋" value={merged!.added}/><Row label="이미 같은 항목" value={merged!.skipped}/><Row label="충돌 사본" value={merged!.conflicts}/><p>기존 기록을 유지하고, 내용이 다른 같은 ID는 별도 사본으로 보관합니다. 즐겨찾기만 다르면 현재 설정을 유지합니다.</p>
         {merged!.suspected>0&&<div>
-          <p role="status">중복 의심 경기 {merged!.suspected}건 · 구버전 프리셋의 출처를 확인할 수 없습니다. 경기 내용과 적용한 규칙은 같지만 별도로 보관하면 통계에 두 번 반영될 수 있습니다.</p>
+          <p role="status">중복 의심 경기 {merged!.suspected}건 · 이전 백업에 경기 또는 프리셋의 출처가 없습니다. 경기 내용과 적용한 규칙은 같지만 별도로 보관하면 통계에 두 번 반영될 수 있습니다.</p>
+          <details><summary>중복 의심 경기 확인</summary>
+            {merged!.suspectedRounds.map(r=><p key={r.id}>{r.title} · {r.date} · {r.holes.length}홀 · {settlementLabel(r)} · {r.players.map(player=>player.name).join(' / ')}{r.previous?' · 정정판':''}</p>)}
+          </details>
           <label className="reuse-option"><input type="checkbox" checked={keepSuspected} onChange={e=>setKeepSuspected(e.target.checked)}/>중복 의심 경기를 기존 기록으로 유지</label>
-          <p>{keepSuspected?'의심되는 경기는 추가하지 않습니다. 새 프리셋은 가져옵니다.':'기본값으로 두 경기를 모두 보관합니다. 같은 경기임을 확인한 경우에만 선택하세요.'}</p>
+          <p>{keepSuspected?'의심되는 경기는 추가하지 않습니다. 새 프리셋은 가져옵니다.':'기본값으로 두 경기를 모두 보관합니다. 목록의 모든 경기가 기존 기록과 같을 때만 선택하세요.'}</p>
         </div>}
       </>:<>
         <p className="error">현재 기록 전체를 파일 내용으로 교체합니다. 복원 전에 현재 기록의 보관본을 자동 저장합니다.</p>

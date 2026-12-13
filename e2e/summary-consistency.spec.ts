@@ -71,6 +71,31 @@ test('a full scorecard and an anonymous mixed match share retain the deciding co
   await expect(text).not.toHaveValue(/가람|하나|6번 홀|hidden-game/)
 })
 
+test('concessions advance the match without skipping required bonus scores or blocking a finished zero-point match',async({page})=>{
+  const partial=fixture('bonus-gap',Array.from({length:9},()=>[null,null]))
+  partial.rules.games=[{id:'m',type:'match',pair:[0,1],unit:10}]
+  partial.rules.bonus.birdie=1
+  partial.scores[0]=[3,4]
+  partial.scores[2]=[4,3]
+  partial.concessions={m:{2:0}}
+  const finished=fixture('zero-match',Array.from({length:9},()=>[null,null]))
+  finished.rules.games=[{id:'m',type:'match',pair:[0,1],unit:0}]
+  finished.concessions={m:{1:0,2:0,3:0,4:0,5:0}}
+  await seed(page,partial,finished)
+  await expect(page.locator('.hero h2')).toHaveText('정산 대기')
+  const pending=page.getByRole('status').filter({hasText:'보너스 정산 대기'})
+  await expect(pending).toContainText('2번 홀부터 비어 있는 선수별 타수')
+  await expect(pending).toContainText('순포인트는 1번 홀만 반영합니다.')
+  const text=await preview(page)
+  await expect(text).toHaveValue(/매치 3번 홀 진행 중/)
+  await expect(text).toHaveValue(/순포인트는 1번 홀만 반영합니다/)
+  await expect(text).toHaveValue(/하나 → 가람: 1 P/)
+  await page.goto('/#/result/zero-match')
+  await expect(page.locator('.hero h2')).toHaveText('결과 검토')
+  await expect(page.getByRole('button',{name:'결과 확정',exact:true})).toBeEnabled()
+  await expect(page.locator('.ledger-box > strong')).toHaveText('0 P')
+})
+
 test('Stableford tables and shared scores follow the same global game numbers as the multiplier',async({page})=>{
   const r=fixture('mixed-stableford',Array.from({length:9},()=>[4,5]))
   r.rules.games.push({id:'s1',type:'stableford',unit:0},{id:'s2',type:'stableford',unit:0})

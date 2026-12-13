@@ -53,6 +53,31 @@ test('a conceded match is distinct from a settled draw while bonus scores are mi
   assert.match(summary,/가람 · 36타 \(9\/9홀 입력\) · 0 P/)
 })
 
+test('open matches distinguish the next match hole from the first gap for score-dependent points',()=>{
+  const r=conceded()
+  r.concessions={'match-internal':{2:0}}
+  r.scores[0]=[3,4]
+  r.scores[2]=[4,3]
+  r.rules.bonus.birdie=1
+  const partial=calculate(r)
+  assert.equal(partial.through,1)
+  assert.deepEqual(partial.totals,[1,-1])
+  const text=resultShareText(r,partial)
+  assert.match(text,/매치 3번 홀 진행 중/)
+  assert.match(text,/매치 진행 중 · 보너스 정산 대기. 2번 홀부터 비어 있는 선수별 타수/)
+  assert.match(text,/순포인트는 1번 홀만 반영합니다/)
+  assert.match(text,/하나 → 가람: 1 P/)
+  r.scores[0]=[null,null]
+  r.concessions['match-internal'][1]=0
+  const waiting=resultShareText(r,calculate(r))
+  assert.match(waiting,/매치 진행 중 · 보너스 정산 대기. 1번 홀부터 비어 있는 선수별 타수/)
+  assert.doesNotMatch(waiting,/4번 홀부터| · 0 P|상대별 장부/)
+  r.rules.bonus.targets=[]
+  const plain=resultShareText(r,calculate(r))
+  assert.match(plain,/4번 홀부터 매치의 타수나 컨시드 승자를 입력하세요/)
+  assert.doesNotMatch(plain,/보너스 정산 대기|1번 홀부터 비어 있는 선수별 타수/)
+})
+
 test('concession status follows effective bonus, factor and after-game requirements',()=>{
   const r=conceded()
   r.rules.bonus.birdie=1

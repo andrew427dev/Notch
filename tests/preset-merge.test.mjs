@@ -141,7 +141,8 @@ test('unmarked schema 1 conflict copies survive repeated imports and unproven li
   local.rounds=[{...structuredClone(remote.rounds[0]),title:'로컬 경기'}]
   const old=mergeBackup(local,remote).data
   for(const item of [...old.rounds,...old.presets])delete item.mergeSourceId
-  assert.equal(applyBackup(old,reload(remote),'merge'),false)
+  assert.equal(mergeBackup(old,reload(remote)).suspected,1)
+  assert.equal(applyBackup(old,reload(remote),'merge',true),false)
   const unrelated=reload(remote)
   unrelated.presets[0].id=unrelated.rounds[0].preset.id='different~1'
   unrelated.presets[0].mergeSourceId='rule'
@@ -172,5 +173,59 @@ test('a possible legacy alias requires explicit consent and never hides a differ
     const checked=mergeBackup(old,reload(other),true)
     assert.equal(checked.suspected,0)
     assert.ok(checked.data.rounds.length>1)
+  }
+})
+test('returning a legacy preset alias offers the same review on either device even after consent',()=>{
+  const {local,remote}=devices()
+  const old=mergeBackup(local,remote).data
+  delete old.presets[1].mergeSourceId
+  edit(remote,20)
+  const normal=mergeBackup(reload(remote),reload(old))
+  assert.deepEqual([normal.suspected,normal.data.rounds.length],[1,2])
+  assert.deepEqual(normal.suspectedRounds,old.rounds)
+  assert.equal(mergeBackup(normal.data,reload(old)).added,0)
+  const approved=mergeBackup(reload(remote),reload(old),true)
+  assert.deepEqual([approved.suspected,approved.added,approved.skipped],[1,2,1])
+  assert.deepEqual(approved.suspectedRounds,old.rounds)
+  assert.deepEqual(approved.data.rounds,remote.rounds)
+  assert.deepEqual(finalRoundsForStats(approved.data.rounds).map(r=>r.final.totals),[[9,-9]])
+  assert.equal(applyBackup(remote,reload(old),'merge',true),true)
+  assert.equal(applyBackup(remote,reload(old),'merge',true),false)
+  const changed=reload(old)
+  changed.rounds[0].events[0].source='별개 이력'
+  assert.equal(mergeBackup(remote,changed,true).data.rounds.length,2)
+})
+test('a genuine or repaired ~1 ID cannot silently absorb another game with an identical payload',()=>{
+  const {remote}=devices()
+  const local=reload(remote)
+  local.rounds.push(structuredClone(local.rounds[0]))
+  local.rounds[0].title='별도 경기'
+  const repaired=reload(local)
+  assert.deepEqual(repaired.rounds.map(r=>r.id),['round','round~1'])
+  const first=mergeBackup(repaired,reload(remote))
+  assert.deepEqual([first.suspected,first.added,first.conflicts],[1,1,1])
+  assert.deepEqual(first.suspectedRounds,remote.rounds)
+  assert.deepEqual(first.data.rounds.map(r=>r.id),['round','round~1','round~2'])
+  assert.equal(first.data.rounds[2].mergeSourceId,'round')
+  assert.deepEqual(mergeBackup(repaired,reload(remote),true).data,repaired)
+  const again=mergeBackup(reload(first.data),reload(remote))
+  assert.deepEqual([again.suspected,again.added],[0,0])
+  assert.deepEqual(again.data,first.data)
+})
+test('legacy round trips preserve the chosen count without displacing a proven sibling',()=>{
+  for(const consent of [true,false]){
+    const {local,remote}=devices()
+    const old=mergeBackup(local,remote).data
+    delete old.presets[1].mergeSourceId
+    edit(remote,20)
+    applyBackup(remote,reload(old),'merge',consent)
+    for(let i=0;i<3;i++)for(const [target,source] of [[old,remote],[remote,old]]){
+      const approved=mergeBackup(reload(target),reload(source),true)
+      assert.equal(approved.suspected,consent?1:0)
+      assert.equal(approved.data.rounds.length,consent?1:2)
+      assert.equal(approved.data.presets.length,3)
+      assert.equal(applyBackup(target,reload(source),'merge',true),i===0&&target===old)
+      assert.deepEqual(target,approved.data)
+    }
   }
 })

@@ -49,6 +49,9 @@ for(const legacy of [false,true])test('independent preset edits restore the new 
   const keep=page.getByRole('checkbox',{name:'중복 의심 경기를 기존 기록으로 유지'})
   if(legacy){
     await expect(preview).toContainText('중복 의심 경기 1건')
+    await preview.getByText('중복 의심 경기 확인',{exact:true}).click()
+    await expect(preview.locator('details p')).toContainText('두 기기 병합 · 2026-12-13 · 9홀')
+    await expect(preview.locator('details p')).toContainText('가 / 나')
     await expect(preview).toContainText('추가되는 기록·프리셋2')
     await expect(keep).not.toBeChecked()
     await keep.check()

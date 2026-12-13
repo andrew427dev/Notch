@@ -18,7 +18,7 @@ Cloudflare 프로젝트 `notch`의 production 주소다. 이전 기록은 [직�
 2. 홀의 파를 고르고 파와 다른 선수만 타수를 바꿉니다. 기본 E는 저장할 때 파로 기록됩니다. 파3 니어리스트는 없거나 한 명입니다. 아직 모르는 점수는 ‘미입력으로 넘기기’를 사용하세요.
 3. 마지막 홀을 저장하면 개인별 순액이 먼저 나옵니다. ‘경기 후 핸디캡 적용’을 누르면 각 상대와의 총타 차이에 따른 조정액과 적용 후 순액을 비교할 수 있습니다.
 
-기존 포인트 게임, 직접 만든 규칙과 프리셋은 **고급 설정**에서 사용합니다. [간편 정산 예시와 기록 복구](docs/qa/quick-round-040.md) · [운영 명세](docs/releases/v022-notch-043.json) · [운영 검증](docs/qa/release-0.4.3.md) · [직전 0.4.0 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v021-notch-040)
+기존 포인트 게임, 직접 만든 규칙과 프리셋은 **고급 설정**에서 사용합니다. [간편 정산 예시와 기록 복구](docs/qa/quick-round-040.md) · [운영 명세](docs/releases/v022-notch-043.json) · [운영 검증](docs/qa/release-0.4.3.md) · [0.4.3 정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v022-notch-043)
 
 |문서|주요 결정|
 |---|---|

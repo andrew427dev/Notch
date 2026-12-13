@@ -1,4 +1,4 @@
-# Notch 0.4.3 운영 전환 · 2026-12-13
+# Notch 0.4.3 운영 검증 · 2026-12-13
 
 [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://ed4665a6.notch-ave.pages.dev/) · [v022 명세](../releases/v022-notch-043.json) · [검사 절차](stability-043.md)
 
@@ -13,6 +13,32 @@
 | [데이터 보존](https://github.com/andrew427dev/Notch/actions/runs/49105904064) | 이전 정식 ZIP 3개와 후보를 대조했다. 같은 주소에서 0.4.0 → 0.4.3 → 0.4.0을 시험했다. 열린 탭과 오프라인 재시작에서 정산 7,000원·통계 2건이 유지됐다. 손상된 실행 파일을 복구했고 복귀 후 중복 병합을 막았다. |
 | [규모 검사](evidence/v022-preservation.json) | 저장·복원 중 종료 2건, 개별 기록과 연속 정정 이력 각각 100개·1,000개·10,000개. 데스크톱 Chromium에서 6개 사례의 복원 건수가 일치했다. |
 | [미리보기 검사](https://github.com/andrew427dev/Notch/actions/runs/49115411157) | 브라우저 87건과 정적 파일, 헤더, 오프라인 재실행 및 독립 복원 통과. [시험 주소 명세](https://github.com/andrew427dev/Notch/blob/1925f7957da3ca3df51772ab848862f5767f4068/docs/qa/preview-043.json)는 별도 검증 브랜치에서만 사용한다. |
+
+## 운영 브라우저와 설치
+
+[배포 명세 PR #39](https://github.com/andrew427dev/Notch/pull/39)를 병합한 뒤 [운영 회귀 검사](https://github.com/andrew427dev/Notch/actions/runs/49116519280)에서 총 582건을 통과했다. [브라우저별 결과](evidence/v022-browser-checks.json)와 [운영 HTTP 대조](evidence/v022-published-http.json)를 함께 보관했다.
+
+| 주소 | Chromium | WebKit | 파일 및 헤더 |
+|---|---:|---:|---|
+| 운영 주소 | 146건 | 145건 | 자산 10개, 보안 헤더 4개와 캐시 버전 일치 |
+| 고정 주소 | 146건 | 145건 | 자산 10개, 보안 헤더 4개와 캐시 버전 일치 |
+
+두 주소에서 사진 교정과 결과 장부 이동, 온라인 재방문과 오프라인 실행을 확인했다. 운영 주소의 Chromium에서 오프라인 점수를 저장한 뒤 다시 열고 별도 브라우저에서 백업을 복원했다. WebKit의 연결 차단 후 간편 경기 복귀는 격리한 후보 서버에서 확인했다. [미리보기 HTTP 결과](evidence/v022-preview-http.json)의 파일 해시와 헤더도 운영 명세와 일치했다.
+
+기존 캐시를 사용한 Mac Chrome에서는 처음에 0.4.0이 표시됐다. 온라인에서 다시 불러오자 설치·도움말 버전이 0.4.3으로 바뀌었다. 고정 주소에서도 0.4.3을 확인했다.
+
+- [iPhone 17 Pro 시뮬레이터](https://github.com/andrew427dev/Notch/actions/runs/49116645251)에서 iOS 26.2 Safari로 홈 화면에 추가했다. 설치한 아이콘을 눌러 전체 화면으로 열고 고급 경기 설정의 ‘이번 라운드’ 제목을 확인했다.
+- [Android 15 에뮬레이터](https://github.com/andrew427dev/Notch/actions/runs/49116674653)에서 Chrome으로 홈 화면에 추가했다. 런처의 Notch 아이콘으로 실행한 뒤 독립 화면에 ‘나의 라운드’가 표시됐다. 이 환경에서는 WebAPK 패키지가 새로 생성되지 않았다.
+
+[설치 시험 결과](evidence/v022-mobile-checks.json)에 두 플랫폼의 시험 전후 서비스 워커 SHA-256과 Android의 첫 화면 HTML SHA-256을 기록했다. 모두 v022와 일치했다. 실물 기기와 화면 읽기 기능은 후속 검증 대상이다.
+
+## 배포 파일 보관
+
+[정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v022-notch-043)의 태그는 빌드 소스 `c2a7b18`을 가리킨다. 배포 ZIP과 명세·검사 결과 5개, 화면·후보 측정·의존성·보존·운영 검사의 원본 ZIP 5개를 공개했다. 공개 후 첨부 11개를 다시 내려받아 크기와 SHA-256을 대조하고 ZIP 6개의 CRC를 확인했다. [재다운로드 검증 기록](evidence/v022-archive-verification.json)
+
+빌드 명세의 `pending`은 포장 시점의 상태다. [최종 검증 기록](evidence/v022-release-completion.json)에서 검증 소스와 운영 명세, 업로드 ZIP과 검사 실행을 함께 대조할 수 있다.
+
+메인 JavaScript는 축소 후 약 510 kB, gzip 압축 후 약 153 kB로 Vite의 500 kB 경고가 남는다. 향후 분할 시 첫 화면 속도와 오프라인 경기·사진 교정 경로를 다시 검증한다.
 
 ## 미리보기에서 직접 확인한 사진 교정
 

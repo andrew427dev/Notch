@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "release": "v022-notch-043",
+  "source": "c2a7b1884ab893d24989faad6fa0608b9c05270f",
+  "origin": "https://notch-ave.pages.dev/",
+  "ios": {
+    "environment": "iPhone 17 Pro Simulator, iOS 26.2, Xcode 26.2",
+    "testCommit": "0985fbe2a394d0a7509107f74fd54be5477bd87b",
+    "workflow": "https://github.com/andrew427dev/Notch/actions/runs/49116645251",
+    "attempt": 1,
+    "fullScreenWebClip": true,
+    "advancedRoundEntry": true,
+    "verifiedBeforeAndAfter": true,
+    "swSha256": "ffc49b4be9fddfa90b6e52b3dad1ee61822651021b1a31e90f5470f9fb089da1"
+  },
+  "android": {
+    "environment": "Android 15 Google Play emulator",
+    "testCommit": "0985fbe2a394d0a7509107f74fd54be5477bd87b",
+    "workflow": "https://github.com/andrew427dev/Notch/actions/runs/49116674653",
+    "artifactId": 16677770428,
+    "artifactDigest": "sha256:e639782b75dd69e7d7696e8e9d006b18236efcf925805045ac2742ffa0733dac",
+    "installAction": "Add to Home screen",
+    "standaloneHome": true,
+    "newWebApkCount": 0,
+    "verifiedBeforeAndAfter": true,
+    "swSha256": "ffc49b4be9fddfa90b6e52b3dad1ee61822651021b1a31e90f5470f9fb089da1",
+    "indexSha256": "b4296438a4b22cc016ae54de2c71095605456cc62930d493c4b13dde128bdbc1"
+  },
+  "scope": "Simulator and emulator only. Physical devices, screen readers and new user measurements remain untested."
+}

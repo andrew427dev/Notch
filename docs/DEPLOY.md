@@ -6,6 +6,8 @@ Cloudflare Pages `notch`에 0.4.3을 배포했다. [정식 주소](https://notch
 
 [후보](https://github.com/andrew427dev/Notch/actions/runs/49105904065/attempts/1)의 ZIP을 [미리보기](https://e8ec92ad.notch-ave.pages.dev/)에서 확인한 후 같은 파일을 운영에 올렸다. 배포 ZIP SHA-256은 `b606dbb143dee75d47ae1ba62004c98fe18e7f63232b1badeb0dd08f940e5c98`다. 이전 운영 버전은 0.4.0이다. 간편 quick-1.0과 고급 2.1.1, 데이터베이스 스키마 1을 유지한다.
 
+[v022 정식 릴리스](https://github.com/andrew427dev/Notch/releases/tag/v022-notch-043) · [운영 회귀 검사](https://github.com/andrew427dev/Notch/actions/runs/49116519280) · [설치 시험](qa/evidence/v022-mobile-checks.json) · [재다운로드 검증](qa/evidence/v022-archive-verification.json)
+
 ### 0.4.0 배포 이력
 
 Cloudflare Pages 프로젝트 `notch`에 0.4.0을 배포했다. [정식 주소](https://notch-ave.pages.dev/) · [고정 주소](https://0b0572be.notch-ave.pages.dev/) · [v021 명세](releases/v021-notch-040.json)

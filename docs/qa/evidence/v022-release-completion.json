@@ -1,0 +1,69 @@
+{
+  "kind": "notch-release-completion",
+  "status": "passed",
+  "checkedAt": "2026-12-13T14:01:03.600Z",
+  "release": "v022-notch-043",
+  "source": "c2a7b1884ab893d24989faad6fa0608b9c05270f",
+  "version": "0.4.3",
+  "engine": "2.1.1",
+  "uploadZipSha256": "b606dbb143dee75d47ae1ba62004c98fe18e7f63232b1badeb0dd08f940e5c98",
+  "candidateWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/49105904065/attempts/1",
+  "publishedWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/49116519280",
+  "publishedWorkflowSource": "0985fbe2a394d0a7509107f74fd54be5477bd87b",
+  "origins": [
+    "https://notch-ave.pages.dev",
+    "https://ed4665a6.notch-ave.pages.dev"
+  ],
+  "checks": {
+    "candidate": {
+      "unit": {
+        "passed": 254,
+        "failed": 0,
+        "skipped": 0
+      },
+      "browser": {
+        "passed": 354,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rollback": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "dependencies": {
+        "status": "passed",
+        "counts": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "checkedAt": "2026-12-13T11:50:04.723Z"
+      }
+    },
+    "http": {
+      "checkedAt": "2026-12-13T13:39:06.862Z",
+      "origins": 2,
+      "assetsPerOrigin": 10
+    },
+    "published": {
+      "status": "success",
+      "scope": "Workflow includes browser regression, offline launch and independent backup restoration"
+    }
+  },
+  "notCovered": [
+    "physical iOS/Android validation",
+    "additional independent real-photo accuracy"
+  ],
+  "note": "Original build-manifest validation remains pending; this separate record links completed evidence.",
+  "archiveInputs": {
+    "notch-pages.zip": "b606dbb143dee75d47ae1ba62004c98fe18e7f63232b1badeb0dd08f940e5c98",
+    "build-manifest.json": "6d75f858f1ba69180bad6aab0c6422e67c614d74b3d15bfcef4694a66884a758",
+    "candidate-validation.json": "1f9e1568afd6107e737af204e34a3e94856d1de139fc0a37e6c80861358e8251",
+    "v022-notch-043.json": "0017bd76972aa5a3fae1d81d0d4e2829e433cdc2e695a65e8632e86b9f941c9d",
+    "published-http.json": "9dd210cc997b5c46d15fe74a42123967ff802880021192cbe83d3d24a81b9bd9"
+  }
+}

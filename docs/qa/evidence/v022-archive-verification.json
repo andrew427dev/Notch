@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-13T14:30:37.442292+00:00",
+  "tag": "v022-notch-043",
+  "source": "c2a7b1884ab893d24989faad6fa0608b9c05270f",
+  "releaseId": 480472351,
+  "files": {
+    "build-manifest.json": "6d75f858f1ba69180bad6aab0c6422e67c614d74b3d15bfcef4694a66884a758",
+    "candidate-validation.json": "1f9e1568afd6107e737af204e34a3e94856d1de139fc0a37e6c80861358e8251",
+    "notch-pages.zip": "b606dbb143dee75d47ae1ba62004c98fe18e7f63232b1badeb0dd08f940e5c98",
+    "published-http.json": "9dd210cc997b5c46d15fe74a42123967ff802880021192cbe83d3d24a81b9bd9",
+    "release-completion.json": "621acfabd06b140e1e3776ae936cbe4a46f62ebd326030d9dd47698e30352f71",
+    "v022-candidate-measurements-run-49105904065-attempt-1-artifact-16673012673.zip": "cdffe2f829c937d93752a488f752efe71bbbee704288781d5b3f6a925cf69bdb",
+    "v022-dependency-advisory-run-49105904065-attempt-1-artifact-16673256644.zip": "4e64d8b966a5175cdbb870380fdfbf643fc7974e478e82dacd6b65d0860d4da0",
+    "v022-notch-043.json": "0017bd76972aa5a3fae1d81d0d4e2829e433cdc2e695a65e8632e86b9f941c9d",
+    "v022-preservation-performance-run-49105904064-attempt-1-artifact-16672836949.zip": "3123a6b145a58dc2d4653b3c9d41f2e939a7ad42f338c2c534ad8fcf1dfcded9",
+    "v022-published-qa-evidence-run-49116519280-attempt-1-artifact-16678022459.zip": "646c4f09fb7a5c52a486427f6c260d2b8535034f913734aebb1b4e66438e861f",
+    "v022-responsive-screen-qa-run-49105904065-attempt-1-artifact-16672229975.zip": "7322ec3923abcb900732cb1df93dad45424006f64b6e1c4544e79f6f2c77dd9e"
+  }
+}

@@ -24,13 +24,18 @@ if(atLeastPatch(5)) suites.push(
 )
 if(atLeastPatch(7)) suites.push('e2e/preset-import-race.spec.ts')
 if(atLeastPatch(8)) suites.push('e2e/backup-current.spec.ts','e2e/score-course-conflict.spec.ts')
-// The seven-variant OCR quality measurement remains a candidate-build test.
+// The synthetic OCR quality measurement remains a candidate-build test.
 // Published photo suites already exercise the deployed worker and approval flow.
 if(hasFollowup)suites.push(
   'e2e/input-position.spec.ts','e2e/library-followup.spec.ts','e2e/result-sharing.spec.ts',
   'e2e/photo-followup.spec.ts','e2e/setup-design.spec.ts','e2e/backup-followup.spec.ts'
 )
 const hasQuickRound=major>0 || minor>=4
+const hasPhotoReviewFixes=major>0||minor>4||(minor===4&&patch>=2)
+if(hasPhotoReviewFixes)suites.push(
+  'e2e/photo-042.spec.ts','e2e/summary-consistency.spec.ts',
+  'e2e/share-fresh.spec.ts','e2e/preset-merge.spec.ts'
+)
 const legacyHome=major===0&&(minor<4||minor===4&&patch===0)
 if(hasQuickRound)suites.push('e2e/quick-round.spec.ts','e2e/quick-layout.spec.ts')
 if(!legacyHome)suites.push(
@@ -48,12 +53,12 @@ const selectedSuites=hasFollowup?suites:suites.map(path=>
 export default defineConfig({
   testDir:'.',
   testMatch:selectedSuites.map(path=>`**/${path}`),
-  workers:Math.min(2,origins.length),timeout:60000,retries:0,
+  workers:process.env.CI?Math.min(4,origins.length*2):Math.min(2,origins.length),timeout:60000,retries:0,
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},
   projects:origins.flatMap((baseURL,i)=>[
-    {name:`origin-${i+1}-chromium`,metadata:{legacyHome,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
-    {name:`origin-${i+1}-webkit`,metadata:{legacyHome,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
+    {name:`origin-${i+1}-chromium`,metadata:{legacyHome,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,use:{...devices['Pixel 7'],baseURL}},
+    {name:`origin-${i+1}-webkit`,metadata:{legacyHome,hasPhotoReviewFixes,hasDataFixes,hasScoreTransitionGuard,hasFollowup},workers:1,
       // This WebKit case disconnects a local dist/ server in the candidate suite.
       // Published WebKit offline launch is verified separately on both real origins.
       grepInvert:hasQuickRound ? /quick round: keyboard, explicit gaps, undo and offline restore$/ : undefined,

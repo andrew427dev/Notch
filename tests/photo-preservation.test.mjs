@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {photoTargetKey,requirePhotoTarget} from '../src/photo-target.ts'
+import {photoMappingChanges,photoTargetKey,requirePhotoTarget} from '../src/photo-target.ts'
 import {personalScore,photoMappingError} from '../src/vision.ts'
 
 test('photo approval rejects restored rounds with reused ID and revision',()=>{
@@ -21,6 +21,21 @@ test('photo approval rejects restored rounds with reused ID and revision',()=>{
     assert.throws(()=>requirePhotoTarget(replacement,expected),/라운드가 변경/)
   }
   assert.throws(()=>requirePhotoTarget(undefined,expected),/라운드가 변경/)
+})
+
+test('photo remapping identifies only changed game details, holes and roster',()=>{
+  const before={
+    title:'가 코스',date:'2026-12-01',environment:'screen',engine:'2.1.0',
+    players:[{id:'a',name:'가',handicap:1},{id:'b',name:'나',handicap:0}],
+    holes:[{par:4,si:1}],scores:[[4,3]]
+  }
+  const changes=patch=>photoMappingChanges(before,{...before,...patch})
+  assert.deepEqual(changes({title:'나 코스'}),['경기명'])
+  assert.deepEqual(changes({date:'2026-12-02',environment:'field',engine:'quick'}),['경기 날짜','경기 장소','정산 방식'])
+  assert.deepEqual(changes({players:before.players.slice(1)}),['선수 구성'])
+  assert.deepEqual(changes({players:before.players.map(p=>({...p,name:p.name+'1'}))}),['선수 구성'])
+  assert.deepEqual(changes({players:[...before.players].reverse(),holes:[]}),['홀 수','선수 구성'])
+  assert.deepEqual(changes({holes:[{par:5,si:1}],scores:[[7,6]],players:before.players.map(p=>({...p,handicap:5}))}),[])
 })
 
 test('two-panel scores respect the selected basis and the default relative format',()=>{

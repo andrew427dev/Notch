@@ -5,7 +5,7 @@ import type {Entry} from './engine'
 import {quickReport,type QuickReport} from './quick-engine'
 import {scoreLabel} from './quick-score'
 import {ResultShare} from './result-share'
-import {opponentBalances,playerLabels,signedPoints} from './result-share-data'
+import {opponentBalances,playerLabels,settlementScope,signedPoints} from './result-share-data'
 import './quick-result.css'
 
 type QuickResultProps={
@@ -40,11 +40,13 @@ function Opponents({seat,entries,names}:{seat:number,entries:Entry[],names:strin
 function PlayerRow({round,report,names,seat}:{round:Saved,report:QuickReport,names:string[],seat:number}){
   const [expanded,setExpanded]=useState(false)
   const played=round.scores.filter(row=>row[seat]!==null).length
+  const player=<span>{names[seat]}<small>{played?report.gross[seat]+'타':'타수 미입력'}{!report.complete&&' · '+played+'홀 입력'}</small></span>
+  if(!report.through)return <div className="qr-person qr-waiting qr-line">{player}<strong>정산 대기</strong></div>
   const total=report.totals[seat]
   return <details className="qr-person" onToggle={e=>setExpanded(e.currentTarget.open)}>
     <summary>
       <span className="qr-line">
-        <span>{names[seat]}<small>{played?report.gross[seat]+'타':'타수 미입력'}{!report.complete&&' · '+played+'홀 입력'}</small></span>
+        {player}
         <span className="qr-total" data-sign={Math.sign(total)}><small>{direction(total)}</small>{signedWon(total)}</span>
       </span>
       {round.quick!.applied&&<span className="qr-adjust">
@@ -209,12 +211,12 @@ export function QuickResult({round,setApplied,edit,finish,correct,saveRates}:Qui
       <p>{round.date} · {names.length}명{round.environment&&' · '+(round.environment==='field'?'필드':'스크린')}</p>
     </div>
     {!report.complete&&<div className="qr-card">
-      <p>{report.through?report.through+'번 홀까지 순서대로 정산했습니다.':'1번 홀부터 전원의 타수가 있어야 정산됩니다.'} 총타에는 입력한 모든 타수가 포함됩니다.</p>
+      <p>{settlementScope(report.through,'누적 순액')}</p>
       <button className="qr-action" type="button" disabled={busy} onClick={()=>edit(report.through)}>{report.through+1}번 홀 입력하기</button>
     </div>}
     <div className="qr-card qr-players">
       <h3>개인별 누적 순액</h3>
-      <p role="status">{q.applied?'경기 후 핸디캡 적용 후':round.final&&q.handicap?'경기 후 핸디캡 미적용':report.complete&&q.handicap?'경기 후 핸디캡 적용 전':'입력한 타수 기준'} · 이름을 누르면 상대별 내역을 볼 수 있습니다.</p>
+      {!!report.through&&<p role="status">{q.applied?'경기 후 핸디캡 적용 후':round.final&&q.handicap?'경기 후 핸디캡 미적용':report.complete&&q.handicap?'경기 후 핸디캡 적용 전':report.complete?'입력한 타수 기준':report.through+'번 홀까지 정산'} · 이름을 누르면 상대별 내역을 볼 수 있습니다.</p>}
       {round.players.map((p,i)=><PlayerRow key={p.id} round={round} report={report} seat={i} names={names}/>)}
       <div className="qr-handicap">
         <h3>경기 후 핸디캡</h3>

@@ -68,3 +68,11 @@
 @media(max-width:420px){
   .photo-grid .photo-adjusted .actions{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Reuse the home setup form without nesting the home shell or its desktop rail. */
+.round-home.photo-quick-start{display:block;min-height:0;width:min(100%,680px);margin-inline:auto;background:transparent}
+.photo-modes{display:grid;gap:10px}
+.photo-modes :is(h3,p){margin:0}
+.photo-modes p{color:var(--muted)}
+.photo-modes>div{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.photo-modes button{min-height:52px}

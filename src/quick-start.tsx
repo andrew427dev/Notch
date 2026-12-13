@@ -16,7 +16,7 @@ type Draft={
 }
 type Props={
   rounds:Saved[], archived:ReadonlySet<string>, current?:Saved, quickCopy?:Saved, clearQuickCopy:()=>void,
-  quickStart:(round:Saved)=>Promise<boolean>
+  quickStart:(round:Saved)=>Promise<boolean>, photo?:boolean
 }
 const draftKey='quick-start-v1'
 const grouped=(amount:number)=>amount.toLocaleString('ko-KR')
@@ -64,7 +64,7 @@ export function Green(){
   </svg>
 }
 
-export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQuickCopy}:Props){
+export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQuickCopy,photo=false}:Props){
   const id=useId()
   const [data,setData]=useState<Draft>(()=>loadDraft<Draft>(draftKey,validDraft)??blank())
   const [expanded,setExpanded]=useState(false)
@@ -78,6 +78,7 @@ export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQu
   const appliedCopy=useRef<Saved|undefined>(undefined)
   const recent=[...rounds].reverse().find(r=>r.engine===QUICK_ENGINE&&!!r.quick&&(r.final||!archived.has(r.id)))
   const open=!current||expanded
+  const launchLabel=data.count+'홀 시작'+(photo?' · 사진 교정':'')
   function update(next:Draft){
     setData(next);setFailed(false);setUndo(undefined)
     warn(!saveDraft(draftKey,next))
@@ -130,7 +131,7 @@ export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQu
     <form ref={form} id={id} hidden={!open} className="quick-start" tabIndex={-1} aria-label="간편 정산" onSubmit={begin}
       onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&event.target instanceof HTMLInputElement){event.preventDefault();event.target.blur()}}}>
       <div className="round-panel quick-heading">
-        <div><h2>간편 경기 · 원화</h2><p>스트로크 정산</p></div><Green/>
+        <div><h2>간편 경기 · 원화</h2><p>{photo?'시작 후 사진을 선택하세요.':'스트로크 정산'}</p></div><Green/>
       </div>
       <fieldset className="quick-fields" disabled={pending}>
         {undo?<div className="q-copy"><span role="status">이전 구성만 불러왔습니다. 점수는 새로 기록합니다.</span><button type="button" onClick={()=>update(undo)}>되돌리기</button></div>
@@ -184,8 +185,8 @@ export function QuickStart({rounds,archived,current,quickStart,quickCopy,clearQu
           <strong>{grouped((prices.unit*2+prices.birdie)*(data.size-1))}원</strong>
         </>}</div>
         <div className="q-launch">
-          <button className="q-go" type="submit" aria-label={data.count+'홀 시작'} aria-disabled={invalid||pending}>
-            {pending?'저장 중…':data.count+'홀 시작'}<span aria-hidden="true">→</span>
+          <button className="q-go" type="submit" aria-label={launchLabel} aria-disabled={invalid||pending}>
+            {pending?'저장 중…':launchLabel}<span aria-hidden="true">→</span>
           </button>
         </div>
         {failed&&<p className="q-error" role="alert">경기를 시작하지 못했습니다. 설정을 확인하고 다시 시도하세요.</p>}

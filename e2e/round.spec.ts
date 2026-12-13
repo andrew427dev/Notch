@@ -309,8 +309,9 @@ test('personal simulator card reads both nines, ignores putts and preserves par 
   }
   await expect(page.getByText(/전반 상대타 합 7 \/ 원본 7 · 일치/)).toBeVisible()
   await expect(page.getByText(/후반 상대타 합 1 \/ 원본 1 · 일치/)).toBeVisible()
-  const apply=page.getByRole('button',{name:'18셀 확인 · 스코어카드에 적용'})
-  await expect(apply).toBeDisabled()
+  const apply=page.getByRole('button',{name:'18셀 확인 · 스코어카드에 적용',exact:true})
+  const unchanged=pars.filter(par=>par===4).length
+  await expect(page.getByRole('button',{name:unchanged+'셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
   await page.getByLabel(/홀의 파를 원본으로 변경/).check()
   await apply.click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')

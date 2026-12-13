@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {defaults,ENGINE} from '../src/engine.ts'
+import {applyBackup,correction,empty,exportBackup,finalize,mergeBackup,parseBackup,savePreset,setScore} from '../src/records.ts'
+import {finalRoundsForStats} from '../src/statistics.ts'
+
+const reload=db=>parseBackup(exportBackup(db))
+function edit(db,unit){
+  const rules=defaults()
+  rules.games[0].unit=unit
+  savePreset(db,'개정 '+unit,rules,db.presets[0].id)
+}
+function devices(id='rule'){
+  const local=empty()
+  savePreset(local,'기본',defaults()).id=id
+  const remote=reload(local)
+  edit(local,10)
+  const round={id:'round',title:'동일 코스',date:'2026-12-13',engine:ENGINE,revision:0,events:[],rules:defaults(),
+    preset:{id,version:1},players:['가','나'].map((name,i)=>({id:'p'+i,name,handicap:0})),
+    holes:Array.from({length:9},(_,i)=>({par:4,si:i+1})),scores:Array.from({length:9},()=>[4,5])}
+  setScore(round,0,0,3)
+  setScore(round,0,0,4)
+  finalize(round)
+  remote.rounds.push(round)
+  return {local,remote}
+}
+test('later edits on both devices import the changed preset once and never recount the same final',()=>{
+  const {local,remote}=devices()
+  assert.equal(applyBackup(local,reload(remote),'merge'),true)
+  const snapshot=reload(local)
+  assert.equal(snapshot.rounds[0].preset.id,'rule~1')
+  for(const unit of [20,30]){
+    edit(remote,unit)
+    const preview=mergeBackup(reload(local),reload(remote))
+    assert.deepEqual([preview.added,preview.skipped,preview.conflicts],[1,1,1])
+    assert.equal(applyBackup(local,reload(remote),'merge'),true)
+    assert.deepEqual(reload(local),preview.data)
+    assert.deepEqual(local.rounds,snapshot.rounds)
+    assert.deepEqual(finalRoundsForStats(local.rounds).map(r=>r.final.totals),[[9,-9]])
+    assert.equal(applyBackup(local,reload(remote),'merge'),false)
+  }
+  assert.deepEqual(local.presets.map(p=>p.revisions.at(-1).rules.games[0].unit),[10,1,20,30])
+})
+test('conflicting IDs and reverse-ordered corrections reuse their own parent until its event history differs',()=>{
+  const {local,remote}=devices()
+  const parent=remote.rounds[0]
+  const child=correction(parent)
+  child.id='child'
+  setScore(child,1,0,5)
+  finalize(child)
+  remote.rounds.unshift(child)
+  local.rounds=remote.rounds.map(r=>({...structuredClone(r),title:'별도 경기'}))
+  const first=mergeBackup(local,remote).data
+  assert.deepEqual(first.rounds.slice(2).map(r=>[r.id,r.previous]),[['round~1',undefined],['child~1','round~1']])
+  edit(remote,20)
+  const second=mergeBackup(reload(first),reload(remote)).data
+  assert.deepEqual(second.rounds,first.rounds)
+  parent.events[0].source='import'
+  const third=mergeBackup(second,reload(remote)).data
+  assert.deepEqual(third.rounds.slice(4).map(r=>[r.id,r.previous]),[['round~2',undefined],['child~2','round~2']])
+  assert.equal(third.rounds.at(-1).preset.id,'rule~2')
+  assert.equal(mergeBackup(reload(third),remote).added,0)
+})
+test('equal totals never hide different IDs, preset links, versions, events, ledgers or rule snapshots',()=>{
+  const {local,remote}=devices()
+  const first=mergeBackup(local,remote).data
+  edit(remote,20)
+  for(const change of [
+    (_,r)=>r.id='another',
+    (_,r)=>delete r.preset,
+    (p,r)=>p.id=r.preset.id='other',
+    (p,r)=>p.id=r.preset.id='rule~1',
+    (p,r)=>{p.revisions[1].rules=defaults();r.preset.version=2},
+    (_,r)=>r.events[0].source='다른 입력',
+    (_,r)=>{r.scores[0]=[5,6];delete r.final;finalize(r)},
+    (p,r)=>{p.revisions[0].rules.rate=r.rules.rate=5;delete r.final;finalize(r)}
+  ]){
+    const source=structuredClone(remote)
+    change(source.presets[0],source.rounds[0])
+    const result=mergeBackup(first,reload(source))
+    assert.equal(result.data.rounds.length,2,String(change))
+    assert.equal(mergeBackup(reload(result.data),source).added,0)
+  }
+})
+test('200-character source IDs with the same truncated prefix remain distinct across separate restores',()=>{
+  for(const kind of ['round','preset']){
+    const a='x'.repeat(199)+'a',b='x'.repeat(199)+'b'
+    const {local,remote}=devices(kind==='preset'?a:'rule')
+    const second=structuredClone(remote)
+    if(kind==='preset'){
+      local.presets.push({...structuredClone(local.presets[0]),id:b})
+      second.presets[0].id=second.rounds[0].preset.id=b
+    }else{
+      remote.rounds[0].id=a
+      second.rounds[0].id=b
+      local.rounds=[a,b].map(id=>({...structuredClone(remote.rounds[0]),id,title:'기존 경기'}))
+    }
+    const first=mergeBackup(local,remote).data
+    const next=mergeBackup(reload(first),second).data
+    assert.equal(next.rounds.length,first.rounds.length+1)
+    for(const source of [remote,second]){
+      edit(source,20)
+      const after=mergeBackup(reload(next),source)
+      assert.deepEqual(after.data.rounds,next.rounds)
+      assert.equal(mergeBackup(reload(after.data),source).added,0)
+    }
+  }
+})
+test('the merge never prunes pre-existing copies or consumes a reserved incoming alias',()=>{
+  const {local,remote}=devices()
+  remote.presets.push({...structuredClone(remote.presets[0]),id:'rule~1'})
+  const first=mergeBackup(local,remote).data
+  assert.equal(first.rounds[0].preset.id,'rule~2')
+  first.rounds.push({...structuredClone(first.rounds[0]),id:'round~1'})
+  edit(remote,20)
+  const next=mergeBackup(reload(first),reload(remote))
+  assert.equal(next.added,1)
+  assert.deepEqual(next.data.rounds,first.rounds)
+})
+test('returning exchanged backups reuse local originals and conflict copies in either direction',()=>{
+  const {local,remote}=devices()
+  local.rounds=[{...structuredClone(remote.rounds[0]),title:'로컬 경기'}]
+  applyBackup(local,reload(remote),'merge')
+  edit(remote,20)
+  applyBackup(local,reload(remote),'merge')
+  applyBackup(remote,reload(local),'merge')
+  for(const [target,source] of [[local,remote],[remote,local]]){
+    assert.equal(target.presets.length,3)
+    assert.equal(target.rounds.length,2)
+    assert.deepEqual(target.rounds.map(r=>r.title).sort(),['동일 코스','로컬 경기'])
+    const snapshot=reload(target)
+    assert.equal(applyBackup(target,reload(source),'merge'),false)
+    assert.deepEqual(target,snapshot)
+    const amended=correction(target.rounds[1])
+    assert.equal(amended.previous,target.rounds[1].id)
+    assert.equal(amended.mergeSourceId,undefined)
+  }
+})
+test('unmarked schema 1 conflict copies survive repeated imports and unproven links stay separate',()=>{
+  const {local,remote}=devices()
+  local.rounds=[{...structuredClone(remote.rounds[0]),title:'로컬 경기'}]
+  const old=mergeBackup(local,remote).data
+  for(const item of [...old.rounds,...old.presets])delete item.mergeSourceId
+  assert.equal(applyBackup(old,reload(remote),'merge'),false)
+  const unrelated=reload(remote)
+  unrelated.presets[0].id=unrelated.rounds[0].preset.id='different~1'
+  unrelated.presets[0].mergeSourceId='rule'
+  assert.equal(mergeBackup(reload(old),unrelated).data.rounds.length,3)
+})

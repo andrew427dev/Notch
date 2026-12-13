@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import type {Entry} from './engine'
 import type {Saved} from './records'
-import {playerLabels,labeledReason,opponentBalances,balanceDirection} from './result-share-data'
+import {playerLabels,labeledReason,opponentBalances,balanceDirection,settlementScope} from './result-share-data'
 import './result-share.css'
 
 const signed=(v:number)=>(v>0?'+':'')+v.toLocaleString('ko-KR')
@@ -31,11 +31,14 @@ export function Standings({round,totals,entries,stable={}}:{round:Saved;totals:n
   const [picked,pick]=useState<string>()
   const selected=order.find(row=>row.player.id===picked)??order[0]
   const pairs=opponentBalances(entries,selected.seat)
-  const stableGames=round.rules.games.filter(game=>game.type==='stableford')
-  return <>{stableGames.map((game,index)=>{
+  const games=round.rules.games
+  const gap=round.scores.findIndex(row=>row.includes(null))
+  return <>{gap>0&&games.some(game=>game.type!=='match')&&<p className="save-hint">{settlementScope(gap,'순포인트')}</p>}
+  {games.map((game,index)=>{
+    if(game.type!=='stableford')return null
     const points=stable[game.id]
     const rows=points?players.map((player,seat)=>({player,points:points[seat]})).sort((a,b)=>b.points-a.points):[]
-    const title='스테이블포드 경기점수'+(stableGames.length>1?' · 게임 '+(index+1):'')
+    const title='스테이블포드 경기점수'+(games.length>1?' · 게임 '+(index+1):'')
     return <section className="rank-panel" key={game.id} aria-label={title}><h2>{title}</h2>
       <p>높은 경기점수가 앞섭니다. 선수 간 정산포인트(P)와 별도로 집계합니다.</p>
       {rows.length?<table className="ranking"><thead><tr><th scope="col">순위</th><th scope="col">선수</th><th scope="col">경기점수</th></tr></thead><tbody>

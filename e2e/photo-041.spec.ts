@@ -66,13 +66,36 @@ test('a selected source resolves a shared gross score and entering a gross manua
   const {first,manual}=await start(page,true)
   const apply=page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})
   const pick=first.getByRole('button',{name:'5타 선택',exact:true})
+  const fixed=test.info().project.metadata.hasPhotoReviewFixes!==false
+  const incomplete=fixed?page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true}):apply
   await pick.click()
-  await expect(apply).toBeDisabled()
+  await expect(incomplete).toBeDisabled()
+  if(fixed){
+    await expect(page.locator('.photo-progress')).toContainText('확인 0/2셀 · 미확인 2셀')
+    await expect(first).toHaveAttribute('data-reviewed','false')
+    await expect(first).toContainText('파 출처 선택 필요')
+    await page.getByLabel('교정 필터',{exact:true}).selectOption('pending')
+    await expect(first).toBeVisible()
+  }
   await first.getByRole('button',{name:'b.png · 파 4 · 5타 사용',exact:true}).click()
   await expect(apply).toBeEnabled()
+  if(fixed){
+    await expect(first).toHaveCount(0)
+    await page.getByLabel('교정 필터',{exact:true}).selectOption('all')
+  }
   await pick.click()
   await first.getByRole('button',{name:'a.png · 파 5 · 5타 사용',exact:true}).click()
-  await expect(apply).toBeDisabled()
+  await expect(incomplete).toBeDisabled()
+  if(fixed){
+    await expect(first).toContainText('파 변경 확인 필요')
+    await expect(manual).not.toHaveAttribute('aria-invalid','true')
+    const confirm=page.getByLabel(/홀의 파를 원본으로 변경/)
+    await confirm.check()
+    await expect(apply).toBeEnabled()
+    await expect(first).toHaveAttribute('data-reviewed','true')
+    await confirm.uncheck()
+    await expect(incomplete).toBeDisabled()
+  }
   await first.getByRole('button',{name:'현재 파 유지 · 총타 5타만 사용',exact:true}).click()
   await expect(apply).toBeEnabled()
   await manual.fill('4')

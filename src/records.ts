@@ -2,8 +2,11 @@ import {storedRoundReport} from './range-recovery.ts'
 import {QUICK_ENGINE} from './quick-engine.ts'
 import { calculate, validateRules } from './engine.ts'
 import type { Round, Rules } from './engine.ts'
-export type Preset={id:string,name:string,revisions:{version:number,rules:Rules}[],deleted:boolean,favorite?:boolean}
-export type Saved=Round & {environment?:'field'|'screen',assists?:Record<string,{mulligans:number,gimme:boolean,autoHoleOut:boolean}>,id:string,title:string,date:string,revision:number,previous?:string,preset?:{id:string,version:number},engine:string,final?:ReturnType<typeof calculate>,events:{hole:number,seat:number,before:number|null,after:number|null,source:string}[]}
+// A real ID may already end in ~1, and a 200-character ID is truncated
+// when we append a suffix. Retain the full source on new conflict copies.
+type MergeIdentity={id:string,mergeSourceId?:string}
+export type Preset=MergeIdentity & {name:string,revisions:{version:number,rules:Rules}[],deleted:boolean,favorite?:boolean}
+export type Saved=Round & MergeIdentity & {environment?:'field'|'screen',assists?:Record<string,{mulligans:number,gimme:boolean,autoHoleOut:boolean}>,title:string,date:string,revision:number,previous?:string,preset?:{id:string,version:number},engine:string,final?:ReturnType<typeof calculate>,events:{hole:number,seat:number,before:number|null,after:number|null,source:string}[]}
 export type Library={version:1,revision:number,presets:Preset[],rounds:Saved[]}
 export const empty=():Library=>({version:1,revision:0,presets:[],rounds:[]})
 export function savePreset(db:Library,name:string,rules:Rules,id?:string){
@@ -69,7 +72,7 @@ export function finalize(round:Saved){
 }
 export function correction(round:Saved):Saved{
   if(!round.final)throw Error('확정본만 정정할 수 있습니다.')
-  const copy=structuredClone(round);copy.id=crypto.randomUUID();copy.previous=round.id;delete copy.final
+  const copy=structuredClone(round);copy.id=crypto.randomUUID();copy.previous=round.id;delete copy.final;delete copy.mergeSourceId
   copy.revision=0;return copy
 }
 export const presetFile=(p:Preset)=>({format:'golf-ledger-preset',schemaVersion:1,name:p.name,rules:structuredClone(p.revisions.at(-1)!.rules)})
@@ -193,29 +196,63 @@ export function validateBackup(o:unknown,onRepair?:BackupRepairNotice):Library{
   // Only the schema's envelope fields may be copied into the live library.
   return {version:1,revision:d.revision,presets:d.presets,rounds:links.rounds}
 }
+function mergeSource({id,mergeSourceId}:MergeIdentity){
+  if(!recordId(mergeSourceId))return id
+  const suffix=/~[1-9][0-9]*$/.exec(id)?.[0]
+  return suffix&&id===mergeSourceId.slice(0,200-suffix.length)+suffix?mergeSourceId:id
+}
+function originalIdentity<T extends MergeIdentity>(item:T){
+  const id=mergeSource(item)
+  if(id===item.id)return item
+  const original={...item,id}
+  delete original.mergeSourceId
+  return original
+}
 export function mergeBackup(base:Library,incoming:Library){
   const next=structuredClone(base),presetIds=new Map<string,string>(),roundIds=new Map<string,string>()
   let added=0,skipped=0,conflicts=0
-  function collection<T extends {id:string}>(target:T[],source:T[],equal:(a:T,b:T)=>boolean=sameJson){
+  function collection<T extends MergeIdentity>(target:T[],source:T[],equal:(a:T,b:T)=>boolean=sameJson){
     const existing=new Map(target.map(item=>[item.id,item]))
+    // A returning backup may send our original under the other device's
+    // alias. Index only known copies, keeping unrelated records out of lookup.
+    const aliases=new Map<string,T[]>(),used=new Set<string>()
+    for(const item of target){
+      const root=mergeSource(item)
+      if(root===item.id)continue
+      if(!aliases.has(root))aliases.set(root,[])
+      aliases.get(root)!.push(item)
+    }
+    const reuse=(item:T)=>{used.add(item.id);skipped++;return item.id}
     // An alias may represent only one incoming record, and must never take
     // the original ID of another (including an ID repaired during parsing).
     const reserved=new Set(source.map(item=>item.id))
     return (item:T)=>{
-      let id=item.id, prior=existing.get(id)
-      if(prior&&!equal(prior,item)){
+      const direct=existing.get(item.id)
+      if(direct&&!used.has(item.id)&&equal(direct,item))return reuse(direct)
+      const original=originalIdentity(item)
+      if(original!==item){
+        const root=existing.get(original.id)
+        if(root&&!used.has(root.id)&&equal(root,original))return reuse(root)
+      }
+      for(const alias of aliases.get(original.id)??[]){
+        if(!used.has(alias.id)&&equal(originalIdentity(alias),original))return reuse(alias)
+      }
+      let id=item.id
+      if(direct){
         for(let n=1;;n++){
           const suffix='~'+n
-          id=item.id.slice(0,200-suffix.length)+suffix
-          if(reserved.has(id))continue
-          prior=existing.get(id)
-          if(!prior||equal({...prior,id:item.id},item))break
+          id=original.id.slice(0,200-suffix.length)+suffix
+          if(reserved.has(id)||used.has(id))continue
+          const prior=existing.get(id)
+          if(!prior)break
+          // Old backups carry no source. Preserve exact legacy matches,
+          // without inferring a common origin from a suffix alone.
+          if(prior.mergeSourceId===undefined&&equal(prior,{...item,id}))return reuse(prior)
         }
         reserved.add(id)
       }
-      if(prior){skipped++;return id}
-      const copy=structuredClone({...item,id})
-      existing.set(id,copy);target.push(copy);added++
+      const copy=structuredClone(id===item.id?item:{...item,id,mergeSourceId:original.id})
+      used.add(id);target.push(copy);added++
       if(id!==item.id)conflicts++
       return id
     }
@@ -225,8 +262,18 @@ export function mergeBackup(base:Library,incoming:Library){
   const addPreset=collection(next.presets,incoming.presets,(a,b)=>
     sameJson({...a,favorite:undefined},{...b,favorite:undefined}))
   for(const preset of incoming.presets)presetIds.set(preset.id,addPreset(preset))
-  const localRounds=new Map(base.rounds.map(r=>[r.id,r]))
-  const addRound=collection(next.rounds,incoming.rounds)
+  const linkedPresets=new Map(next.presets.map(p=>[p.id,p]))
+  const addRound=collection(next.rounds,incoming.rounds,(a,b)=>{
+    if(!a.preset||!b.preset||a.preset.id===b.preset.id)return sameJson(a,b)
+    // Two devices can edit a preset after a round was saved. Ignore only
+    // the assigned alias of the same verified historical rule. The resolved
+    // parent, event history, engine, ledger and all other fields still match.
+    if(a.preset.version!==b.preset.version)return false
+    const left=linkedPresets.get(a.preset.id),right=linkedPresets.get(b.preset.id)
+    if(!left||!right||mergeSource(left)!==mergeSource(right))return false
+    if(roundWithVerifiedPreset(a,left)!==a||roundWithVerifiedPreset(b,right)!==b)return false
+    return sameJson({...a,preset:{...a.preset,id:b.preset.id}},b)
+  })
   const sourceRounds=new Map(incoming.rounds.map(r=>[r.id,r]))
   for(const round of incoming.rounds){
     if(roundIds.has(round.id))continue
@@ -243,13 +290,7 @@ export function mergeBackup(base:Library,incoming:Library){
     for(const r of path.reverse()){
       const copy={...r}
       if(r.previous)copy.previous=roundIds.get(r.previous)
-      // A new preset name or later rule revision may require a preset alias.
-      // Compare the exact stored event/ledger and resolved parent first. A
-      // different parent still creates a separate branch even for equal scores.
-      if(r.preset){
-        const id=presetIds.get(r.preset.id)??r.preset.id
-        if(id!==r.preset.id&&!sameJson(localRounds.get(r.id),copy))copy.preset={...r.preset,id}
-      }
+      if(r.preset)copy.preset={...r.preset,id:presetIds.get(r.preset.id)??r.preset.id}
       roundIds.set(r.id,addRound(copy))
     }
   }

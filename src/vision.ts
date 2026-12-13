@@ -1,5 +1,5 @@
 import {grossFromText,type Notation} from './score.ts'
-import {photoQuality,tiltedGrid} from './photo-quality.ts'
+import {deskewGrid,photoQuality} from './photo-quality.ts'
 import {checkPhotoSize} from './photo-limits.ts'
 // Local digit reader for ruled, upright score grids. Templates are rendered by
 // the worker's own font rasterizer. No model download or network request.
@@ -111,6 +111,7 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
     ink[i]=Number(Math.max(r,green,b)-Math.min(r,green,b)<22&&luminance(k)<185)
   }
   const cells:Cell[]=[],notes:string[]=[]
+  let uncheckedTotals=0
   const notation=g.notation??'relative', seat=g.seat??0
   for(const [half,top] of [start,back].entries()){
     const section:Cell[]=[]
@@ -132,11 +133,13 @@ function readPersonalCard(data:ImageData, g:Grid, ox:number, oy:number){
     const numberOnCard=(token:string|undefined)=>token==='E'?0:Number(token)
     const sum=section.every(c=>c.value!==null)?section.reduce((n,c)=>n+numberOnCard(c.raw),0):null
     const label={relative:'상대타',gross:'총타',net:'Net'}[notation]
-    notes.push((half?'후반':'전반')+' '+label+' 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(sum!==null&&scoreTotal!==undefined&&numberOnCard(scoreTotal)===sum?'일치':'확인 필요'))
+    const verified=sum!==null&&scoreTotal!==undefined&&numberOnCard(scoreTotal)===sum
+    if(!verified)uncheckedTotals++
+    notes.push((half?'후반':'전반')+' '+label+' 합 '+(sum??'미확정')+' / 원본 '+(scoreTotal??'판독 보류')+' · '+(verified?'일치':'확인 필요'))
     cells.push(...section)
   }
   if(cells.filter(c=>c.par!==undefined).length<14)return null
-  return {cells,notes}
+  return {cells,notes,uncheckedTotals}
 }
 
 export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
@@ -153,21 +156,24 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
   if(g.layout==='personal'||g.layout==='auto'){
     const result=readPersonalCard(pixels,g,ox,oy)
     if(result){if(holes!==18)throw Error('전후반 개인 카드는 18홀 라운드에서 가져오세요.')
-      return {...result,canvas,detected:[9,2],quality:photoQuality(result.cells,false,result.cells.some(({bbox:[x,y,bw,bh]})=>x<ox||y<oy||x+bw>ox+w||y+bh>oy+h))}}
+      const partial=result.cells.some(({bbox:[x,y,bw,bh]})=>x<ox||y<oy||x+bw>ox+w||y+bh>oy+h)
+      return {cells:result.cells,notes:result.notes,canvas,detected:[9,2],quality:{...photoQuality(result.cells,false,partial),uncheckedTotals:result.uncheckedTotals}}}
     if(g.layout==='personal')throw Error('두 구간의 홀 헤더를 찾지 못했습니다. 표 영역을 확인하거나 일반 표를 선택하세요.')
   }
-  const mask=binary(pixels,g.polarity==='dark')
+  const {mask,skewed,shifts}=deskewGrid(binary(pixels,g.polarity==='dark'),w,h,g.rows,g.auto)
   const bx=boundaries(mask,w,h,true),by=boundaries(mask,w,h,false)
   const fallback=(n:number,len:number)=>Array.from({length:n+1},(_,i)=>Math.round(i*len/n))
   let xs=g.auto&&bx.length===g.cols+1?bx:fallback(g.cols,w)
   let ys=g.auto&&by.length===g.rows+1?by:fallback(g.rows,h)
   let firstRow=g.firstRow,firstCol=g.firstCol,firstHole=g.firstHole,endCol=xs.length-1-(g.total?1:0)
   const notes:string[]=[]
+  let uncheckedTotals=0,clipped=false
   function area(x:number[],y:number[],col:number,row:number):Box|null{
     const cw=x[col+1]-x[col],ch=y[row+1]-y[row],mx=Math.max(2,Math.floor(cw*.07)),my=Math.max(2,Math.floor(ch*.08))
     return cw>mx*2&&ch>my*2?[x[col]+mx,y[row]+my,cw-2*mx,ch-2*my]:null
   }
-  if(g.auto&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=3&&by.length<=15){
+  const unsupportedTilt=skewed&&!shifts
+  if(g.auto&&!unsupportedTilt&&g.header&&bx.length>=4&&bx.length<=25&&by.length>=3&&by.length<=15){
     // Only accept a contiguous printed hole-number sequence. Each proposal is
     // still shown beside its source crop for explicit human confirmation.
     let best:{row:number,col:number,hole:number,length:number}|undefined
@@ -188,21 +194,34 @@ export function recognize(bitmap:ImageBitmap,g:Grid,holes:number){
     for(let j=firstCol;j<endCol;j++){
       const hole=firstHole+j-firstCol;if(hole>=holes)break
       const b=area(xs,ys,j,row);if(!b)continue
-      const notation=g.notation??'gross',seen=readCell(mask,w,h,b,notation==='gross'?2:3,notation)
+      const notation=g.notation??'gross'
+      // A cut digit can look like a different whole digit. Check the actual
+      // source edge inside the score area, excluding adjacent grid rules.
+      let cutInk=false
+      if(shifts)for(let x=b[0];x<b[0]+b[2];x++){
+        const edge=(shifts[x]>0?h-1:0)-shifts[x]
+        if(edge>=b[1]&&edge<b[1]+b[3]&&mask[edge*w+x]){cutInk=true;break}
+      }
+      const seen=unsupportedTilt||cutInk?{value:null,raw:undefined,confidence:0}:readCell(mask,w,h,b,notation==='gross'?2:3,notation)
       let value:number|null=null
       if(seen.raw){try{value=grossFromText(seen.raw,notation,g.pars?.[hole]??4,g.allowances?.[hole]?.[g.order[k]]??0)}catch{/* Unrecognized tokens remain reviewable. */}}
-      rowCells.push({hole,seat:g.order[k],notation,bbox:[ox+xs[j],oy+ys[row],xs[j+1]-xs[j],ys[row+1]-ys[row]],...seen,value})
+      // The review thumbnail is a crop of the original (unwarped) photo.
+      const start=shifts?.[xs[j]]??0,end=shifts?.[xs[j+1]-1]??0
+      const top=ys[row]+Math.min(start,end),bottom=ys[row+1]+Math.max(start,end)
+      const cut=top<0||bottom>h
+      if(cut)clipped=true
+      const bbox:Box=[ox+xs[j],oy+Math.max(0,top),xs[j+1]-xs[j],Math.min(h,bottom)-Math.max(0,top)]
+      rowCells.push({hole,seat:g.order[k],notation,bbox,...seen,value})
     }
     if(g.total&&endCol<xs.length-1&&(!g.notation||g.notation==='gross')){
       const bbox=area(xs,ys,xs.length-2,row),total=bbox?readCell(mask,w,h,bbox,3).value:null
-      if(total===null||rowCells.some(c=>c.value===null))notes.push((k+1)+'번째 선수 합계 판독 보류')
-      else{const sum=rowCells.reduce((n,c)=>n+c.value!,0);notes.push((k+1)+'번째 선수 '+(sum===total?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total)}
+      if(total===null||rowCells.some(c=>c.value===null)){uncheckedTotals++;notes.push((k+1)+'번째 선수 합계 판독 보류')}
+      else{const sum=rowCells.reduce((n,c)=>n+c.value!,0);if(sum!==total)uncheckedTotals++;notes.push((k+1)+'번째 선수 '+(sum===total?'합계 일치':'합계 불일치')+' · 셀 합 '+sum+' / 사진 '+total)}
     }
     cells.push(...rowCells)
   }
-  const skewed=tiltedGrid(mask,w,h,g.rows)
   const incomplete=(count:number,expected:number)=>(count>0||Math.max(bx.length,by.length)>=3)&&count<expected+1
   const partial=(g.auto&&(incomplete(bx.length,g.cols)||incomplete(by.length,g.rows)))||
     cells.length<Math.min(g.order.length,g.rows-g.firstRow)*Math.min(holes-firstHole,g.cols-g.firstCol-Number(!!g.total))
-  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1],quality:photoQuality(cells,skewed,partial)}
+  return {cells,canvas,notes,detected:[xs.length-1,ys.length-1],quality:{...photoQuality(cells,skewed,partial||clipped),corrected:!!shifts,uncheckedTotals}}
 }

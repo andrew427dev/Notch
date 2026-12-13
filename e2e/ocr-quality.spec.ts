@@ -7,19 +7,25 @@ test('measure local OCR on independently labelled synthetic card transformations
   await page.addInitScript(()=>{
     const NativeWorker=window.Worker
     window.Worker=class extends NativeWorker{
-      constructor(url:string|URL,options?:WorkerOptions){super(url,options);this.addEventListener('message',event=>{if(Array.isArray(event.data.cells))(window as any).measuredPhotoCells=event.data.cells})}
+      constructor(url:string|URL,options?:WorkerOptions){super(url,options);this.addEventListener('message',event=>{
+        if(Array.isArray(event.data.cells)){
+          (window as any).measuredPhotoCells=event.data.cells
+          ;(window as any).measuredPhotoQuality=event.data.quality
+        }
+      })}
     }
   })
   await page.goto('/#/setup');await page.getByLabel('코스 이름').fill('독립 정답 OCR 측정')
   await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
   await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
   const measurements=[]
-  for(const variant of ['clean','scaled','compressed','blurred','low-contrast','rotated','skewed','edge-cut','mixed','relative']){
+  for(const variant of ['clean','scaled','compressed','blurred','low-contrast','rotated','skewed','reverse-skew','edge-cut','mixed','relative','mismatch']){
     const fixture=await page.evaluate(kind=>{
-      const source=document.createElement('canvas');source.width=901;source.height=161
-      const ctx=source.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,901,161);ctx.fillStyle='black';ctx.font='40px Arial'
-      for(let j=0;j<=9;j++)ctx.fillRect(j*100,0,1,161)
-      for(let i=0;i<=2;i++)ctx.fillRect(0,i*80,901,1)
+      const source=document.createElement('canvas');source.width=kind==='mismatch'?1001:901;source.height=161
+      const ctx=source.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,source.width,161);ctx.fillStyle='black';ctx.font='40px Arial'
+      for(let x=0;x<source.width;x+=100)ctx.fillRect(x,0,1,161)
+      for(let i=0;i<=2;i++)ctx.fillRect(0,i*80,source.width,1)
+      if(kind==='mismatch')for(let row=0;row<2;row++)ctx.fillText('9',937,55+row*80)
       const truth=[]
       // Keep the first row out of the printed hole-header detection pattern.
       const mixed=['8','6','3','2','1','9','7','5','4','10','11','12','','5','4','10','8','']
@@ -32,13 +38,14 @@ test('measure local OCR on independently labelled synthetic card transformations
         if(token)ctx.fillText(token,hole*100+(token.length>1?24:37),seat*80+55)
       }
       const output=document.createElement('canvas'),scale=kind==='scaled'?.55:1
-      output.width=kind==='rotated'?161:Math.round(901*scale);output.height=kind==='rotated'?901:kind==='edge-cut'?152:Math.round(161*scale)
+      output.width=kind==='rotated'?161:Math.round(source.width*scale);output.height=kind==='rotated'?901:kind==='edge-cut'?152:Math.round(161*scale)
       const out=output.getContext('2d')!;out.fillStyle='white';out.fillRect(0,0,output.width,output.height)
       if(kind==='blurred')out.filter='blur(1px)'
       if(kind==='low-contrast')out.globalAlpha=.2
       if(kind==='rotated'){out.translate(161,0);out.rotate(Math.PI/2)}
       if(kind==='skewed')out.transform(1,.035,0,1,0,0)
-      out.drawImage(source,0,0,Math.round(901*scale),Math.round(161*scale))
+      if(kind==='reverse-skew')out.transform(1,-.02,0,1,0,0)
+      out.drawImage(source,0,0,Math.round(source.width*scale),Math.round(161*scale))
       const mime=kind==='compressed'?'image/jpeg':'image/png'
       return {base64:output.toDataURL(mime,.25).split(',')[1],mime,truth}
     },variant)
@@ -53,11 +60,18 @@ test('measure local OCR on independently labelled synthetic card transformations
       await page.getByText('1 · relative.png',{exact:true}).click()
       await page.getByLabel('원본 점수 표기',{exact:true}).selectOption('relative')
     }
+    if(variant==='mismatch'){
+      await page.getByText('1 · mismatch.png',{exact:true}).click()
+      await page.getByText('인식 영역·고급 매핑',{exact:true}).click()
+      await page.getByLabel('표 열 수',{exact:true}).fill('10')
+      await page.getByLabel('마지막 열은 합계 · 타수와 대조').check()
+    }
     const start=Date.now()
     await page.getByRole('button',{name:'점수 후보 읽기',exact:true}).click()
     await expect.poll(()=>page.evaluate(()=>(window as any).measuredPhotoCells!==null)).toBe(true)
-    const cells=await page.evaluate(()=>(window as any).measuredPhotoCells as {hole:number,seat:number,value:number|null,confidence:number}[])
-    const metrics={variant,expected:fixture.truth.length,candidates:cells.length,correct:0,wrong:0,missing:0,highConfidenceWrong:0,elapsedMs:Date.now()-start}
+    const cells=await page.evaluate(()=>(window as any).measuredPhotoCells as {hole:number,seat:number,value:number|null,confidence:number,bbox:number[]}[])
+    const quality=await page.evaluate(()=>(window as any).measuredPhotoQuality)
+    const metrics={variant,expected:fixture.truth.length,candidates:cells.length,correct:0,wrong:0,missing:0,highConfidenceWrong:0,quality,elapsedMs:Date.now()-start}
     for(const truth of fixture.truth){
       const observed=cells.find(cell=>cell.hole===truth.hole&&cell.seat===truth.seat)
       if(!observed||(observed.value===null&&truth.value!==null))metrics.missing++
@@ -67,15 +81,33 @@ test('measure local OCR on independently labelled synthetic card transformations
     expect(metrics.correct+metrics.wrong+metrics.missing).toBe(18)
     const label=JSON.stringify(metrics)
     expect(metrics.highConfidenceWrong,label).toBe(0)
-    if(variant==='skewed'||variant==='edge-cut'){
+    expect(cells,label).toHaveLength(18)
+    if(variant==='skewed'||variant==='reverse-skew'||variant==='edge-cut'){
       const warning=page.getByRole('region',{name:'사진 판독 주의'})
       await expect(warning).toBeVisible()
+      if(variant!=='edge-cut'){
+        expect(quality,label).toMatchObject({skewed:true,corrected:true,partial:true})
+        await expect(warning).toContainText('가로선 기울기를 보정했습니다')
+        expect(metrics.wrong,label).toBe(0)
+        // In the original +.035 fixture, the last two digits touch the
+        // bottom edge. A cut glyph must remain available for manual entry.
+        expect(metrics.correct,label).toBeGreaterThanOrEqual(variant==='skewed'?16:18)
+        if(variant==='skewed')expect(cells.at(-1)?.value,label).toBeNull()
+        for(const {bbox:[x,y,w,h],hole,seat} of cells){
+          const centerX=hole*100+50,centerY=seat*80+40+centerX*(variant==='skewed'?.035:-.02)
+          expect(x>=0&&y>=0&&x+w<=901&&y+h<=161&&x<centerX&&x+w>centerX&&y<centerY&&y+h>centerY,label).toBe(true)
+        }
+      }
       await expect(warning.getByRole('button',{name:'다시 찍은 사진 추가'})).toBeEnabled()
       await warning.getByRole('button',{name:'영역 다시 잡기'}).click()
       await expect(page.getByLabel('위 %',{exact:true})).toBeVisible()
       await warning.getByRole('button',{name:'총타 직접 입력'}).click()
       await expect(page.locator('section.card input:focus')).toHaveCount(1)
       if(variant==='edge-cut')expect(metrics.correct,label).toBeGreaterThanOrEqual(12)
+    }else if(variant==='mismatch'){
+      expect(metrics.correct,label).toBe(18)
+      expect(quality.uncheckedTotals,label).toBe(2)
+      await expect(page.getByRole('region',{name:'사진 판독 주의'})).toContainText('합계와 대조하지 못한 구간이 2개')
     }else if(variant==='mixed'||variant==='relative'){
       expect(metrics.correct,label).toBeGreaterThanOrEqual(13)
       for(const blank of fixture.truth.filter(t=>t.value===null)){

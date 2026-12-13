@@ -1,0 +1,35 @@
+{
+  "environment": "preview",
+  "project": "notch",
+  "release": "v022-preview-042",
+  "appUrl": "https://34f4753b.notch-ave.pages.dev/",
+  "deployment": "https://34f4753b.notch-ave.pages.dev/",
+  "previewDeploymentId": "34f4753b-3b03-46d6-b8b2-af1502f2ec55",
+  "buildWorkflow": "https://github.com/andrew427dev/Notch/actions/runs/49073587215",
+  "artifactId": 16659144197,
+  "artifactSha256": "1d65eb34283e81eb6aedc2a133fd5e8355ce5fa58ced4c0b5c8b7da43f69608a",
+  "version": "0.4.2",
+  "source": "54fdfadbe196384883427a1244b78fa341d99aa1",
+  "engine": "2.1.1",
+  "uploadZipSha256": "f5e63381bb7d6e098c772eb0962a42ca6061ac6f544a9aea7e3da28e7f56b814",
+  "inputSha256": "a6559bb1896678e85be4dc3ed40ef0650fe9b65c1745a1ddaa28ae729a95803a",
+  "cacheVersion": "golf-ledger-a29b88e06605d3c3",
+  "assets": {
+    "assets/index-B7z42x-R.css": "94cbdaa6c2104738de7718f99cb2e3190ce8bde7069f4574d7ceb5f534f921fb",
+    "assets/index-wgrAzP90.js": "1a230508a572397c07b0eae60f588a7f03a4faadd6b2a98f4ba5ef460a613e80",
+    "assets/ocr.worker-CzlA6GmA.js": "12ad41569a240bfcd169e8fa966464dcfa87f2eab7f8d95bc607a392d4a67140",
+    "icon-180.png": "4f5b210b5a78b256d751c6eb56713c36a7215ce8ab9e8e560c654592488ed1b1",
+    "icon-192.png": "9797206b40189686d44bfc6c3a54807c5156073818952c65acf148d27ad3f221",
+    "icon-512.png": "3819dceb3d13f6b197fc782112217692bcd55b34ba394f6cdba926ecc1f1ce79",
+    "index.html": "39ad14af8adb92bee260da8c0c7bcee0599c20c7949b8a76fba42f2a9e38f819",
+    "manifest.webmanifest": "5d285c4d842e66ca69f93f1209186d589d515b0e9b32645391a7cc89e6a81c46",
+    "notch.svg": "c12c1dd52d8aeec3025b9498734c909bf6b17a55aed66acff8102cecb8945d4e",
+    "sw.js": "19b0388745db1f6cbf1490965481796b5e20a85c5713e83051b2f2a34edcfff6"
+  },
+  "securityHeaders": {
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY"
+  }
+}

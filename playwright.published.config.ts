@@ -50,9 +50,17 @@ const selectedSuites=hasFollowup?suites:suites.map(path=>
     :path
 )
 
+// Focus on the approved preview scenarios. The release suite remains unchanged.
+const previewSuites=[
+  'published-e2e/returning-user.spec.ts','e2e/share-fresh.spec.ts','e2e/preset-merge.spec.ts',
+  'e2e/summary-consistency.spec.ts','e2e/photo-042.spec.ts','e2e/photo-041.spec.ts',
+  'e2e/photo-preservation.spec.ts','e2e/quick-round.spec.ts','e2e/quick-rates.spec.ts',
+  'e2e/backup-snapshots.spec.ts','e2e/home-stability.spec.ts'
+]
+const targets=release.environment==='preview'?previewSuites:selectedSuites
 export default defineConfig({
   testDir:'.',
-  testMatch:selectedSuites.map(path=>`**/${path}`),
+  testMatch:targets.map(path=>`**/${path}`),
   workers:process.env.CI?Math.min(4,origins.length*2):Math.min(2,origins.length),timeout:60000,retries:0,
   reporter:[['list'],['html',{outputFolder:'published-playwright-report',open:'never'}]],
   use:{trace:'retain-on-failure',screenshot:'only-on-failure'},

@@ -59,7 +59,7 @@
 }
 .ql-par button { background: transparent; color: var(--chalk); border-color: transparent; font-weight: 650 }
 .ql-par button[aria-pressed=true] { color: #113823; background: var(--flag); font-weight: 800 }
-.quick-live .ql-par button:focus-visible { outline-color: var(--chalk); outline-offset: 0 }
+.quick-live .ql-par button:focus-visible, .quick-live button.ql-open-map:focus-visible { outline-color: var(--chalk); outline-offset: 0 }
 .ql-top p { font-size: 14px; color: var(--flag) }
 .ql-top progress {
   display: block;
@@ -269,6 +269,7 @@
   .quick-live { --ql-loss: #ffb2a4 }
 }
 @media (forced-colors:active) {
+  .quick-live button.ql-open-map:focus-visible { outline-color: Highlight }
   .quick-live :is([aria-pressed=true],[aria-current]) { outline: 2px solid Highlight; outline-offset: -4px }
 }
 

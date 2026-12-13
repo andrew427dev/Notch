@@ -3,7 +3,7 @@ import type {Rules} from './engine.ts'
 import {storedRoundReport} from './range-recovery.ts'
 export {roundFamilies} from './statistics.ts'
 
-export const APP_VERSION='0.4.1 · 간편 원화 정산과 고급 포인트 게임'
+export const APP_VERSION='0.4.3 · 간편 원화 정산과 고급 포인트 게임'
 export const defaultQuickRates={unit:1000,birdie:5000,near:5000,handicap:500} as const
 export const settlementLabel=(round:Saved)=>round.quick?'간편 · 원화':'고급 · 포인트'
 export const localDate=(date=new Date())=>new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(date)

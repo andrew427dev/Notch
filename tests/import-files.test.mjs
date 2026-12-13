@@ -6,10 +6,10 @@ const readable=async()=>true
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r});return {promise,resolve}}
 test('a late backup read cannot replace a newer selection or a cancelled preview',async()=>{
   const old=deferred();let generation=1
-  const pending=readBackupSelection({size:1,text:()=>old.promise},empty(),()=>generation===1)
+  const pending=readBackupSelection({size:1,arrayBuffer:()=>old.promise},empty(),()=>generation===1)
   generation=2
-  const latest=await readBackupSelection({size:1,text:async()=>exportBackup(empty())},empty(),()=>generation===2)
-  assert.deepEqual(latest,empty());old.resolve('invalid older JSON')
+  const latest=await readBackupSelection(new Blob([exportBackup(empty())]),empty(),()=>generation===2)
+  assert.deepEqual(latest,empty());old.resolve(new Uint8Array([0xff]).buffer)
   await assert.rejects(pending,{name:'AbortError'})
 })
 test('leaving during photo preparation returns no allocatable photo result',async()=>{

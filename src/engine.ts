@@ -191,6 +191,10 @@ export function calculate(round:Round):ReturnType<typeof calculateScoredHoles>{
   // Block object-prototype keys for every persisted version without changing
   // the arithmetic or serialized reports of valid historical rounds.
   validateIdentifierSafety(round.rules)
+  // A numeric lookup reads "1", never aliases such as "01" or "1e0".
+  for(const values of Object.values(round.concessions??{})){
+    for(const key of Object.keys(values))requireValue(/^[1-9]\d*$/.test(key)&&Number(key)<=round.holes.length,'컨시드 홀 번호를 확인하세요.')
+  }
   if(round.engine===QUICK_ENGINE)return quickReport(round)
   if(round.quick!==undefined)throw Error('간편 정산 형식과 계산 엔진이 일치하지 않습니다.')
   if(round.engine===first.ENGINE)return first.calculate(round as first.Round)

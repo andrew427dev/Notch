@@ -1,19 +1,40 @@
-import {useEffect,useRef,useState} from 'react'
+import {createContext,useEffect,useMemo,useRef,useState} from 'react'
 import {empty,type Library} from './records'
 import {read,write,type Checkpoint} from './storage'
 import {validateRoundChanges} from './round-write'
 import {friendlyError} from './ux'
+import {announceResultChange} from './share-freshness'
+
+export const ResultSource=createContext<{
+  db:Library
+  local:boolean
+  refresh:(current:Library)=>boolean
+}|null>(null)
 
 // Keep the mutable queue ref intact: score transitions drain and compare its
 // exact current promise, and explicitly clear only the rejected operation.
 export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(message:string)=>void}){
   const [db,setDb]=useState<Library>(empty),dbRef=useRef(db),busy=useRef(false),queue=useRef<Promise<unknown>>(Promise.resolve())
   const [ready,setReady]=useState(false),[loadError,setLoadError]=useState('')
-  function syncDb(d:Library){dbRef.current=d;setDb(d)}
+  const [local,setLocal]=useState(false)
+  function syncDb(d:Library,writtenHere=false){dbRef.current=d;setDb(d);setLocal(writtenHere)}
+  // A read started by a previous render must not replace a later local write.
+  function refreshIfCurrent(previous:Library,current:Library){
+    if(busy.current||dbRef.current!==previous)return false
+    syncDb(current)
+    return true
+  }
+  const resultSource=useMemo(()=>({
+    db,local,refresh:(current:Library)=>refreshIfCurrent(db,current)
+  }),[db,local])
   async function load(){setLoadError('');try{syncDb(await read());setReady(true);error('')}catch(e){const message=friendlyError(e);setLoadError(message);error(message)}}
   useEffect(()=>{
     void load()
-    const refresh=()=>{if(!document.hidden&&!busy.current)read().then(syncDb).catch(e=>error(friendlyError(e)))}
+    const refresh=()=>{
+      if(document.hidden||busy.current)return
+      const previous=dbRef.current
+      read().then(current=>refreshIfCurrent(previous,current)).catch(e=>error(friendlyError(e)))
+    }
     document.addEventListener('visibilitychange',refresh)
     return()=>document.removeEventListener('visibilitychange',refresh)
   },[])
@@ -32,7 +53,8 @@ export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(
       try {
         const expected = typeof checkpoint === 'object' ? checkpoint.current.revision : dbRef.current.revision
         const saved = await write(expected, library => validateRoundChanges(library, mutate, !!checkpoint), checkpoint)
-        syncDb(saved)
+        syncDb(saved,true)
+        announceResultChange()
         notice(message)
         return true
       } catch (cause) {
@@ -49,5 +71,5 @@ export function useLibrary({error,notice}:{error:(message:string)=>void,notice:(
     return op
   }
   // Direct exports must read the durable store at the time of the action.
-  return {db,ready,loadError,load,commit,queue,readCurrent:read}
+  return {db,ready,loadError,load,commit,queue,readCurrent:read,resultSource}
 }

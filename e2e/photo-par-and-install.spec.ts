@@ -45,7 +45,8 @@ test('photo conflicts include incompatible hole pars even when gross scores agre
   await expect(page.locator('#photo-cell-1-1')).toBeVisible()
   await expect(page.locator('#photo-cell-2-0')).toHaveCount(0)
   await first.getByRole('button',{name:'5타 선택',exact:true}).click()
-  await expect(page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
+  const reviewed=test.info().project.metadata.hasPhotoReviewFixes===false?1:0
+  await expect(page.getByRole('button',{name:reviewed+'셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
   await first.getByRole('button',{name:'par5.png 카드 전체 보기',exact:true}).click()
   await page.getByRole('button',{name:'선택한 사진 제거',exact:true}).click()
   await expect(page.getByText('확인 0/3셀 · 미확인 3셀 · 충돌 0셀',{exact:true})).toBeVisible()

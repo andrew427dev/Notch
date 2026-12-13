@@ -268,6 +268,9 @@ test('dark digital scorecard recognizes E, +1 and -1 as gross candidates',async(
 })
 
 test('personal simulator card reads both nines, ignores putts and preserves par until approval',async({page})=>{
+  // OCR, individual review of all 18 holes, PAR approval and saved totals
+  // share a single test. Bound each choice independently on slower WebKit.
+  test.setTimeout(120000)
   await page.goto('/')
   await page.getByRole('button',{name:'고급 경기 · 포인트',exact:true}).click()
   await page.getByLabel('코스 이름').fill('실물 카드 검산')
@@ -305,12 +308,13 @@ test('personal simulator card reads both nines, ignores putts and preserves par 
   for(let i=0;i<18;i++){
     const group=found.filter({has:page.getByRole('heading',{name:(i+1)+'번 홀 · 선수 1',exact:true})})
     await expect(group).toContainText('PAR '+pars[i]+' · 총타 '+gross[i])
-    await group.getByRole('button',{name:gross[i]+'타 선택'}).click()
+    await group.getByRole('button',{name:gross[i]+'타 선택'}).click({timeout:10000})
   }
   await expect(page.getByText(/전반 상대타 합 7 \/ 원본 7 · 일치/)).toBeVisible()
   await expect(page.getByText(/후반 상대타 합 1 \/ 원본 1 · 일치/)).toBeVisible()
-  const apply=page.getByRole('button',{name:'18셀 확인 · 스코어카드에 적용'})
-  await expect(apply).toBeDisabled()
+  const apply=page.getByRole('button',{name:'18셀 확인 · 스코어카드에 적용',exact:true})
+  const unchanged=pars.filter(par=>par===4).length
+  await expect(page.getByRole('button',{name:unchanged+'셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
   await page.getByLabel(/홀의 파를 원본으로 변경/).check()
   await apply.click()
   await page.getByLabel('점수 표기',{exact:true}).selectOption('gross')

@@ -128,8 +128,9 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
   const primaryLabel=returning?(updating?'정정 저장하고 결과 보기':'저장하고 결과 보기'):(h+1)+'번 홀 저장하고 다음 홀'
   return <div className="quick-live">
     <div className="ql-top">
-      <div className="ql-title"><div><small>{base.title}</small><h2><button className="ql-open-map" onClick={()=>show(map.current)}>{h+1}번 홀 <span>/ {base.holes.length}</span></button></h2></div>
+      <div className="ql-title"><div><small>{base.title}</small><h2><button className="ql-open-map" aria-describedby="quick-hole-info" onClick={()=>show(map.current)}>{h+1}번 홀 <span>/ {base.holes.length}</span></button></h2></div>
         <strong>{factor?factor+'배':'정산 대기'}</strong></div>
+      <span className="sr-only" id="quick-hole-info">{h+1}번 홀 · 파 {d.par}타 · {updating?'완료':'미완료'}</span>
       <div className="ql-par" role="group" aria-label="현재 홀 파">{[3,4,5].map(par=>
         <button type="button" key={par} aria-pressed={par===d.par} disabled={pending} onClick={()=>set(old=>({...old,par,nearest:par===3?old.nearest:''}))}>파{par}</button>)}</div>
       {preview?.audit.triggers.length?<p>직전 홀 {preview.audit.triggers.join(', ')}</p>:null}
@@ -153,7 +154,7 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
           <div className="ql-adjust">
             <button aria-label={name+' 한 타 줄이기'} disabled={pending||!valid||strokes===1} onClick={()=>step(i,-1)}>−</button>
             <input type="text" inputMode="numeric" autoComplete="off" maxLength={3} aria-label={name+' 타수'} data-score-input="" data-dirty={dirtyFlag?'true':undefined}
-              id={'quick-strokes-'+i} aria-invalid={!valid} aria-describedby={!valid?'quick-error-'+i:undefined} value={v==='E'?String(d.par):v} disabled={pending}
+              id={'quick-strokes-'+i} aria-invalid={!valid} aria-describedby={valid?'quick-hole-info':'quick-hole-info quick-error-'+i} value={v==='E'?String(d.par):v} disabled={pending}
               onFocus={e=>e.target.select()} onChange={e=>change(i,e.target.value.trim().replace(/^e$/,'E'))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
             <button aria-label={name+' 한 타 늘리기'} disabled={pending||!valid||strokes===99} onClick={()=>step(i,1)}>+</button>
           </div>
@@ -204,8 +205,8 @@ export function QuickLive({round,h,busy,save,jump,photo,result,dirty,undo}:Props
         })}
       </details>
       <details className="ql-map" ref={map}><summary>전체 홀 보기 · 점수 정정</summary>
-        <div>{base.holes.map((hole,i)=><button key={i} aria-current={i===h?'step':undefined} aria-label={i+1+'번 홀 편집'} onClick={()=>select(i)}>
-          {i+1}홀 <small>파{hole.par} {base.scores[i].includes(null)?'미완료':'완료'}</small></button>)}</div>
+        <div>{base.holes.map((hole,i)=><button key={i} aria-current={i===h?'step':undefined} aria-label={i+1+'번 홀 편집'} aria-describedby={'quick-map-'+i} onClick={()=>select(i)}>
+          {i+1}홀 <small id={'quick-map-'+i}>파 {hole.par}타 · {base.scores[i].includes(null)?'미완료':'완료'}</small></button>)}</div>
         <div className="ql-scorecard" tabIndex={0} role="region" aria-label="전체 스코어카드"><table><thead><tr><th>홀</th>{base.players.map((p,i)=><th key={p.id}>{names[i]}</th>)}</tr></thead>
           <tbody>{base.scores.map((row,i)=><tr key={i}><th>{i+1}</th>{row.map((v,s)=><td key={s}>{v??'—'}</td>)}</tr>)}</tbody></table></div>
       </details>

@@ -24,12 +24,30 @@ type NavigationEvents={
 // Navigation policy and score-transition timing remain beside App's DOM locks.
 export function useNavigationEvents({routeRef,approvedHash,trail,returnPosition,guardRef,navRef,photoDirty,courseDirty,ruleSaveLock,draftStorageFailed,advanceLock,onRouteChange,setRoute,error,notice}:NavigationEvents){
   useEffect(()=>{
+    // Hashchange runs after the browser moves. Identify entries from this
+    // document so cancelling Back or Forward can return to the original
+    // entry without overwriting the destination or discarding forward history.
+    const session=performance.timeOrigin
+    let index=0
+    const mark=(hash:string)=>history.replaceState({...history.state,notchRoute:{session,index,hash}},'')
+    mark(routeRef.current)
     const hash=async()=>{const next=location.hash,old=routeRef.current
       if(next===old)return
+      const point=history.state?.notchRoute
+      const visited=point?.session===session&&point.hash===next&&Number.isInteger(point.index)
       if(approvedHash.current===next)approvedHash.current=undefined
-      else if(!await guardRef.current()){history.replaceState(null,'',old||'#/home');return}
-      else if(trail.current.at(-1)?.route===next){const entry=trail.current.pop()!;returnPosition.current={y:entry.y,focus:entry.focus}}
+      else if(!await guardRef.current()){
+        if(visited&&point.index!==index)history.go(index-point.index)
+        else history.replaceState(history.state,'',old||location.pathname+location.search)
+        return
+      }
+      else if(visited&&point.index<index){
+        const [entry]=trail.current.splice(Math.max(0,trail.current.length-(index-point.index)))
+        if(entry?.route===next)returnPosition.current={y:entry.y,focus:entry.focus}
+      }
       else trail.current.push({route:old,y:0})
+      if(visited)index=point.index
+      else {index++;mark(next)}
       onRouteChange()
       routeRef.current=next;setRoute(next);error('');notice('')
     }

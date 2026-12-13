@@ -48,13 +48,13 @@ export function RoundHome({brand,rounds,archive,archived,ready,error,notice,star
   const date=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long'}).format(new Date())
   const brandLink=<a className="home-brand" href="#/home" aria-label="Notch 홈">{brand}</a>
   const resume=()=>current&&openRound(current)
-  const photoHint=current?current.title:latest?'확정본 확인':'라운드 설정 후 사진 교정'
+  const photoHint=current?current.title:latest?latest.title+' · 확정본 확인':'라운드 설정 후 사진 교정'
   return <div className="round-home">
     <aside className="home-rail" aria-label="라운드 메뉴">{brandLink}
       <a href="#/home" aria-current="page"><Icon name="home"/>라운드 홈</a>
       <Btn onClick={current?resume:start}><Icon name="card"/>스코어카드</Btn>
       <Btn onClick={presets}><Icon name="presets"/>프리셋</Btn>
-      <Btn onClick={openPhoto}><Icon name="photo"/>사진 교정</Btn>
+      <button type="button" onClick={openPhoto} aria-describedby="home-photo-caption"><Icon name="photo"/>사진 교정</button>
       <button type="button" onClick={openResult} aria-label={target?'선택한 경기 결과 장부':'결과 장부'} aria-describedby={target?'home-result-caption':undefined}><Icon name="result"/>결과 장부</button>
       <Btn onClick={history}><Icon name="history"/>라운드 기록</Btn>
       <Btn onClick={help}><Icon name="help"/>설치·도움말</Btn>
@@ -87,7 +87,7 @@ export function RoundHome({brand,rounds,archive,archived,ready,error,notice,star
         </section>
         <div className="home-utilities">
           <section className="home-quick" data-result={!!target} aria-label="빠른 시작"><h2>빠른 시작</h2>
-            <button type="button" onClick={openPhoto} aria-label="사진 교정 시작"><Icon name="photo"/><span>사진 교정<small>{photoHint}</small></span></button>
+            <button type="button" onClick={openPhoto} aria-label="사진 교정 시작" aria-describedby="home-photo-caption"><Icon name="photo"/><span>사진 교정<small id="home-photo-caption">{photoHint}</small></span></button>
             {!target&&<button type="button" onClick={openResult} aria-label="결과 장부" className="home-ledger"><Icon name="result"/><span>결과 장부<small>선수별 정산과 계산 근거</small></span></button>}
             <button type="button" onClick={presets} aria-label="나만의 프리셋" className="home-presets"><Icon name="presets"/><span>나만의 프리셋<small>저장한 모임 룰</small></span></button>
           </section>

@@ -88,6 +88,7 @@ test('photo edits survive a same-revision replacement, finalization and removal 
   const approve=page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})
   await manual.fill('7')
   await expect(approve).toBeEnabled()
+  const staleApply=test.info().project.metadata.hasPhotoReviewFixes===false?approve:page.getByRole('button',{name:'0셀 확인 · 스코어카드에 적용',exact:true})
 
   const other=await context.newPage()
   await other.goto(new URL('/#/backup',page.url()).href)
@@ -110,7 +111,7 @@ test('photo edits survive a same-revision replacement, finalization and removal 
   await expect(page.getByRole('heading',{name:'검토 중 라운드가 변경되었습니다'})).toBeVisible()
   await expect(cell.getByRole('heading')).toContainText('선수 1')
   await expect(manual).toHaveValue('7')
-  await expect(approve).toBeDisabled()
+  await expect(staleApply).toBeDisabled()
 
   for(const row of target.scores)row.fill(4)
   finalize(target)
@@ -118,7 +119,7 @@ test('photo edits survive a same-revision replacement, finalization and removal 
   await refreshReview()
   await expect(page.getByRole('heading',{name:'검토 중 라운드가 확정되었습니다'})).toBeVisible()
   await expect(manual).toHaveValue('7')
-  await expect(approve).toBeDisabled()
+  await expect(staleApply).toBeDisabled()
 
   data.rounds=[]
   await replaceLibrary(other,data)
@@ -126,5 +127,55 @@ test('photo edits survive a same-revision replacement, finalization and removal 
   await expect(page.getByRole('heading',{name:'검토 중 라운드가 보관함에서 사라졌습니다'})).toBeVisible()
   await expect(page.getByRole('img',{name:'scores.png 카드 전체'})).toBeVisible()
   await expect(manual).toHaveValue('7')
-  await expect(approve).toBeDisabled()
+  await expect(staleApply).toBeDisabled()
+})
+
+test('photo re-review refreshes the parent title and distinguishes the changed target from changed players',async({page,context})=>{
+  test.skip(test.info().project.metadata.hasPhotoReviewFixes===false,'Photo re-review labels start in 0.4.2')
+  await page.goto('/#/setup')
+  await page.getByLabel('코스 이름').fill('이전 경기명')
+  await page.getByRole('button',{name:'라운드 시작',exact:true}).click()
+  await page.getByRole('button',{name:'사진에서 가져오기',exact:true}).click()
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64')
+  await page.getByLabel('스코어카드 사진 여러 장').setInputFiles({name:'card.png',mimeType:'image/png',buffer:png})
+  const read=page.getByRole('button',{name:'점수 후보 읽기',exact:true})
+  await expect(read).toBeEnabled()
+  const other=await context.newPage()
+  try{
+    await other.goto(new URL('/#/backup',page.url()).href)
+    const download=other.waitForEvent('download')
+    await other.getByRole('button',{name:'백업 내려받기',exact:true}).click()
+    const data:Library=JSON.parse(await readFile((await (await download).path())!,'utf8')).data
+    async function replaceAndRefresh(){
+      await replaceLibrary(other,data)
+      await page.bringToFront()
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+      await expect(page.getByRole('region',{name:'기록 변경 안내'})).toBeVisible()
+    }
+    const review=page.getByRole('button',{name:'최신 기록 기준으로 다시 검토',exact:true})
+    const title=page.locator('.hero h2')
+    data.rounds[0].title='최신 경기명'
+    await replaceAndRefresh()
+    await expect(title).toHaveText('이전 경기명')
+    await review.click()
+    await expect(title).toHaveText('최신 경기명')
+    await expect(read).toBeDisabled()
+    const check=page.getByRole('checkbox',{name:/경기명 변경/})
+    await expect(check).toBeVisible()
+    await expect(page.getByRole('checkbox',{name:/선수 구성/})).toHaveCount(0)
+    await check.click()
+    await expect(check).toHaveCount(0)
+    await expect(read).toBeEnabled()
+    data.rounds[0].players.reverse()
+    await replaceAndRefresh()
+    await review.click()
+    await expect(check).toHaveCount(0)
+    await expect(read).toBeDisabled()
+    const playerCheck=page.getByRole('checkbox',{name:/선수 구성 변경/})
+    await playerCheck.click()
+    await expect(playerCheck).toHaveCount(0)
+    await expect(read).toBeEnabled()
+    await expect(title).toHaveText('최신 경기명')
+    await expect(page.getByRole('img',{name:'card.png 카드 전체'})).toBeVisible()
+  }finally{await other.close()}
 })

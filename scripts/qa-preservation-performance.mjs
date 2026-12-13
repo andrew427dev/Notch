@@ -51,7 +51,7 @@ async function restore(page,data){
 }
 async function download(page){const event=page.waitForEvent('download');await page.getByRole('button',{name:'백업 내려받기',exact:true}).click();const path=await(await event).path();assert(path);return readFile(path,'utf8')}
 async function loadArchives(){
-  for(const [key,name] of [['v018','v018-notch-027'],['v019','v019-notch-028']]){
+  for(const [key,name] of [['v018','v018-notch-027'],['v019','v019-notch-028'],['v021','v021-notch-040']]){
     const manifest=JSON.parse(await readFile('docs/releases/'+name+'.json','utf8'))
     const dir=join(temp,key);await mkdir(dir)
     const override=process.env['NOTCH_'+key.toUpperCase()+'_ZIP']
@@ -78,7 +78,7 @@ async function loadArchives(){
 }
 async function loadCandidate(){
   // Check before this run writes its JSON/HTML evidence. Serve an immutable
-  // in-memory snapshot of exactly these verified dist bytes in both upgrades.
+  // in-memory snapshot of exactly these verified dist bytes throughout the upgrade and rollback checks.
   const context=JSON.parse(await readFile('.notch-build.json','utf8'))
   assertBuildContext(context,buildInputs(),buildFiles())
   assert.equal(context.inputs.source,result.source,'Candidate build must match checked-out source')
@@ -117,6 +117,26 @@ async function serve(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   return 'http://127.0.0.1:'+server.address().port
 }
+async function switchWorker(page,to){
+  const target=archives.get(to)
+  assert(target,'Missing upgrade target '+to)
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  mode=to
+  await page.evaluate(async()=>{
+    const previous=navigator.serviceWorker.controller
+    // The activation metadata is written before clients.claim(). Wait for this
+    // document's actual controller replacement before testing a fresh load.
+    await new Promise((resolve,reject)=>{
+      const cleanup=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',changed)}
+      const changed=()=>{if(navigator.serviceWorker.controller!==previous){cleanup();resolve(true)}}
+      const timer=setTimeout(()=>{cleanup();reject(Error('The new service worker did not claim this document'))},30000)
+      navigator.serviceWorker.addEventListener('controllerchange',changed)
+      navigator.serviceWorker.ready.then(reg=>reg.update()).then(changed).catch(error=>{cleanup();reject(error)})
+    })
+  })
+  await page.waitForFunction(async key=>(await caches.keys()).includes(key),target.manifest.cacheVersion)
+  if(target.files.get('/sw.js').includes('notch-worker-activation'))await page.waitForFunction(async key=>{const cache=await caches.open('notch-worker-activation'),entry=await cache.match('/.notch-sw-activation');return entry&&(await entry.json()).active===key},target.manifest.cacheVersion)
+}
 async function upgrade(origin,from,to){
   await stage('upgrade '+from+' -> '+to)
   mode=from
@@ -140,21 +160,7 @@ async function upgrade(origin,from,to){
   await live.getByLabel('점수 표기',{exact:true}).selectOption('gross')
   const score=live.getByRole('spinbutton',{name:'검증 가 타수',exact:true})
   await score.fill('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
-  mode=to
-  await page.evaluate(async()=>{
-    const previous=navigator.serviceWorker.controller
-    // The activation metadata is written before clients.claim(). Wait for this
-    // document's actual controller replacement before testing a fresh load.
-    await new Promise((resolve,reject)=>{
-      const cleanup=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',changed)}
-      const changed=()=>{if(navigator.serviceWorker.controller!==previous){cleanup();resolve(true)}}
-      const timer=setTimeout(()=>{cleanup();reject(Error('The new service worker did not claim this document'))},30000)
-      navigator.serviceWorker.addEventListener('controllerchange',changed)
-      navigator.serviceWorker.ready.then(reg=>reg.update()).then(changed).catch(error=>{cleanup();reject(error)})
-    })
-  })
-  await page.waitForFunction(async key=>{const cache=await caches.open('notch-worker-activation'),entry=await cache.match('/.notch-sw-activation');return entry&&(await entry.json()).active===key},target.manifest.cacheVersion)
+  await switchWorker(page,to)
   await expect(page.getByLabel('프리셋 이름',{exact:true})).toHaveValue('업데이트 중 룰 초안')
   await expect(score).toHaveValue('6');await expect(live.locator('.score-row').filter({has:score})).toHaveAttribute('data-state','editing')
   const afterDrafts=await page.evaluate(()=>({setup:sessionStorage.getItem('notch-setup-draft'),rule:sessionStorage.getItem('notch-rule-draft')}))
@@ -179,6 +185,109 @@ async function upgrade(origin,from,to){
   assert.deepEqual(independent.rounds,saved.current.rounds);assert.deepEqual(independent.presets,saved.current.presets)
   result.upgrades.push({from,to,targetVersion:target.manifest.version,targetSource:target.manifest.source,targetCacheVersion:target.manifest.cacheVersion,sameOrigin:true,preservedRounds:3,presetRevisions:2,setupAndRuleDraftDuringUpdate:true,unsavedScoreDuringUpdate:true,explicitScoreSaveAfterUpdate:true,offlineReload:true,offlineNewTab:true,independentBackupRestore:true})
   await browser.close();browser=undefined;await persist()
+}
+async function quickRoundTrip(origin){
+  await stage('settled quick round on v021')
+  mode='v021'
+  browser=await chromium.launch()
+  const context=await browser.newContext({acceptDownloads:true,serviceWorkers:'allow'})
+  const old=await context.newPage(),page=await context.newPage()
+  const button=(tab,name)=>tab.getByRole('button',{name,exact:true})
+  const entry=key=>[...archives.get(key).files.keys()].find(path=>/^\/assets\/index-.*\.js$/.test(path))
+  await old.goto(origin+'/')
+  await button(old,'3홀').click()
+  await old.getByLabel('참가 인원',{exact:true}).selectOption('2')
+  for(const label of ['3홀 시작','1번 홀 저장하고 다음 홀','A 한 타 줄이기','2번 홀 저장하고 다음 홀','저장하고 결과 보기','결과 확정'])await button(old,label).click()
+  await expect(button(old,'정정 사본 만들기')).toBeVisible()
+  const quick=(await readStore(old)).current
+  assert.deepEqual(quick.rounds[0].final.totals,[7000,-7000])
+  const [settled]=quick.rounds
+  const ledger=origin+'/#/result/'+settled.id
+  // Produce a nonempty recovery point and two conflicting revisions of one
+  // preset. Reimporting B after rollback must not duplicate its linked round.
+  const a=structuredClone(quick),b=empty()
+  const preset=savePreset(a,'평상시',defaults())
+  b.presets.push(structuredClone(preset))
+  const altered=defaults();altered.games[0].unit=10
+  savePreset(a,'변경 후',altered,preset.id)
+  const linked=round('linked')
+  linked.preset={id:preset.id,version:1};finalize(linked);b.rounds.push(linked)
+  const choose=tab=>tab.locator('input[type=file]').setInputFiles({name:'other.json',mimeType:'application/json',buffer:Buffer.from(exportBackup(b))})
+  await page.goto(origin+'/#/backup')
+  await restore(page,a)
+  assert.deepEqual((await readStore(page)).point.data,quick)
+  assert.deepEqual(parseBackup(await download(page)).rounds,[settled])
+
+  for(const [from,to] of [['v021','candidate'],['candidate','v021']]){
+    await stage('quick round '+from+' -> '+to)
+    const target=archives.get(to).manifest
+    const before=await readStore(page)
+    await switchWorker(page,to)
+    // An update can claim both tabs but must not replace either document.
+    await expect(old.locator('script[type=module]')).toHaveAttribute('src',entry('v021'))
+    await expect(old.locator('.qr-total').first()).toContainText('+7,000원')
+    await expect(page.locator('script[type=module]')).toHaveAttribute('src',entry(from))
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.locator('script[type=module]')).toHaveAttribute('src',entry(to))
+    assert.equal(await page.evaluate(()=>fetch('/__qa__/network-check?'+Date.now(),{cache:'no-store'}).then(()=>false,()=>true)),true)
+    const rescued=await download(page)
+    assert.deepEqual(JSON.parse(rescued).data,before.current)
+    const reopened=await context.newPage()
+    await reopened.goto(ledger)
+    await expect(reopened.locator('script[type=module]')).toHaveAttribute('src',entry(to))
+    await expect(reopened.locator('.qr-total').first()).toContainText('+7,000원')
+    await expect(button(reopened,'정정 사본 만들기')).toBeVisible()
+    assert.deepEqual(await readStore(reopened),before)
+    await reopened.close()
+    await context.setOffline(false)
+    if(to==='candidate'){
+      await verifyOfflineRepair(page,origin,target.cacheVersion,entry(to),before)
+      await choose(page)
+      await button(page,'병합 확인').click()
+      await expect(page.locator('.restore-preview')).toHaveCount(0)
+      const merged=(await readStore(page)).current
+      assert.equal(merged.rounds.length,2);assert.equal(merged.presets.length,2)
+      assert.equal(merged.rounds[1].preset.id,merged.presets[1].id)
+      assert.deepEqual(merged.rounds[1].final,linked.final)
+      assert.deepEqual(merged.rounds[0],settled)
+      assert.deepEqual(JSON.parse(await download(page)).data,merged)
+    }else{
+      await choose(page)
+      await expect(button(page,'병합 확인')).toBeDisabled()
+      await expect(page.locator('.restore-preview')).toContainText('이미 같은 기록입니다.')
+      assert.deepEqual(await readStore(page),before)
+    }
+    const stats=await context.newPage()
+    await stats.goto(origin+'/#/stats')
+    await expect(stats.locator('summary').filter({hasText:/^집계한 라운드/})).toHaveText('집계한 라운드 2개')
+    assert.deepEqual((await readStore(stats)).current.rounds,(await readStore(page)).current.rounds)
+    await stats.close()
+    const independent=await browser.newContext({serviceWorkers:'block'}),restored=await independent.newPage()
+    await restored.goto(origin+'/#/backup')
+    await restore(restored,parseBackup(rescued))
+    const copy=(await readStore(restored)).current
+    assert.deepEqual(copy.rounds,before.current.rounds);assert.deepEqual(copy.presets,before.current.presets)
+    await independent.close()
+    result.upgrades.push({from,to,targetVersion:target.version,targetSource:target.source,targetCacheVersion:target.cacheVersion,sameOrigin:true,oldTabOpen:true,offlineReload:true,offlineNewTab:true,quickTotals:settled.final.totals,preservedRounds:before.current.rounds.length,checkpointPreserved:true,statisticsRounds:2,independentBackupRestore:true,...(to==='candidate'?{damagedCacheDetectedAndRepaired:true}:{repeatedMergeSkipped:true})})
+    await persist()
+  }
+  await browser.close();browser=undefined
+}
+async function verifyOfflineRepair(page,origin,cacheName,entry,before){
+  await page.goto(origin+'/#/help')
+  await page.getByText('연결·오프라인·업데이트',{exact:true}).click()
+  const ready=page.getByText('이 탭에서 오프라인 실행 파일을 모두 확인했습니다.',{exact:true})
+  await expect(ready).toBeVisible()
+  await page.evaluate(async({cacheName,entry})=>{
+    const cache=await caches.open(cacheName)
+    await cache.put(entry,new Response('<html>wrong content</html>',{headers:{'Content-Type':'text/html'}}))
+  },{cacheName,entry})
+  await page.getByRole('button',{name:'오프라인 파일 다시 확인',exact:true}).click()
+  await page.getByRole('button',{name:'실행 파일 복구',exact:true}).click()
+  await expect(ready).toBeVisible({timeout:30000})
+  assert.deepEqual(await readStore(page),before)
+  await page.goto(origin+'/#/backup')
 }
 async function launchProcess(profile){
   const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve))
@@ -283,6 +392,7 @@ try{
   await loadCandidate();await loadArchives();const origin=await serve()
   await bounded(()=>upgrade(origin,'v018','v019'),120000,'Archived upgrade')
   await bounded(()=>upgrade(origin,'v019','candidate'),120000,'Candidate upgrade')
+  await bounded(()=>quickRoundTrip(origin),150000,'Live version quick round upgrade and rollback')
   await bounded(()=>interruptions(origin),180000,'Interrupted writes')
   await bounded(()=>benchmarks(origin),600000,'Scale measurements')
   result.status='passed';result.completedAt=new Date().toISOString();await persist()

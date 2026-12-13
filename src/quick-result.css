@@ -46,6 +46,8 @@
   background:transparent;
 }
 .quick-result .qr-person{border-top:1px solid var(--line)}
+.quick-result .qr-person.qr-waiting{display:flex;padding:10px 0}
+.quick-result .qr-waiting strong{font-size:.9375rem;color:var(--muted)}
 .quick-result .qr-person>summary{
   display:grid;
   grid-template-columns:minmax(0,1fr) 12px;

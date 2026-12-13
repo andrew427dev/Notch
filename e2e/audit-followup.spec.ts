@@ -35,7 +35,16 @@ test('backup IDs reopen through home and history, retaining saved and future sco
 })
 test('late backup file cannot replace a newer preview or reappear after cancellation',async({page})=>{
   await page.goto('/#/backup');await page.getByRole('heading',{name:'백업과 복원',exact:true}).waitFor()
-  await page.evaluate(()=>{const original=File.prototype.text;File.prototype.text=function(){if(this.name==='slow.json')return new Promise(resolve=>{(window as any).finishOld=async()=>resolve(await original.call(this))});return original.call(this)}})
+  await page.evaluate(()=>{
+    function delayed<T>(original:(this:File)=>Promise<T>){
+      return function(this:File){
+        if(this.name==='slow.json')return new Promise<T>(resolve=>{(window as any).finishOld=async()=>resolve(await original.call(this))})
+        return original.call(this)
+      }
+    }
+    File.prototype.arrayBuffer=delayed(File.prototype.arrayBuffer)
+    File.prototype.text=delayed(File.prototype.text) // Previously published builds
+  })
   const data=backup(['normal'])
   await page.locator('input[type=file]').setInputFiles({name:'slow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
   await expect(page.getByText('slow.json 읽는 중…')).toBeVisible()

@@ -68,6 +68,7 @@ test('reuse lets the user reset names, handicaps, rules and course details befor
 
 test('participant and environment filters preserve correction families and a latest-version link',async({page})=>{
   const original=makeRound(),correction=makeRound('corrected','바뀐 코스'),other=makeRound('other','다른 코스')
+  correction.players=structuredClone(original.players)
   finalize(original);correction.previous=original.id;correction.players[0].name='다른 이름';correction.scores[8][3]=null;other.environment='field';other.players[0].name='정친구'
   await restore(page,{...empty(),rounds:[original,correction,other]})
   await page.getByLabel('라운드 검색').fill('김나무')

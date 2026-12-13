@@ -69,7 +69,8 @@ test('photo correction keeps source images and reopens review after another tab 
   const conflict=page.getByRole('region',{name:'기록 변경 안내',exact:true})
   if(!await conflict.isVisible())await page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true}).click()
   await expect(conflict).toBeVisible();await expect(first).toContainText('기존 기록 5')
-  await expect(page.getByRole('button',{name:'1셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
+  const reviewed=test.info().project.metadata.hasPhotoReviewFixes===false?1:0
+  await expect(page.getByRole('button',{name:reviewed+'셀 확인 · 스코어카드에 적용',exact:true})).toBeDisabled()
   await page.getByRole('button',{name:'최신 기록 기준으로 다시 검토',exact:true}).click()
   await expect(page.getByRole('img',{name:'card-4.png 카드 전체',exact:true})).toBeVisible()
   await expect(first).toHaveCount(0)

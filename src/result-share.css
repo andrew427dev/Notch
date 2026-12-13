@@ -25,3 +25,12 @@
 .result-share .share-image{margin-top:8px}
 .result-rules{min-width:0;overflow-wrap:anywhere}
 .result-rules p,.result-rules li{font-size:14px;line-height:1.55}
+.result-share .share-check{display:grid;gap:8px;min-width:0}
+.result-share .share-check p{margin:0}
+.result-share .share-check a{display:flex;align-items:center;min-height:44px;color:var(--action);font-weight:650}
+.result-share .share-changes{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.result-share .share-changes dl,.result-share .share-changes dd{margin:0}
+.result-share .share-changes dl>div{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.result-share .share-changes dd{font-variant-numeric:tabular-nums}
+.result-share .share-branches article{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.result-share .share-branches button{white-space:normal;min-height:44px}

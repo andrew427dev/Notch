@@ -21,7 +21,16 @@ export function validateRelease(release){
   const number=releaseNumber(release.release)
   if(number===undefined)throw Error('Invalid release identifier')
   if(number>=firstReleaseWithProvenance){
+    const preview=release.environment==='preview'
+    if(preview){
+      const id=release.previewDeploymentId
+      if(!provenanceFields.productionDeploymentId.test(id)||release.project!=='notch'||
+        release.appUrl!=='https://'+id.slice(0,8)+'.notch-ave.pages.dev/'||
+        release.deployment!==release.appUrl||release.fixedDeploymentUrl||release.productionDeploymentId||
+        release.release!=='v022-preview-043'||release.version!=='0.4.3')throw Error('Expected a fixed Notch preview, separate from production')
+    }
     for(const [field,format] of Object.entries(provenanceFields)){
+      if(preview&&field==='productionDeploymentId')continue
       if(typeof release[field]!=='string'||!format.test(release[field]))throw Error('Missing or invalid release field: '+field)
     }
   }
@@ -65,6 +74,15 @@ export function selectReleaseFile(names){
   return candidates[0].name
 }
 export function latestRelease(directory='docs/releases',explicit=process.env.NOTCH_RELEASE_MANIFEST){
+  // Dedicated QA branch only. Never select a preview as a production release.
+  if(process.env.GITHUB_REF_NAME==='qa/notch-preview-043'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'){
+    const file='docs/qa/preview-043.json'
+    if(explicit&&explicit!==file)throw Error('Unexpected preview manifest override')
+    const release=JSON.parse(readFileSync(file,'utf8'))
+    if(release.environment!=='preview')throw Error('Preview manifest required')
+    validateRelease(release)
+    return {file,release}
+  }
   const file=explicit??directory+'/'+selectReleaseFile(readdirSync(directory))
   if(explicit&&resolve(file)!==resolve(directory,file.split('/').at(-1)))throw Error('Release manifest must be inside '+directory)
   const release=JSON.parse(readFileSync(file,'utf8'))

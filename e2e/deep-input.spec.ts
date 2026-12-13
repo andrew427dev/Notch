@@ -1,3 +1,4 @@
+import {holdScoreWrites} from './hold-score-writes'
 import {test,expect,type Page} from '@playwright/test'
 
 async function saved(page:Page){
@@ -98,24 +99,23 @@ test('failed score save preserves the draft and blocks default confirmation unti
 })
 test('confirmation locks score editing and both hole selectors while storage completion is pending',async({page})=>{
   await create(page)
-  await page.evaluate(()=>{
-    const descriptor=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete')!
-    Object.defineProperty(IDBTransaction.prototype,'oncomplete',{
-      configurable:true,get:descriptor.get,
-      set(handler){
-        Object.defineProperty(IDBTransaction.prototype,'oncomplete',descriptor)
-        descriptor.set!.call(this,function(this:IDBTransaction,event:Event){setTimeout(()=>handler.call(this,event),1200)})
-      }
-    })
-  })
-  const input=page.getByLabel('선수 1 타수',{exact:true})
-  await input.fill('+2');await input.press('Enter')
-  await expect(input).toBeDisabled()
-  await page.getByRole('button',{name:/^(?:다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
-  await expect(page.getByLabel('선수 1 타수',{exact:true})).toBeDisabled()
-  await expect(page.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true})).toBeDisabled()
-  await expect(page.getByRole('button',{name:'5번 홀',exact:true})).toBeDisabled()
-  await expect(page.locator('.course-board button[aria-label="5번 홀 편집"]')).toBeDisabled()
+  // Keep the actual IndexedDB write pending until every control has been
+  // checked, regardless of how long this browser takes to dispatch a click.
+  const release=await holdScoreWrites(page)
+  try{
+    const input=page.getByLabel('선수 1 타수',{exact:true})
+    await input.fill('+2');await input.press('Enter')
+    await expect(input).toBeDisabled()
+    await page.getByRole('button',{name:/^(?:다음 홀|파로 채우고 다음 홀)$/,exact:true}).click()
+    await expect(page.getByLabel('선수 1 타수',{exact:true})).toBeDisabled()
+    await expect(page.getByRole('button',{name:'선수 1 한 타 늘리기',exact:true})).toBeDisabled()
+    await expect(page.getByRole('button',{name:'5번 홀',exact:true})).toBeDisabled()
+    await expect(page.locator('.course-board button[aria-label="5번 홀 편집"]')).toBeDisabled()
+    await expect(page.getByRole('heading',{name:'01번 홀',exact:true})).toBeVisible()
+  }finally{
+    await release.evaluate(unblock=>unblock())
+    await release.dispose()
+  }
   await expect(page.getByRole('heading',{name:'02번 홀',exact:true})).toBeVisible()
   await expect(page.getByLabel('선수 1 타수',{exact:true})).toBeEnabled()
   expect((await saved(page)).scores.slice(0,2)).toEqual([[5,3],[null,null]])

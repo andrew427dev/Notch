@@ -12,6 +12,12 @@ export function archiveSet(raw:string|null):Set<string>{
   }catch { /* Corrupt preferences cannot hide a scorecard. */ }
   return new Set()
 }
+// The backup screen shares the navigation shell. Corrupt local data may
+// reach it before an emergency export, so only render plain string labels.
+export function destinationTitle(round?:Saved){
+  const title=round?.title
+  return typeof title==='string'&&title.trim()?title:undefined
+}
 export function homeTargets(rounds:Saved[],archived:ReadonlySet<string>){
   let current:Saved|undefined,latest:Saved|undefined,resultRound:Saved|undefined
   for(let i=rounds.length-1;i>=0;i--){

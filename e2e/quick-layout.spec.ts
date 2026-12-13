@@ -20,6 +20,10 @@ async function fits(page:Page,width:number) {
 
 for(const width of [320,1280]){
   test('8 long names and 18 separate all-par saves fit at '+width+' CSS pixels',async({page})=>{
+    // This is one uninterrupted 18-hole round with 144 player scores.
+    // Allow two minutes for WebKit on a shared runner, while bounding
+    // each save and retaining the per-hole layout and progress checks.
+    test.setTimeout(120000)
     await openHome(page,width,width===320?568:900)
     await page.getByLabel('참가 인원',{exact:true}).selectOption('8')
     for(const [seat,name] of playerNames.entries()){
@@ -48,9 +52,9 @@ for(const width of [320,1280]){
         await expect(card).toBeHidden()
       }
       await fits(page,width)
-      const save=button(page,hole===18?'저장하고 결과 보기':hole+'번 홀 저장하고 다음 홀')
+      const save=live.getByRole('button',{name:hole===18?'저장하고 결과 보기':hole+'번 홀 저장하고 다음 홀',exact:true})
       await expect(save).toBeEnabled()
-      await save.click()
+      await save.click({timeout:10000})
     }
     await expect(page).toHaveURL(/#\/result\//)
     const result=page.getByRole('region',{name:'간편 정산 결과'})

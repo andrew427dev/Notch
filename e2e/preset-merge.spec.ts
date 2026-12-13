@@ -1,9 +1,9 @@
 import {readFile} from 'node:fs/promises'
 import {expect,test} from '@playwright/test'
 import {defaults,ENGINE} from '../src/engine'
-import {empty,exportBackup,finalize,parseBackup,savePreset,type Library,type Saved} from '../src/records'
+import {empty,exportBackup,finalize,mergeBackup,parseBackup,savePreset,type Library,type Saved} from '../src/records'
 
-test('independent preset edits restore the new revision without doubling the old round or its statistics',async({page})=>{
+for(const legacy of [false,true])test('independent preset edits restore the new revision without doubling the old round or its statistics '+(legacy?'with legacy confirmation':'with proven aliases'),async({page})=>{
   const local=empty()
   savePreset(local,'기본',defaults()).id='rule'
   const remote=structuredClone(local)
@@ -33,17 +33,35 @@ test('independent preset edits restore the new revision without doubling the old
   }
   await page.goto('/#/backup')
   edit(local,10)
-  await select(local)
-  await apply()
-  await select(remote)
-  await apply()
+  if(legacy){
+    const old=mergeBackup(local,remote).data
+    delete old.presets[1].mergeSourceId
+    await select(old)
+    await apply()
+  }else{
+    await select(local)
+    await apply()
+    await select(remote)
+    await apply()
+  }
   edit(remote,20)
   await select(remote)
+  const keep=page.getByRole('checkbox',{name:'중복 의심 경기를 기존 기록으로 유지'})
+  if(legacy){
+    await expect(preview).toContainText('중복 의심 경기 1건')
+    await expect(preview).toContainText('추가되는 기록·프리셋2')
+    await expect(keep).not.toBeChecked()
+    await keep.check()
+  }else await expect(keep).toHaveCount(0)
   await expect(preview).toContainText('추가되는 기록·프리셋1')
   await expect(preview).toContainText('이미 같은 항목1')
   await apply()
   await page.reload()
   await select(remote)
+  if(legacy){
+    await expect(keep).not.toBeChecked()
+    await keep.check()
+  }
   await expect(confirm).toBeDisabled()
   await expect(preview).toContainText('현재 보관함1 라운드 · 3 프리셋')
   await expect(preview).toContainText('이미 같은 기록입니다. 이전 복구 지점이 유지됩니다.')

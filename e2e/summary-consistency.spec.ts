@@ -86,3 +86,28 @@ test('Stableford tables and shared scores follow the same global game numbers as
   await expect(text).toHaveValue(/스테이블포드 경기점수 · 게임 2\n가람: 18점\n하나: 9점/)
   await expect(text).toHaveValue(/스테이블포드 경기점수 · 게임 3\n가람: 20점\n하나: 10점/)
 })
+
+test('pending mixed matches keep Stableford scores visible and show only posted match awards',async({page})=>{
+  function mixed(id:string,through:number){
+    const r=fixture(id,Array.from({length:9},(_,i)=>i<through?[4,4]:[null,null]))
+    r.rules.games=[{id:'m',type:'match',pair:[0,1],unit:10},{id:'s',type:'stableford',unit:0}]
+    r.concessions={m:{1:0,2:0,3:0,4:0,5:0}}
+    return r
+  }
+  await seed(page,mixed('waiting',1),mixed('posted',5))
+  const scores=page.getByRole('region',{name:'스테이블포드 경기점수 · 게임 2',exact:true})
+  const ledger=page.getByRole('region',{name:'선택한 선수의 상대별 장부'})
+  await expect(page.locator('.hero h2')).toHaveText('정산 대기')
+  await expect(scores).toContainText('1번 홀까지 반영')
+  await expect(scores.getByRole('row').filter({hasText:'가람'})).toContainText('2점')
+  await expect(scores.getByRole('row').filter({hasText:'하나'})).toContainText('2점')
+  await expect(ledger).toHaveCount(0)
+  await expect(page.locator('.result-settlement')).toHaveCount(0)
+  const text=await preview(page)
+  await expect(text).toHaveValue(/스테이블포드 경기점수 · 게임 2\n가람: 2점\n하나: 2점/)
+  await expect(text).not.toHaveValue(/ · 0 P|상대별 장부/)
+  await page.goto('/#/result/posted')
+  await expect(scores).toContainText('5번 홀까지 반영')
+  await expect(scores.getByRole('row').filter({hasText:'가람'})).toContainText('10점')
+  await expect(ledger.locator(':scope > strong')).toHaveText('+10 P')
+})

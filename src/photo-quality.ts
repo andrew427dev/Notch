@@ -7,9 +7,9 @@ export function photoQuality(cells:Cell[],skewed=false,partial=false):PhotoQuali
 export function reviewPhotoQuality(quality:PhotoQuality,count:number):string[]{
   const reasons:string[]=[]
   if(quality.skewed)reasons.push(quality.corrected?'가로선 기울기를 보정했습니다. 원본과 각 칸을 대조하세요.':'표의 가로선이 기울어 보입니다. 정면에서 다시 촬영하세요.')
-  if(quality.partial)reasons.push('표 일부가 잘렸거나 지정한 행·열과 다를 수 있습니다.')
+  if(quality.partial)reasons.push('표 일부가 잘렸거나 지정한 행·열과 다를 수 있습니다. 인식 영역을 확인하세요.')
   if(quality.uncheckedTotals)reasons.push('사진의 합계와 대조하지 못한 구간이 '+quality.uncheckedTotals+'개입니다. 잘못 읽은 총타는 직접 입력하세요.')
-  if(!count)reasons.push('점수 칸을 찾지 못했습니다.')
+  if(!count)reasons.push('점수 칸을 찾지 못했습니다. 표 전체가 보이도록 영역을 지정하세요.')
   else if(quality.weak>=Math.ceil(count/3))reasons.push(count+'칸 중 '+quality.weak+'칸의 숫자가 불확실합니다. 흐리거나 잘린 칸은 직접 입력하세요.')
   return reasons
 }

@@ -535,7 +535,7 @@ function App(){
       return names[g.pair![0]]+' / '+names[g.pair![1]]+' · 매치 '+(m.played?m.played+'번 홀 '+(m.closed?'종료':'진행 중'):'시작 전')
     }).join(' · '):report.through+'/'+round.holes.length+'홀 타수 반영 · '+nameRules(round.rules)
     hero=<Hero label={round.title+' · '+roundStatus(round)} title={pending?'정산 대기':report.through===0&&!report.entries.length&&!round.final?'점수 입력 대기':round.rules.games.every(g=>g.type==='stableford')&&!report.entries.length?'스테이블포드 경기점수':round.final?'확정 결과':'결과 검토'} detail={detail}/>;body=<>{!round.final&&<section className="result-actions">{report.complete&&<p className="completion-hint">입력이 완료되었습니다. 아래 계산 근거를 검토한 뒤 결과를 확정하세요.</p>}<Btn primary={!report.complete} onClick={()=>go('live',round.id)}>스코어카드 계속</Btn>{!report.complete&&<><p>아직 확정할 수 없습니다. 남은 타수와 게임 종료 조건을 확인하세요.</p><Btn onClick={()=>{moveHole(Math.max(0,firstMissing(round)));void go('live',round.id)}}>{round.scores.filter(row=>row.includes(null)).length}개 미입력 홀 확인</Btn></>}<Btn primary={report.complete} disabled={!report.complete} onClick={()=>commit(d=>finalize(d.rounds.find(x=>x.id===round.id)!),'결과를 확정했습니다.')}>결과 확정</Btn>{parUndoButton}</section>}{pending&&<p role="status" className="save-hint">{pending}</p>}
-    {(!pending||report.entries.length>0)&&<Standings key={round.id} round={round} totals={report.totals} entries={report.entries} stable={report.stable}/>}
+    <Standings key={round.id} round={round} totals={report.totals} entries={report.entries} stable={report.stable} showSettlement={!pending||report.entries.length>0}/>
     {matchOutcomeLines(round,names).map((line,i)=><p key={i} className="save-hint">{line}</p>)}
 
     <ResultShare round={round} report={report}/>

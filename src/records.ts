@@ -208,10 +208,10 @@ function originalIdentity<T extends MergeIdentity>(item:T){
   delete original.mergeSourceId
   return original
 }
-export function mergeBackup(base:Library,incoming:Library){
+export function mergeBackup(base:Library,incoming:Library,keepSuspected=false){
   const next=structuredClone(base),presetIds=new Map<string,string>(),roundIds=new Map<string,string>()
-  let added=0,skipped=0,conflicts=0
-  function collection<T extends MergeIdentity>(target:T[],source:T[],equal:(a:T,b:T)=>boolean=sameJson){
+  let added=0,skipped=0,conflicts=0,suspected=0
+  function collection<T extends MergeIdentity>(target:T[],source:T[],equal:(a:T,b:T)=>boolean|'suspect'=sameJson){
     const existing=new Map(target.map(item=>[item.id,item]))
     // A returning backup may send our original under the other device's
     // alias. Index only known copies, keeping unrelated records out of lookup.
@@ -227,15 +227,24 @@ export function mergeBackup(base:Library,incoming:Library){
     // the original ID of another (including an ID repaired during parsing).
     const reserved=new Set(source.map(item=>item.id))
     return (item:T)=>{
+      // Prefer any proven match. An old unmarked copy is only a suggestion
+      // and can be reused solely after the user opts in for this preview.
+      let candidate:T|undefined
+      const match=(prior:T,compared:T,expected:T)=>{
+        if(used.has(prior.id))return false
+        const result=equal(compared,expected)
+        if(result==='suspect')candidate??=prior
+        return result===true
+      }
       const direct=existing.get(item.id)
-      if(direct&&!used.has(item.id)&&equal(direct,item))return reuse(direct)
+      if(direct&&match(direct,direct,item))return reuse(direct)
       const original=originalIdentity(item)
       if(original!==item){
         const root=existing.get(original.id)
-        if(root&&!used.has(root.id)&&equal(root,original))return reuse(root)
+        if(root&&match(root,root,original))return reuse(root)
       }
       for(const alias of aliases.get(original.id)??[]){
-        if(!used.has(alias.id)&&equal(originalIdentity(alias),original))return reuse(alias)
+        if(match(alias,originalIdentity(alias),original))return reuse(alias)
       }
       let id=item.id
       if(direct){
@@ -247,10 +256,14 @@ export function mergeBackup(base:Library,incoming:Library){
           if(!prior)break
           // Old backups carry no source. Preserve exact legacy matches,
           // without inferring a common origin from a suffix alone.
-          if(prior.mergeSourceId===undefined&&equal(prior,{...item,id}))return reuse(prior)
+          if(prior.mergeSourceId===undefined&&match(prior,prior,{...item,id}))return reuse(prior)
         }
-        reserved.add(id)
       }
+      if(candidate){
+        suspected++
+        if(keepSuspected)return reuse(candidate)
+      }
+      reserved.add(id)
       const copy=structuredClone(id===item.id?item:{...item,id,mergeSourceId:original.id})
       used.add(id);target.push(copy);added++
       if(id!==item.id)conflicts++
@@ -270,9 +283,16 @@ export function mergeBackup(base:Library,incoming:Library){
     // parent, event history, engine, ledger and all other fields still match.
     if(a.preset.version!==b.preset.version)return false
     const left=linkedPresets.get(a.preset.id),right=linkedPresets.get(b.preset.id)
-    if(!left||!right||mergeSource(left)!==mergeSource(right))return false
+    if(!left||!right)return false
+    const origin=mergeSource(right)
+    const proven=mergeSource(left)===origin
+    // A full, untruncated suffix is possible evidence, never proof. Exclude
+    // an ID explicitly present in the incoming archive as a distinct preset.
+    if(!proven&&(left.mergeSourceId!==undefined||presetIds.has(left.id)||origin===right.id||
+      !left.id.startsWith(origin)||!/^~[1-9][0-9]*$/.test(left.id.slice(origin.length))))return false
     if(roundWithVerifiedPreset(a,left)!==a||roundWithVerifiedPreset(b,right)!==b)return false
-    return sameJson({...a,preset:{...a.preset,id:b.preset.id}},b)
+    if(!sameJson({...a,preset:{...a.preset,id:b.preset.id}},b))return false
+    return proven||'suspect'
   })
   const sourceRounds=new Map(incoming.rounds.map(r=>[r.id,r]))
   for(const round of incoming.rounds){
@@ -294,14 +314,14 @@ export function mergeBackup(base:Library,incoming:Library){
       roundIds.set(r.id,addRound(copy))
     }
   }
-  return {data:next,added,skipped,conflicts}
+  return {data:next,added,skipped,conflicts,suspected}
 }
 
 // Mutate only after the caller has committed to the preview. False instructs
 // the storage transaction to keep both its revision and its recovery point.
-export function applyBackup(target:Library,source:Library,mode:'merge'|'replace'):boolean{
+export function applyBackup(target:Library,source:Library,mode:'merge'|'replace',keepSuspected=false):boolean{
   if(mode==='merge'){
-    const result=mergeBackup(target,source)
+    const result=mergeBackup(target,source,keepSuspected)
     if(!result.added)return false
     // Keep the previous objects, so validating pending changes does not
     // recalculate unrelated historical rounds or replace frozen records.

@@ -246,7 +246,7 @@ export function Photo({initialRound,latest,onApply,onRetain,onCancel}:{initialRo
     {!allReady&&typed>0&&<p className="photo-adjusted">직접 입력한 타수 {typed}개를 보관 중입니다. 다시 읽은 뒤 선수와 홀 번호를 확인하세요.</p>}
     {allReady&&warnings.map(({i,reasons,file,key})=><section key={i} className="photo-adjusted" aria-label="사진 판독 주의">
       <h3>{file} · 판독 주의</h3>
-      <p role="status">{reasons.join(' ')} 원본과 비교하거나 표 전체가 나오도록 정면에서 다시 촬영하세요.</p>
+      <p role="status">{reasons.join(' ')}</p>
       <div className="actions">
         <Btn disabled={working||stale} onClick={()=>showMapping(i)}>영역 다시 잡기</Btn>
         <Btn disabled={working||stale} onClick={()=>picker.current?.click()}>다시 찍은 사진 추가</Btn>

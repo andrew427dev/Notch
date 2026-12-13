@@ -147,3 +147,30 @@ test('unmarked schema 1 conflict copies survive repeated imports and unproven li
   unrelated.presets[0].mergeSourceId='rule'
   assert.equal(mergeBackup(reload(old),unrelated).data.rounds.length,3)
 })
+test('a possible legacy alias requires explicit consent and never hides a different branch or a reserved ID',()=>{
+  const {local,remote}=devices()
+  const old=mergeBackup(local,remote).data
+  delete old.presets[1].mergeSourceId
+  edit(remote,20)
+  const normal=mergeBackup(old,reload(remote))
+  assert.deepEqual([normal.suspected,normal.added,normal.data.rounds.length],[1,2,2])
+  assert.equal(mergeBackup(normal.data,remote).suspected,0)
+  const chosen=mergeBackup(old,reload(remote),true)
+  assert.deepEqual([chosen.suspected,chosen.added,chosen.skipped],[1,1,1])
+  assert.deepEqual(chosen.data.rounds,old.rounds)
+  assert.equal(applyBackup(old,reload(remote),'merge',true),true)
+  assert.deepEqual(old,chosen.data)
+  assert.equal(applyBackup(old,reload(remote),'merge',true),false)
+  for(const amend of [
+    db=>db.rounds[0].events[0].source='다름',
+    db=>db.presets.push({...structuredClone(db.presets[0]),id:'rule~1'}),
+    db=>{db.presets[0].revisions[1].rules=defaults();db.rounds[0].preset.version=2},
+    db=>{db.rounds.push({...structuredClone(db.rounds[0]),id:'parent'});db.rounds[0].previous='parent'}
+  ]){
+    const other=reload(remote)
+    amend(other)
+    const checked=mergeBackup(old,reload(other),true)
+    assert.equal(checked.suspected,0)
+    assert.ok(checked.data.rounds.length>1)
+  }
+})

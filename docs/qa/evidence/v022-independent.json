@@ -1,0 +1,188 @@
+{
+  "candidate": "c2a7b1884ab893d24989faad6fa0608b9c05270f",
+  "runs": [
+    {
+      "version": "0.4.3",
+      "engine": "quick-1.0",
+      "node": "v22.23.2",
+      "seed": 12132004,
+      "sizes": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "lengths": [
+        3,
+        6,
+        9,
+        18
+      ],
+      "samplesPerCombination": 100,
+      "states": 8400,
+      "counts": {
+        "original": 2800,
+        "repriced": 2800,
+        "corrected": 2800,
+        "ratePreviews": 2800,
+        "holePreviews": 2800,
+        "originalsPreserved": 2800,
+        "singleFinals": 2800,
+        "edits": {
+          "nearest": 952,
+          "par": 924,
+          "score": 924
+        },
+        "standard": 1680,
+        "zero": 1680,
+        "maximum": 1680,
+        "handicapApplied": 2224,
+        "doubledHoles": 59077,
+        "holes": 75600,
+        "entries": 820917
+      },
+      "inputsSha256": "073cda796153b241dacd4ee7d2588a19d476c07c773a8f535b0ace16316d4a02",
+      "scriptSha256": "f4b284ea7ed7212b513b13341deb2dc2e17b4218ebbb18414b61b8362b758e28",
+      "sourceSha256": "96123dc3be152c4a343675e5e64d71dd296b50a10627fcc4043d6d1d0e176dc7",
+      "sourceFiles": {
+        "src/engine.ts": "5c22466ef89051d64363ba0235d6e02ae6ce2d91dfbb5287f8c968287c094dbf",
+        "src/engine-v1-0.ts": "e14ea2263cd85cc0695dc22b7f5d007a6283932a4b458d6e066c5d41075b8677",
+        "src/engine-v1.ts": "308c3f9847c18f405970afbee75c492b8d577c774b9826bad2dbb72750caba22",
+        "src/engine-v2-0.ts": "f946252f269b03a92d619d78ee7f86ee267b42264b6676ceaa4b3085e870a1a6",
+        "src/engine-v2-1.ts": "234e0c4cd8803c0a15a8d61e7e606d07f19b1c32286aa40671ff29c69634f6ea",
+        "src/quick-engine.ts": "e78f161bf6f5b904822ab5f390aa80be99d38a2c080828ee1baccd10d461235c",
+        "src/quick-rates.ts": "b4aaed1fcb46bc15d93a81c548f4a91e1a9b64bf15d19c28d7628d0445b52ae1",
+        "src/quick-score.ts": "39d9661c21cbb9fae65b200a9486861618e29b17656a444fac223fe8d85552f4",
+        "src/range-recovery.ts": "9beee1c55ee33f22613b7b333715e0c1aedccec181669fd3c2f80ea629a3ebcb",
+        "src/records.ts": "603e274f77971b9379e4f28349a58318e7127b625086e232dfa22bccd80a7333",
+        "src/round-write.ts": "33dcb7a4862a49962eae053186d4d96f0a434b7708b98cd1d2aa0247b5d5fd38",
+        "src/statistics.ts": "46dcaa3fb163cd221f1f2fff1bec634dd0449b57bc3280a659f2a3260fbab985"
+      }
+    },
+    {
+      "version": "0.4.3",
+      "engine": "quick-1.0",
+      "node": "v22.23.2",
+      "seed": 12132005,
+      "sizes": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "lengths": [
+        3,
+        6,
+        9,
+        18
+      ],
+      "samplesPerCombination": 100,
+      "states": 8400,
+      "counts": {
+        "original": 2800,
+        "repriced": 2800,
+        "corrected": 2800,
+        "ratePreviews": 2800,
+        "holePreviews": 2800,
+        "originalsPreserved": 2800,
+        "singleFinals": 2800,
+        "edits": {
+          "nearest": 952,
+          "par": 924,
+          "score": 924
+        },
+        "standard": 1680,
+        "zero": 1680,
+        "maximum": 1680,
+        "handicapApplied": 2263,
+        "doubledHoles": 58820,
+        "holes": 75600,
+        "entries": 819997
+      },
+      "inputsSha256": "db500f2af8f0ad41efef63ce187c53a8593657d8ca89fb5c0735bb347e94a82b",
+      "scriptSha256": "f4b284ea7ed7212b513b13341deb2dc2e17b4218ebbb18414b61b8362b758e28",
+      "sourceSha256": "96123dc3be152c4a343675e5e64d71dd296b50a10627fcc4043d6d1d0e176dc7",
+      "sourceFiles": {
+        "src/engine.ts": "5c22466ef89051d64363ba0235d6e02ae6ce2d91dfbb5287f8c968287c094dbf",
+        "src/engine-v1-0.ts": "e14ea2263cd85cc0695dc22b7f5d007a6283932a4b458d6e066c5d41075b8677",
+        "src/engine-v1.ts": "308c3f9847c18f405970afbee75c492b8d577c774b9826bad2dbb72750caba22",
+        "src/engine-v2-0.ts": "f946252f269b03a92d619d78ee7f86ee267b42264b6676ceaa4b3085e870a1a6",
+        "src/engine-v2-1.ts": "234e0c4cd8803c0a15a8d61e7e606d07f19b1c32286aa40671ff29c69634f6ea",
+        "src/quick-engine.ts": "e78f161bf6f5b904822ab5f390aa80be99d38a2c080828ee1baccd10d461235c",
+        "src/quick-rates.ts": "b4aaed1fcb46bc15d93a81c548f4a91e1a9b64bf15d19c28d7628d0445b52ae1",
+        "src/quick-score.ts": "39d9661c21cbb9fae65b200a9486861618e29b17656a444fac223fe8d85552f4",
+        "src/range-recovery.ts": "9beee1c55ee33f22613b7b333715e0c1aedccec181669fd3c2f80ea629a3ebcb",
+        "src/records.ts": "603e274f77971b9379e4f28349a58318e7127b625086e232dfa22bccd80a7333",
+        "src/round-write.ts": "33dcb7a4862a49962eae053186d4d96f0a434b7708b98cd1d2aa0247b5d5fd38",
+        "src/statistics.ts": "46dcaa3fb163cd221f1f2fff1bec634dd0449b57bc3280a659f2a3260fbab985"
+      }
+    },
+    {
+      "version": "0.4.3",
+      "engine": "quick-1.0",
+      "node": "v22.23.2",
+      "seed": 12132006,
+      "sizes": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "lengths": [
+        3,
+        6,
+        9,
+        18
+      ],
+      "samplesPerCombination": 100,
+      "states": 8400,
+      "counts": {
+        "original": 2800,
+        "repriced": 2800,
+        "corrected": 2800,
+        "ratePreviews": 2800,
+        "holePreviews": 2800,
+        "originalsPreserved": 2800,
+        "singleFinals": 2800,
+        "edits": {
+          "nearest": 952,
+          "par": 924,
+          "score": 924
+        },
+        "standard": 1680,
+        "zero": 1680,
+        "maximum": 1680,
+        "handicapApplied": 2314,
+        "doubledHoles": 59095,
+        "holes": 75600,
+        "entries": 820313
+      },
+      "inputsSha256": "135dfce5ca36565ab53d68be186526dc8c9caf115c50bce11a44045f047e8ed3",
+      "scriptSha256": "f4b284ea7ed7212b513b13341deb2dc2e17b4218ebbb18414b61b8362b758e28",
+      "sourceSha256": "96123dc3be152c4a343675e5e64d71dd296b50a10627fcc4043d6d1d0e176dc7",
+      "sourceFiles": {
+        "src/engine.ts": "5c22466ef89051d64363ba0235d6e02ae6ce2d91dfbb5287f8c968287c094dbf",
+        "src/engine-v1-0.ts": "e14ea2263cd85cc0695dc22b7f5d007a6283932a4b458d6e066c5d41075b8677",
+        "src/engine-v1.ts": "308c3f9847c18f405970afbee75c492b8d577c774b9826bad2dbb72750caba22",
+        "src/engine-v2-0.ts": "f946252f269b03a92d619d78ee7f86ee267b42264b6676ceaa4b3085e870a1a6",
+        "src/engine-v2-1.ts": "234e0c4cd8803c0a15a8d61e7e606d07f19b1c32286aa40671ff29c69634f6ea",
+        "src/quick-engine.ts": "e78f161bf6f5b904822ab5f390aa80be99d38a2c080828ee1baccd10d461235c",
+        "src/quick-rates.ts": "b4aaed1fcb46bc15d93a81c548f4a91e1a9b64bf15d19c28d7628d0445b52ae1",
+        "src/quick-score.ts": "39d9661c21cbb9fae65b200a9486861618e29b17656a444fac223fe8d85552f4",
+        "src/range-recovery.ts": "9beee1c55ee33f22613b7b333715e0c1aedccec181669fd3c2f80ea629a3ebcb",
+        "src/records.ts": "603e274f77971b9379e4f28349a58318e7127b625086e232dfa22bccd80a7333",
+        "src/round-write.ts": "33dcb7a4862a49962eae053186d4d96f0a434b7708b98cd1d2aa0247b5d5fd38",
+        "src/statistics.ts": "46dcaa3fb163cd221f1f2fff1bec634dd0449b57bc3280a659f2a3260fbab985"
+      }
+    }
+  ]
+}

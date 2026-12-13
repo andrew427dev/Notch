@@ -2,6 +2,12 @@
 
 ## 현재 운영과 비용
 
+Cloudflare Pages `notch`에 0.4.3을 배포했다. [정식 주소](https://notch-ave.pages.dev/) · [고정 주소](https://ed4665a6.notch-ave.pages.dev/) · [v022 명세](releases/v022-notch-043.json) · [배포 검증과 복구](qa/release-0.4.3.md)
+
+[후보](https://github.com/andrew427dev/Notch/actions/runs/49105904065/attempts/1)의 ZIP을 [미리보기](https://e8ec92ad.notch-ave.pages.dev/)에서 확인한 후 같은 파일을 운영에 올렸다. 배포 ZIP SHA-256은 `b606dbb143dee75d47ae1ba62004c98fe18e7f63232b1badeb0dd08f940e5c98`다. 이전 운영 버전은 0.4.0이다. 간편 quick-1.0과 고급 2.1.1, 데이터베이스 스키마 1을 유지한다.
+
+### 0.4.0 배포 이력
+
 Cloudflare Pages 프로젝트 `notch`에 0.4.0을 배포했다. [정식 주소](https://notch-ave.pages.dev/) · [고정 주소](https://0b0572be.notch-ave.pages.dev/) · [v021 명세](releases/v021-notch-040.json)
 
 [후보 빌드](https://github.com/andrew427dev/Notch/actions/runs/48993381297)의 artifact 16625713427에서 꺼낸 `notch-pages.zip`을 [미리보기](https://69a1cbbd.notch-ave.pages.dev/)와 운영에 동일하게 사용했다. 원본 ZIP의 SHA256은 `f64439411d7fa30eb4fc8395ff5c4618fb80435e79a20d611feccc51c5b03746`이다. 서비스 워커 캐시는 `golf-ledger-dc5a285d7df2b671`이다.
@@ -12,7 +18,7 @@ Cloudflare Pages 프로젝트 `notch`에 0.4.0을 배포했다. [정식 주소](
 
 ### 과거 배포 이력
 
-Cloudflare Pages 프로젝트 `notch`의 직전 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [통과한 공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)
+Cloudflare Pages 프로젝트 `notch`의 0.4.0 이전 운영 버전은 0.3.0, 계산 엔진은 2.1.1이다. 배포 ID `be8af3c0-3264-412f-9452-c2b1ee32f865`, ZIP 해시 및 공개 파일 해시는 [v020 릴리스 명세](releases/v020-notch-030.json)에 기록했고 [PR #28](https://github.com/andrew427dev/Notch/pull/28) / `e95a65c`로 병합했다. [운영 앱](https://notch-ave.pages.dev/) · [고정 주소](https://be8af3c0.notch-ave.pages.dev/) · [통과한 공개 재검증2](https://github.com/andrew427dev/Notch/actions/runs/48584142446/attempts/2)
 
 이전 0.2.8은 12월 3일 `ee55392`의 단위·통합 104/104, 브라우저 182/182, 롤백 복원 2/2를 통과한 CI ZIP을 Direct Upload했다. 공개 두 주소의 HTTP 자산·헤더·캐시, 264/264 회귀, 오프라인 재실행·점수 저장·독립 JSON 복원을 통과했다. 이전 v018의 복구용 파일은 [0.2.7 릴리스 초안](https://github.com/andrew427dev/Notch/releases/tag/untagged-4796f2cbb53c11377cbf)에 보관돼 있다.
 

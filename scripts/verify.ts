@@ -186,6 +186,20 @@ for (const [par, strokes, label] of [[3, 1, '파3 홀인원'], [4, 2, '파4 이�
 // A 4타, B 6타, 1타당 1,000원: B가 2,000원 받고 A가 2,000원 낸다.
 check('핸디캡 방향', handicapSettlement([{ hole: 1, par: 4, near: 'none', strokes: [4, 6] }], [2_000, -2_000], 1_000)?.adjustments, [-2_000, 2_000]);
 
+// ── 3명과 8명: 손으로 계산한 정답 ──
+// 3명 파4 3/4/6, 그 홀 적용(2배): 계산용 2/4/6. 기본 A (2+4)×2,000 = +12,000, B 0, C −12,000. 버디 A +10,000, B·C −5,000.
+check('3명 순액', computeRound([{ hole: 1, par: 4, near: 'none', strokes: [3, 4, 6] }], ['A', 'B', 'C'], undefined, 'current').totals, [22_000, -5_000, -17_000]);
+// 8명 파5 4/5×6/7: 계산용 3/5×6/7. 1배 기본 A (2×6+4)×1,000 = +16,000, 가운데 0, H −16,000. 버디 A +35,000, 나머지 −5,000.
+{
+  const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const holes: HoleRecord[] = [{ hole: 1, par: 5, near: 'none', strokes: [4, 5, 5, 5, 5, 5, 5, 7] }];
+  const middle = Array(6).fill(-5_000);
+  check('8명 다음 홀 적용', computeRound(holes, names).totals, [51_000, ...middle, -21_000]);
+  check('8명 그 홀 적용', computeRound(holes, names, undefined, 'current').totals, [67_000, ...middle, -37_000]);
+  // 총타수 A4, 가운데 5, H7. 1타당 1,000원: A −(6+3), 가운데 +1−2, H +3+12.
+  check('8명 핸디캡', handicapSettlement(holes, Array(8).fill(0), 1_000)?.adjustments, [-9_000, ...Array(6).fill(-1_000), 15_000]);
+}
+
 // ── 배판 적용 시점: 같은 기록, 손으로 계산한 정답 ──
 // 홀1 파4 3/4/4/4: A 버디(계산용 2). 1배면 A +6,000, 나머지 −2,000. 2배면 A +12,000, 나머지 −4,000.
 //   버디 보너스(배수 무관) A +15,000, 나머지 −5,000.

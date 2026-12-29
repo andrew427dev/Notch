@@ -15,8 +15,8 @@ interface Props {
   totals: number[];
   names: string[];
   multMode: MultiplierMode;
-  /** 입력 중인 홀의 배수 (라운드 미완료일 때만 의미 있음) */
-  nextMultiplier: 1 | 2;
+  /** 입력 중인 홀의 배수 (라운드 미완료일 때만 의미 있음). 아직 정해지지 않았으면 null */
+  nextMultiplier: 1 | 2 | null;
   nextReasons: string[];
   nextHoleNumber: number | null; // 다음 입력 홀 번호, 라운드 완료 시 null
   onOpenHole: (index: number) => void;
@@ -158,6 +158,8 @@ export function RoundScreen({
           <div className="mt-1.5">
             {roundDone ? (
               <span className="text-sm font-bold text-turf-700">정산 종료</span>
+            ) : nextMultiplier === null ? (
+              <span className="text-sm font-bold text-turf-900/70">타수 확인 후 결정</span>
             ) : (
               <MultiplierChip mult={nextMultiplier} />
             )}

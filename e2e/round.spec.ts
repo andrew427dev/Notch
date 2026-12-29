@@ -65,6 +65,33 @@ test('다음 홀에 적용: 손으로 계산한 금액과 같고 새로고침해
     await expect(page.getByText(won(n) + '원', { exact: true })).toBeVisible();
 });
 
+test('버디 보너스 0원 안내가 배판 적용 시점과 같다', async ({ page }) => {
+  await open(page);
+  await page.getByLabel('버디 보너스').fill('0');
+  await expect(page.getByText('버디 보너스가 0원이어도')).toContainText('다음 홀 2배는 유지');
+  await button(page, '조건이 나온 홀에 적용').click();
+  await expect(page.getByText('버디 보너스가 0원이어도')).toContainText('이 홀 2배는 유지');
+});
+
+test('조건이 나온 홀에 적용: 타수가 잘못된 동안에는 배수를 정하지 않는다', async ({ page }) => {
+  await open(page);
+  await button(page, '조건이 나온 홀에 적용').click();
+  await button(page, '라운드 시작').click();
+  await setStroke(page, 'A', 3);
+  await setStroke(page, 'B', 0);
+  await expect(badge(page)).toHaveCount(0);
+  await expect(page.getByText('타수 확인 후 결정')).toHaveCount(2);
+  await expect(page.getByText('배판 조건 없음')).toHaveCount(0);
+  await setStroke(page, 'B', 4);
+  await expect(page.getByText('타수 확인 후 결정')).toHaveCount(0);
+  await expect(badge(page)).toHaveText('2배');
+  await saveHole(page, 1);
+  await button(page, '1번 홀 상세·정정').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('B 타수', { exact: true }).fill('0');
+  await expect(dialog).toContainText('이 홀 배수 확인 전');
+});
+
 test('조건이 나온 홀에 적용: 입력·점수표·정정 미리보기·저장 금액이 같다', async ({ page }) => {
   await open(page);
   await button(page, '조건이 나온 홀에 적용').click();

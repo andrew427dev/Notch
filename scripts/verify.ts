@@ -11,6 +11,7 @@ import {
   isValidStroke,
   parseStrokeRaw,
   strokeOrNull,
+  handicapSettlement,
   type HoleRecord,
   type Par,
 } from '../src/lib/scoring.ts';
@@ -176,6 +177,14 @@ check('파6 9타 → 2배', computeNextMultiplier({ hole: 1, par: 6, near: 'none
 check('파6 8타 → 1배', computeNextMultiplier({ hole: 1, par: 6, near: 'none', strokes: [8] }, ['A']).multiplier, 1);
 check('파6 5타(버디) → 2배', computeNextMultiplier({ hole: 1, par: 6, near: 'none', strokes: [5] }, ['A']).multiplier, 2);
 check('파6 12타 더블 파', scoreInfo(6, 12)?.title, '더블 파');
+
+// ── 버디(파보다 정확히 1타 적음)만 배판이다. 이글·알바트로스·홀인원은 배판이 아니다 ──
+for (const [par, strokes, label] of [[3, 1, '파3 홀인원'], [4, 2, '파4 이글'], [4, 1, '파4 홀인원'], [5, 3, '파5 이글'], [5, 2, '파5 알바트로스'], [6, 4, '파6 이글']] as const)
+  check(`${label} → 1배`, computeNextMultiplier({ hole: 1, par, near: 'none', strokes: [strokes, par] }, ['A', 'B']).multiplier, 1);
+
+// ── 핸디캡: 총타수가 많은 사람이 차이 1타당 받는다 ──
+// A 4타, B 6타, 1타당 1,000원: B가 2,000원 받고 A가 2,000원 낸다.
+check('핸디캡 방향', handicapSettlement([{ hole: 1, par: 4, near: 'none', strokes: [4, 6] }], [2_000, -2_000], 1_000)?.adjustments, [-2_000, 2_000]);
 
 // ── 배판 적용 시점: 같은 기록, 손으로 계산한 정답 ──
 // 홀1 파4 3/4/4/4: A 버디(계산용 2). 1배면 A +6,000, 나머지 −2,000. 2배면 A +12,000, 나머지 −4,000.

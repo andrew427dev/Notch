@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react';
-import { HANDICAP_RATE, computeNextMultiplier, computeRound, type HoleRecord } from '@/lib/scoring';
+import { HANDICAP_RATE, computeNextMultiplier, computeRound, isCompleteHole, type HoleRecord, type Multiplier } from '@/lib/scoring';
 import { stale, singleTabOnly, loadRound, saveRound, clearRound, makeInitialDraft, withPar, type RoundState } from '@/lib/storage';
 import { SetupScreen, type SetupValues } from '@/components/SetupScreen';
 import { HoleInput } from '@/components/HoleInput';
@@ -141,11 +141,12 @@ export default function App() {
   const nextHoleNumber = roundDone ? null : (state?.holes.length ?? 0) + 1;
 
   // 입력 중인 홀에 적용될 배수와 이유. '조건이 나온 홀' 설정에서는 입력 중인 타수로 바로 정해진다.
-  const nextMult = state && multMode === 'current'
-    ? computeNextMultiplier(state.draft, state.names)
+  // 이때 빠지거나 잘못된 타수가 있으면 배수가 아직 정해지지 않은 것이므로 null로 둔다.
+  const nextMult: { multiplier: Multiplier | null; reasons: string[] } = state && multMode === 'current'
+    ? isCompleteHole(state.draft, state.names) ? computeNextMultiplier(state.draft, state.names) : { multiplier: null, reasons: [] }
     : computed?.results.length
       ? { multiplier: computed.results[computed.results.length - 1].nextMultiplier, reasons: computed.results[computed.results.length - 1].nextReasons }
-      : { multiplier: 1 as const, reasons: [] as string[] };
+      : { multiplier: 1, reasons: [] };
 
   const patch = useCallback((p: Partial<RoundState>) => {
     setState(s => (s ? { ...s, ...p } : s));

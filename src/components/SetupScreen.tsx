@@ -193,7 +193,7 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
           </div>
           {rates ? <p className="mt-2 text-xs text-turf-700">보너스는 상대 한 명당 금액입니다.
               <span className="mt-1 block leading-relaxed">핸디캡은 실제 총타수 차이 1타당 금액입니다. 마지막 홀 저장 후 적용할 수 있어요. 0원은 미사용입니다.</span>
-              {birdie === 0 && <strong className="mt-1 block text-clay-600">버디 보너스가 0원이어도 계산 타수 1타 차감과 다음 홀 2배는 유지됩니다.</strong>}
+              {birdie === 0 && <strong className="mt-1 block text-clay-600">버디 보너스가 0원이어도 계산 타수 1타 차감과 {multMode === 'current' ? '이 홀' : '다음 홀'} 2배는 유지됩니다.</strong>}
               {near === 0 && <strong className="mt-1 block">니어리스트 보너스가 0원이면 선정 기록만 남습니다.</strong>}</p>
             : <div id="amount-error" className="mt-2 text-xs font-bold text-clay-600" role="alert">
                 {rateFields.map(([key,label]) => readRate(amounts[key]) === null && (

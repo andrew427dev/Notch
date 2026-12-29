@@ -135,7 +135,7 @@ export function normalizeNear(par: Par, near: NearStatus, nearPlayer?: string): 
 }
 
 /** 타수와 니어 선택이 모두 확정된 홀에만 금액과 다음 홀 배수를 부여한다. */
-function isCompleteHole(rec: HoleRecord, names: string[]): boolean {
+export function isCompleteHole(rec: HoleRecord, names: string[]): boolean {
   return names.length > 0 && rec.strokes.length === names.length &&
     names.every((_, i) => isValidStroke(rec.strokes[i])) &&
     (rec.near === 'none' || (rec.near === 'selected' && rec.par === 3 &&

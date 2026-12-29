@@ -88,7 +88,7 @@ export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, r
             <div>
               <h2 className="text-base font-black text-turf-800">{record.hole}번 홀 상세·정정</h2>
               <p className="text-xs font-semibold text-clay-600">
-                이 홀 {multiplier}배{isFirstHole && multMode === 'next' ? ' · 첫 홀 고정' : ''} · {touched ? '변경 저장 전' : '상세 보기'}
+                이 홀 {multMode === 'current' && (hasError || nearMissing) ? '배수 확인 전' : `${multiplier}배`}{isFirstHole && multMode === 'next' ? ' · 첫 홀 고정' : ''} · {touched ? '변경 저장 전' : '상세 보기'}
               </p>
             </div>
             <button type="button" className="ml-auto mr-2 min-h-11 shrink-0 rounded-xl bg-turf-600 px-3 text-sm font-bold text-white"

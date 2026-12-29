@@ -12,7 +12,7 @@ interface Props {
   rates: Rates;
   names: string[];
   multMode: MultiplierMode;
-  multiplier: Multiplier; // 이 홀에 적용되는 배수
+  multiplier: Multiplier | null; // 이 홀에 적용되는 배수. 타수를 모두 확인하기 전이면 null
   multiplierReason: string[]; // 2배가 된 이유 (조건이 없으면 비어 있음)
   onDraftChange: (d: HoleRecord) => void;
   onSave: () => void;
@@ -38,7 +38,7 @@ export function HoleInput({ rates, draft, names, multMode, multiplier, multiplie
           <h2 className="text-2xl font-black text-turf-800">{draft.hole}번 홀</h2>
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-turf-900/70">이 홀 배수</span>
-            <MultiplierBadge mult={multiplier} />
+            {multiplier === null ? <span className="text-xs font-bold text-turf-900/70">타수 확인 후 결정</span> : <MultiplierBadge mult={multiplier} />}
           </div>
         </div>
         {multiplier === 2 && multiplierReason.length > 0 && (

@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { HANDICAP_RATE, type Rates, formatPlain, OVER_LIMIT, formatWon, type Par, type Multiplier, type MultiplierMode } from '@/lib/scoring';
+import { LEGACY_HANDICAP_RATE, type Rates, formatPlain, OVER_LIMIT, formatWon, type Par, type Multiplier, type MultiplierMode } from '@/lib/scoring';
 import { FlagIcon } from '@/components/Glyphs';
 
 export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMode: MultiplierMode; onClose: () => void }) {
@@ -28,7 +28,7 @@ export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMod
             {rates.birdie === 0 ? <b>버디 보너스가 0원이어도 타수 보정과 배판은 유지됩니다.</b>
               : <>나머지 각자에게서 <b>{formatPlain(rates.birdie)}원</b>을 받습니다. 니어리스트로도 선정되면 두 보너스를 합산합니다.</>}
           </RuleBlock>
-          <RuleBlock title={multMode === 'current' ? '배판 기준 · 조건이 나온 홀 적용' : '배판 기준 · 다음 홀 적용'}>
+          <RuleBlock title={multMode === 'current' ? '배판 기준 · 현재 홀 적용' : '배판 기준 · 다음 홀 적용'}>
             {multMode === 'current' ? '' : '첫 홀은 1배. 직전 '}홀에 버디가 한 명이라도 있거나, 파3 {OVER_LIMIT[3]}타 · 파4 {OVER_LIMIT[4]}타 · 파5{' '}
             {OVER_LIMIT[5]}타 · 파6 {OVER_LIMIT[6]}타 이상인 사람이 있으면 {multMode === 'current' ? '그' : '이번'} 홀 <b>2배</b>. 여러 조건이 겹쳐도
             최대 2배이며 {multMode === 'current' ? '첫 홀과 마지막 홀에도 적용되고 다음 홀로 이어지지 않습니다.' : '다음 한 홀에만 적용됩니다.'}
@@ -39,7 +39,7 @@ export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMod
           </RuleBlock>
           <RuleBlock title="경기 후 핸디캡">
             {rates.handicap === 0 ? '0원으로 설정해 이번 경기에서는 핸디캡을 적용하지 않습니다.' : <>마지막 홀 저장 후 선택합니다. 모든 참가자를 두 명씩 한 번씩 비교해 실제 총타수가 적은 사람이 많은 사람에게
-            차이 1타당 <b>{formatPlain(rates.handicap ?? HANDICAP_RATE)}원</b>을 줍니다.
+            차이 1타당 <b>{formatPlain(rates.handicap ?? LEGACY_HANDICAP_RATE)}원</b>을 줍니다.
             버디 보정과 배판은 제외하며 동점이면 0원입니다. 타수를 정정하면 조정액도 다시 계산됩니다.</>}
           </RuleBlock>
           <RuleBlock title="스코어 읽는 법">
@@ -131,7 +131,8 @@ export function overLimitHint(par: Par, mode: MultiplierMode): string {
 export function NearestPicker({ names, selected, amount, onPick }: {
   names: string[]; selected?: string | null; amount: number; onPick: (name?: string) => void;
 }) {
-  const columns = names.length === 6 && names.every(n => n.length === 1) ? 'grid-cols-3' : 'grid-cols-2';
+  const short = names.every(n => n.length === 1);
+  const columns = !short ? 'grid-cols-2' : names.length >= 7 ? 'grid-cols-4' : names.length % 3 === 0 ? 'grid-cols-3' : 'grid-cols-2';
   return (
     <section className="rounded-2xl border border-turf-900/10 bg-ivory-50 p-3 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-1">

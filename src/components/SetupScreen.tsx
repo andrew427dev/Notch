@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { HANDICAP_RATE, DEFAULT_RATES, parseRate, formatPlain, formatWon, OVER_LIMIT, defaultAlias, type Par, type Rates, type MultiplierMode } from '@/lib/scoring';
+import { HANDICAP_RATE, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_RATES, parseRate, formatPlain, formatWon, OVER_LIMIT, defaultAlias, type Par, type Rates, type MultiplierMode } from '@/lib/scoring';
 import { LegacyNotice } from '@/components/LegacyNotice';
 import { FlagIcon, ContourLines, NotchMark } from '@/components/Glyphs';
 
@@ -42,10 +42,12 @@ function exceedsSix(name: string) {
 /** 첫 화면: 인원·이름·홀수·기본 파 설정 + 규칙 안내 + 시작 버튼 */
 export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) {
   const [playerCount, setPlayerCount] = useState(4);
-  const [names, setNames] = useState<string[]>(() => [0, 1, 2, 3, 4, 5].map(defaultAlias));
+  // 빈 칸은 기본 이름(A~H)을 쓴다. 인원을 줄였다 늘려도 입력한 이름은 남는다.
+  const [names, setNames] = useState<string[]>(() => Array(MAX_PLAYERS).fill(''));
+  const setName = (i: number, value: string) => setNames(prev => prev.map((n, j) => j === i ? value : n));
   const [totalHoles, setTotalHoles] = useState(18);
   const [par, setPar] = useState<Par>(4);
-  const [multMode, setMultMode] = useState<MultiplierMode>('next');
+  const [multMode, setMultMode] = useState<MultiplierMode>('current');
   const [showRules, setShowRules] = useState(false);
 
   const [amounts, setAmounts] = useState(initialRates);
@@ -54,15 +56,6 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
   const near = readRate(amounts.near);
   const handicap = readRate(amounts.handicap);
   const rates = unit !== null && birdie !== null && near !== null && handicap !== null ? { unit, birdie, near, handicap } : null;
-  const setCount = (n: number) => {
-    setPlayerCount(n);
-    // 별칭을 A~F 자동 제공으로 되돌림(새 인원 포함)
-    setNames(prev => {
-      const next = [...prev];
-      for (let i = 0; i < n; i++) if (!next[i]) next[i] = defaultAlias(i);
-      return next;
-    });
-  };
 
   const finalNames = useMemo(() => {
     const list = names.slice(0, playerCount).map((raw, i) =>
@@ -106,15 +99,15 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
             <h2 className="text-sm font-bold text-turf-800">참가자</h2>
             <span id="alias-hint" className="text-xs text-turf-700">별칭은 1인당 최대 6자</span>
           </div>
-          <div className="mt-2 flex gap-2" role="group" aria-label="참가 인원 선택">
-            {[4, 5, 6].map(n => (
+          <div className="mt-2 flex gap-1.5" role="group" aria-label="참가 인원 선택">
+            {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i).map(n => (
               <button
                 key={n}
                 type="button"
-                onClick={() => setCount(n)}
+                onClick={() => setPlayerCount(n)}
                 aria-pressed={playerCount === n}
                 className={cn(
-                  'min-h-11 flex-1 rounded-xl border-2 text-base font-bold transition-colors',
+                  'min-h-11 min-w-0 flex-1 rounded-xl border-2 text-sm font-bold transition-colors min-[390px]:text-base',
                   playerCount === n
                     ? 'border-turf-600 bg-turf-600 text-ivory-50'
                     : 'border-turf-900/15 bg-white text-turf-800 active:bg-turf-500/10'
@@ -135,17 +128,22 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime-400 text-xs font-bold text-turf-900">
                     {i + 1}
                   </span>
-                  <input
-                    value={names[i]} aria-invalid={invalid} aria-describedby={invalid ? 'alias-hint alias-errors' : 'alias-hint'}
-                    onChange={e => {
-                      const next = [...names];
-                      next[i] = e.target.value;
-                      setNames(next);
-                    }}
-                    placeholder={defaultAlias(i)}
-                    aria-label={`참가자 ${i + 1} 이름`}
-                    className="w-full min-w-0 bg-transparent text-sm font-semibold text-turf-900 outline-none placeholder:text-turf-700"
-                  />
+                  <span className="relative min-w-0 flex-1">
+                    <input
+                      value={names[i]} aria-invalid={invalid} aria-describedby={invalid ? 'alias-hint alias-errors' : 'alias-hint'}
+                      onChange={e => setName(i, e.target.value)}
+                      onBlur={() => { if (!names[i].trim()) setName(i, ''); }}
+                      placeholder={defaultAlias(i)}
+                      aria-label={`참가자 ${i + 1} 이름`}
+                      className="peer w-full min-w-0 bg-transparent text-sm font-semibold text-turf-900 outline-none placeholder:text-transparent"
+                    />
+                    {/* Safari는 placeholder의 움직임을 지원하지 않는 버전이 있어 기본 이름을 따로 그린다. */}
+                    {names[i] === '' && (
+                      <span aria-hidden="true" data-default-name className="pointer-events-none absolute inset-0 flex items-center text-sm font-semibold text-turf-900 transition-opacity duration-200 peer-focus:opacity-35 motion-reduce:transition-none">
+                        {defaultAlias(i)}
+                      </span>
+                    )}
+                  </span>
                 </label>
               );
             })}
@@ -255,6 +253,19 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
             <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-label="배판 적용 시점 선택">
               <button
                 type="button"
+                onClick={() => setMultMode('current')}
+                aria-pressed={multMode === 'current'}
+                className={cn(
+                  'min-h-11 rounded-xl border-2 text-sm font-bold transition-colors',
+                  multMode === 'current'
+                    ? 'border-turf-600 bg-turf-600 text-ivory-50'
+                    : 'border-turf-900/15 bg-white text-turf-800 active:bg-turf-500/10'
+                )}
+              >
+                현재 홀에 적용
+              </button>
+              <button
+                type="button"
                 onClick={() => setMultMode('next')}
                 aria-pressed={multMode === 'next'}
                 className={cn(
@@ -265,19 +276,6 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
                 )}
               >
                 다음 홀에 적용
-              </button>
-              <button
-                type="button"
-                onClick={() => setMultMode('current')}
-                aria-pressed={multMode === 'current'}
-                className={cn(
-                  'min-h-11 rounded-xl border-2 text-sm font-bold transition-colors',
-                  multMode === 'current'
-                    ? 'border-turf-600 bg-turf-600 text-ivory-50'
-                    : 'border-turf-900/15 bg-white text-turf-800 active:bg-turf-500/10'
-                )}
-              >
-                조건이 나온 홀에 적용
               </button>
             </div>
             <p className="mt-1 text-xs text-turf-700">

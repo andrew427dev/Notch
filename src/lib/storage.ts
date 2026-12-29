@@ -1,4 +1,4 @@
-import { changeHolePar, DEFAULT_RATES, isRate, type Rates, type MultiplierMode, isValidStroke, type HoleRecord, type Par } from '@/lib/scoring';
+import { changeHolePar, DEFAULT_RATES, MIN_PLAYERS, MAX_PLAYERS, isRate, type Rates, type MultiplierMode, isValidStroke, type HoleRecord, type Par } from '@/lib/scoring';
 export interface RoundState {
   version: 1 | 2; rates: Rates; handicapApplied?: boolean; startedAt: number; savedAt: number; names: string[];
   par: Par; totalHoles: number; multMode?: MultiplierMode; draft: HoleRecord; holes: HoleRecord[];
@@ -28,7 +28,7 @@ export function loadRound() {
       (h.near === 'none' || (h.near === 'selected' && h.par === 3 &&
         ((pending && !h.nearPlayer) || names.includes(h.nearPlayer ?? ''))));
     if ((p.version !== 1 && p.version !== 2) || ![3,4,5,6].includes(p.par) || !Number.isInteger(n) || n < 1 || n > 18 ||
-        !Array.isArray(names) || names.length < 4 || names.length > 6 ||
+        !Array.isArray(names) || names.length < MIN_PLAYERS || names.length > MAX_PLAYERS ||
         names.some(s => typeof s !== 'string' || !s.trim()) || new Set(names.map(s=>s.trim())).size !== names.length ||
         !Array.isArray(holes) || holes.length > n || !holes.every(h => valid(h)) || !valid(draft,true))
       throw Error();

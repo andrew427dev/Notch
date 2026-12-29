@@ -1,6 +1,14 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
-import {mediaTypes} from './release-assets.mjs'
+function mediaTypes(path){
+  if(path.endsWith('.js'))return ['text/javascript','application/javascript']
+  if(path.endsWith('.css'))return ['text/css']
+  if(path.endsWith('.svg'))return ['image/svg+xml']
+  if(path.endsWith('.png'))return ['image/png']
+  if(path.endsWith('.html'))return ['text/html']
+  if(path.endsWith('.webmanifest'))return ['application/manifest+json','application/json']
+  throw Error('Unknown asset type: '+path)
+}
 const files=(await readdir('dist',{recursive:true,withFileTypes:true})).filter(f=>f.isFile()&&f.name!=='sw.js').map(f=>(f.parentPath+'/'+f.name).replace(/^dist/,'')).sort()
 // Version the navigation cache key as well as the bytes stored under it.
 const hash=createHash('sha256').update(await readFile(new URL(import.meta.url)))

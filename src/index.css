@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: #faf7ef;
+  color: #12240b;
+  font-feature-settings: 'tnum';
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop-in {
+  animation: pop-in 0.18s ease-out;
+}
+
+@keyframes slide-up {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-slide-up {
+  animation: slide-up 0.25s ease-out;
+}
+
+/* 홈 화면에 설치했을 때 기기 아래쪽 안전 영역을 비워 둔다. */
+:root { --host-space: env(safe-area-inset-bottom, 0px); }
+#root {
+  height: calc(100vh - var(--host-space));
+  height: calc(100dvh - var(--host-space));
+  overflow-y: auto;
+  scroll-padding: 68px 0 20px;
+  overscroll-behavior: contain;
+}
+#root:has([role="dialog"]) { overflow: hidden; }
+#root [role="dialog"] { bottom: var(--host-space); }
+#root [role="dialog"] > .overflow-y-auto {
+  max-height: min(92dvh, calc(100% - 12px));
+  overscroll-behavior: contain;
+  scroll-padding: 100px 0 110px;
+  padding-bottom: 0;
+}
+#root [role="dialog"] .sticky.bottom-0 { padding-bottom: 12px; }
+#root [role="alert"].shadow-pop { margin-bottom: var(--host-space); }
+#root button:focus-visible, #root input:focus-visible { outline: 2px solid #628938; outline-offset: 1px; }
+.change-grid {
+  display: grid;
+  grid-template-columns: minmax(42px, .9fr) repeat(3, minmax(0, 1.3fr));
+  gap: 4px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.change-grid > :first-child { text-align: left; }
+
+@media (max-width: 400px) {
+  [role="dialog"] section.overflow-x-auto { padding-inline: 6px; }
+  [role="dialog"] table { min-width: 100%; }
+  [role="dialog"] th, [role="dialog"] td { padding-inline: 2px; }
+  [role="dialog"] td .text-base { font-size: 14px; }
+}
+
+#root [aria-labelledby="reset-title"] > .relative { max-height: 100%; overflow-y: auto; }
+#root [role="dialog"] .sticky.bottom-0 p { overflow-wrap: anywhere; }
+#root [role="dialog"] :focus-visible { scroll-margin-block: 4px; }
+#root [role="dialog"] .overflow-x-auto { overscroll-behavior-inline: contain; }
+#root button:disabled { cursor: not-allowed; }
+@media (max-height: 530px) {
+  #root [role="dialog"] > .overflow-y-auto { scroll-padding: 54px 0 12px; }
+  #root [role="dialog"] .sticky.top-0 { padding-block: 4px; }
+  #root [role="dialog"] .sticky.bottom-0 { position: static; }
+  #root [aria-labelledby="reset-title"] { padding: 8px; }
+}
+@media (max-height: 290px) {
+  #root [role="dialog"] .sticky.top-0 { position: static; }
+  #root [role="dialog"] > .overflow-y-auto { scroll-padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .animate-pop-in, #root .animate-slide-up { animation: none; }
+}

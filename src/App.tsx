@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react';
-import { HANDICAP_RATE, computeNextMultiplier, computeRound, isCompleteHole, type HoleRecord, type Multiplier } from '@/lib/scoring';
+import { LEGACY_HANDICAP_RATE, computeNextMultiplier, computeRound, isCompleteHole, type HoleRecord, type Multiplier } from '@/lib/scoring';
 import { stale, singleTabOnly, loadRound, saveRound, clearRound, makeInitialDraft, withPar, type RoundState } from '@/lib/storage';
 import { SetupScreen, type SetupValues } from '@/components/SetupScreen';
 import { HoleInput } from '@/components/HoleInput';
@@ -287,7 +287,7 @@ export default function App() {
         )}
 
         <RoundScreen
-          handicapRate={state.rates.handicap ?? HANDICAP_RATE}
+          handicapRate={state.rates.handicap ?? LEGACY_HANDICAP_RATE}
           handicapApplied={state.handicapApplied === true}
           onHandicap={apply => {
             if (roundDone && !resetting.current) patch({ handicapApplied: apply });

@@ -6,7 +6,10 @@
 export const UNIT = 1_000;
 export const BONUS = 5_000;
 export type Rates = { unit: number; birdie: number; near: number; handicap?: number };
-export const HANDICAP_RATE = 500;
+/** 새 경기의 경기 후 핸디캡 기본값 */
+export const HANDICAP_RATE = 1_000;
+/** 핸디캡 금액이 저장되지 않은 옛 경기의 금액. 이미 정산한 결과가 바뀌지 않도록 그대로 둔다. */
+export const LEGACY_HANDICAP_RATE = 500;
 export const DEFAULT_RATES: Rates = { unit: UNIT, birdie: BONUS, near: BONUS };
 export const MAX_RATE = 9_999_999;
 export function isRate(n: unknown): n is number {
@@ -96,7 +99,10 @@ export interface PlayerResult {
   net: number; // base + bonusNet
 }
 
-const ALIASES = ['A', 'B', 'C', 'D', 'E', 'F'];
+/** 참가 인원 범위. 저장된 경기를 열 때도 같은 범위로 검사한다. */
+export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 8;
+const ALIASES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 export function defaultAlias(i: number): string {
   return ALIASES[i] ?? `P${i + 1}`;

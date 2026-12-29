@@ -29,6 +29,7 @@ const badge = (page: Page) => page.getByTitle(/^[12]배 홀$/);
 
 /** 검산 스크립트와 같은 세 홀: 파4 3/4/4/4 → 파6 6/6/9/6 → 파4 4/4/4/5 */
 async function playThreeHoles(page: Page) {
+  await button(page, '다음 홀에 적용').click();
   await button(page, '3홀').click();
   await button(page, '라운드 시작').click();
   await setStroke(page, 'A', 3);
@@ -59,23 +60,23 @@ test('다음 홀에 적용: 손으로 계산한 금액과 같고 새로고침해
   await page.reload();
   await expect(page.locator('#launch')).toHaveCount(0);
   await expectTotals(page, [29_000, 1_000, -23_000, -7_000]);
-  // 총타수 A13 B14 C17 D15, 1타당 500원: 적게 친 사람이 많이 친 사람에게 차이만큼 준다.
+  // 총타수 A13 B14 C17 D15, 1타당 1,000원(기본값): 적게 친 사람이 많이 친 사람에게 차이만큼 준다.
   await button(page, '핸디캡 적용').click();
-  for (const n of [29_000 - 3_500, 1_000 - 1_500, -23_000 + 4_500, -7_000 + 500])
+  for (const n of [29_000 - 7_000, 1_000 - 3_000, -23_000 + 9_000, -7_000 + 1_000])
     await expect(page.getByText(won(n) + '원', { exact: true })).toBeVisible();
 });
 
 test('버디 보너스 0원 안내가 배판 적용 시점과 같다', async ({ page }) => {
   await open(page);
   await page.getByLabel('버디 보너스').fill('0');
-  await expect(page.getByText('버디 보너스가 0원이어도')).toContainText('다음 홀 2배는 유지');
-  await button(page, '조건이 나온 홀에 적용').click();
   await expect(page.getByText('버디 보너스가 0원이어도')).toContainText('이 홀 2배는 유지');
+  await button(page, '다음 홀에 적용').click();
+  await expect(page.getByText('버디 보너스가 0원이어도')).toContainText('다음 홀 2배는 유지');
 });
 
-test('조건이 나온 홀에 적용: 타수가 잘못된 동안에는 배수를 정하지 않는다', async ({ page }) => {
+test('현재 홀에 적용: 타수가 잘못된 동안에는 배수를 정하지 않는다', async ({ page }) => {
   await open(page);
-  await button(page, '조건이 나온 홀에 적용').click();
+  await button(page, '현재 홀에 적용').click();
   await button(page, '라운드 시작').click();
   await setStroke(page, 'A', 3);
   await setStroke(page, 'B', 0);
@@ -92,9 +93,9 @@ test('조건이 나온 홀에 적용: 타수가 잘못된 동안에는 배수를
   await expect(dialog).toContainText('이 홀 배수 확인 전');
 });
 
-test('조건이 나온 홀에 적용: 입력·점수표·정정 미리보기·저장 금액이 같다', async ({ page }) => {
+test('현재 홀에 적용: 입력·점수표·정정 미리보기·저장 금액이 같다', async ({ page }) => {
   await open(page);
-  await button(page, '조건이 나온 홀에 적용').click();
+  await button(page, '현재 홀에 적용').click();
   await button(page, '3홀').click();
   await button(page, '라운드 시작').click();
   await expect(badge(page)).toHaveText('1배');
@@ -124,11 +125,11 @@ test('조건이 나온 홀에 적용: 입력·점수표·정정 미리보기·�
   await expectTotals(page, [7_000, 7_000, -17_000, 3_000]);
 
   await button(page, '규칙 보기').click();
-  await expect(page.getByRole('dialog')).toContainText('배판 기준 · 조건이 나온 홀 적용');
+  await expect(page.getByRole('dialog')).toContainText('배판 기준 · 현재 홀 적용');
   await expect(page.getByRole('dialog')).toContainText('파6 9타');
 });
 
-for (const [players, width] of [[4, 390], [6, 360]] as const) {
+for (const [players, width] of [[3, 390], [4, 390], [6, 360], [8, 360]] as const) {
   test(`${players}명 18홀을 ${width}px에서 끝까지 기록하고 초기화한다`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 740 });
@@ -137,7 +138,7 @@ for (const [players, width] of [[4, 390], [6, 360]] as const) {
     await expectNoSideScroll(page);
     await button(page, '라운드 시작').click();
     for (let hole = 1; hole <= 18; hole++) {
-      await setStroke(page, 'ABCDEF'[hole % players], 5);
+      await setStroke(page, 'ABCDEFGH'[hole % players], 5);
       if (hole === 1) await expectNoSideScroll(page);
       await saveHole(page, hole);
     }
@@ -164,4 +165,15 @@ test('적용 시점 설정이 없던 홀셈 기록은 다음 홀 적용으로 �
   await open(page);
   await expect(badge(page)).toHaveText('2배');
   await expectTotals(page, [21_000, -7_000, -7_000, -7_000]);
+});
+
+test('핸디캡 금액이 저장되지 않은 옛 경기는 500원으로 정산한다', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('holsem.round.v1', JSON.stringify({
+    version: 2, rates: { unit: 1000, birdie: 5000, near: 5000 }, startedAt: 1, savedAt: 1,
+    names: ['A', 'B', 'C', 'D'], par: 4, totalHoles: 1,
+    draft: { hole: 2, par: 4, near: 'none', strokes: [4, 4, 4, 4], autoPar: [true, true, true, true] },
+    holes: [{ hole: 1, par: 4, near: 'none', strokes: [4, 4, 4, 5] }],
+  })));
+  await open(page);
+  await expect(page.getByText('1타당 500원', { exact: true })).toBeVisible();
 });

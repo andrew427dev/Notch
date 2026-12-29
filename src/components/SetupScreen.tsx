@@ -122,24 +122,25 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
               const invalid = finalNames.invalid.has(i + 1);
               return (
                 <label key={i} className={cn(
-                  'flex items-center gap-2 rounded-xl border bg-white px-3 py-2',
+                  'flex items-center gap-1.5 rounded-xl border bg-white px-2 py-2',
                   invalid ? 'border-clay-500' : 'border-turf-900/10'
                 )}>
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime-400 text-xs font-bold text-turf-900">
                     {i + 1}
                   </span>
                   <span className="relative min-w-0 flex-1">
+                    {/* 글자가 16px보다 작으면 iPhone이 칸을 누를 때 화면을 확대한다. */}
                     <input
                       value={names[i]} aria-invalid={invalid} aria-describedby={invalid ? 'alias-hint alias-errors' : 'alias-hint'}
                       onChange={e => setName(i, e.target.value)}
                       onBlur={() => { if (!names[i].trim()) setName(i, ''); }}
                       placeholder={defaultAlias(i)}
                       aria-label={`참가자 ${i + 1} 이름`}
-                      className="peer w-full min-w-0 bg-transparent text-sm font-semibold text-turf-900 outline-none placeholder:text-transparent"
+                      className="peer block w-full min-w-0 bg-transparent text-base tracking-tight font-semibold text-turf-900 outline-none placeholder:text-transparent"
                     />
                     {/* Safari는 placeholder의 움직임을 지원하지 않는 버전이 있어 기본 이름을 따로 그린다. */}
                     {names[i] === '' && (
-                      <span aria-hidden="true" data-default-name className="pointer-events-none absolute inset-0 flex items-center text-sm font-semibold text-turf-900 transition-opacity duration-200 peer-focus:opacity-35 motion-reduce:transition-none">
+                      <span aria-hidden="true" data-default-name className="pointer-events-none absolute inset-0 flex items-center text-base tracking-tight font-semibold text-turf-900 transition-opacity duration-200 peer-focus:opacity-35 motion-reduce:transition-none">
                         {defaultAlias(i)}
                       </span>
                     )}
@@ -171,8 +172,8 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
               return <label key={key} className="min-w-0 text-xs font-bold tracking-tight text-turf-700">
                 {label}
                 <input aria-label={label} inputMode="numeric" autoComplete="off" aria-invalid={amount === null}
-                  className={cn('mt-1 h-11 w-full min-w-0 rounded-xl border-2 bg-white px-1 text-center font-bold tabular-nums text-turf-900 outline-none focus:border-turf-600',
-                    display.length > 7 ? 'text-xs' : 'text-base', amount === null ? 'border-clay-500' : 'border-turf-900/15')}
+                  className={cn('mt-1 h-11 w-full min-w-0 rounded-xl border-2 bg-white px-1 text-center text-base font-bold tabular-nums text-turf-900 outline-none focus:border-turf-600',
+                    amount === null ? 'border-clay-500' : 'border-turf-900/15')}
                   aria-describedby={amount === null ? 'amount-error' : undefined}
                   value={display}
                   onPaste={e => {

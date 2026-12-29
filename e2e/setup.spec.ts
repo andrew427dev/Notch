@@ -116,3 +116,24 @@ for (const players of [3, 7, 8]) test(`${players}명 긴 이름으로 시작하�
   await expect(page.getByText('합계 0원 확인')).toBeVisible();
   expect((await saved(page)).names).toEqual(names);
 });
+
+test('입력 칸은 iPhone이 확대하지 않는 16px 이상이고 긴 값도 잘리지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await button(page, '8명').click();
+  const names = Array.from({ length: 8 }, (_, i) => `홍길동선생${'가나다라마바사아'[i]}`);
+  for (const [i, name] of names.entries()) await nameField(page, i + 1).fill(name);
+  const amounts = ['타당 금액', '버디 보너스', '니어리스트 보너스', '경기 후 핸디캡'];
+  for (const label of amounts) await page.getByLabel(label, { exact: true }).fill('9,999,999');
+  const check = () => page.locator('input').evaluateAll(inputs => (inputs as HTMLInputElement[]).map(input => ({
+    label: input.getAttribute('aria-label'), size: parseFloat(getComputedStyle(input).fontSize), cut: input.scrollWidth - input.clientWidth,
+  })));
+  const setup = await check();
+  expect(setup).toHaveLength(12);
+  for (const input of setup) { expect(input.size, input.label!).toBeGreaterThanOrEqual(16); expect(input.cut, input.label!).toBeLessThanOrEqual(0); }
+  await button(page, '라운드 시작').click();
+  for (const name of names) await page.getByLabel(`${name} 타수`, { exact: true }).fill('20');
+  const round = await check();
+  expect(round).toHaveLength(8);
+  for (const input of round) { expect(input.size, input.label!).toBeGreaterThanOrEqual(16); expect(input.cut, input.label!).toBeLessThanOrEqual(0); }
+});

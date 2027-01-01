@@ -1,4 +1,4 @@
-import { useState, type FocusEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { changeHolePar, setScore, strokeOrNull, formatPlain, type Rates, type HoleRecord, type Par, type Multiplier, type MultiplierMode } from '@/lib/scoring';
 import { FlagIcon } from '@/components/Glyphs';
@@ -32,13 +32,15 @@ export function HoleInput({ rates, draft, names, multMode, underParDouble, multi
   const untouched = allValid && names.every((_, i) => draft.autoPar?.[i]);
   const changePar = (par: Par) => onDraftChange(changeHolePar(draft, par));
 
-  // 키보드로 고른 칸을 스스로 보이게 옮기지 않는 브라우저에서도 저장 버튼에 가리지 않게 한다.
-  const reveal = (e: FocusEvent<HTMLElement>) => {
-    if (e.target.matches(':focus-visible') && !e.target.closest('[data-save-bar]')) e.target.scrollIntoView({ block: 'nearest' });
+  // 탭으로 고른 칸을 스스로 보이게 옮기지 않는 브라우저에서도 저장 버튼에 가리지 않게 한다.
+  // 초점을 기준으로 하면 다른 창에서 돌아올 때도 화면이 튀므로, 이 화면에서 누른 탭 키만 본다(Ctrl·Cmd+Tab은 창 전환).
+  const reveal = (e: KeyboardEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement;
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !el.closest('[data-save-bar]')) el.scrollIntoView({ block: 'nearest' });
   };
 
   return (
-    <div className="animate-slide-up" onFocus={reveal}>
+    <div className="animate-slide-up" onKeyUp={reveal}>
       {/* 홀 헤더 */}
       <section className="rounded-2xl border border-turf-900/10 bg-ivory-50 p-3 shadow-card">
         <div className="flex items-center justify-between">

@@ -280,6 +280,11 @@ check('파4 8타', scoreInfo(4, 8)?.title, '더블 파');
 check('파4 8타 상대 타수', scoreInfo(4, 8)?.alias, '쿼드러플 보기');
 check('파5 9타', scoreInfo(5, 9)?.title, '쿼드러플 보기');
 check('지운 칸', scoreInfo(4, null), null);
+check('파6 홀인원은 따로 부르는 이름이 없다', scoreInfo(6, 1)?.full, '홀인원 · −5');
+check('파5 홀인원', scoreInfo(5, 1)?.full, '홀인원 · 콘도르 · −4');
+check('파3 홀인원', scoreInfo(3, 1)?.full, '홀인원 · 이글 · −2');
+check('파6 12타', scoreInfo(6, 12)?.full, '더블 파 · +6');
+check('파4 9타', scoreInfo(4, 9)?.full, '5오버파 · +5');
 
 if (failures) {
   console.error(`\n${failures}개 검산 실패`);

@@ -7,10 +7,10 @@ async function open(page: Page) {
   await page.goto('/');
   await expect(page.locator('#launch')).toHaveCount(0);
 }
-/** 누적 순액 영역의 금액을 순서대로 확인한다. */
+/** 맨 위 정산 카드의 큰 금액을 순서대로 확인한다. 제목은 경기 상태에 따라 바뀐다. */
 async function expectTotals(page: Page, totals: number[]) {
-  const section = page.locator('section', { has: page.getByRole('heading', { name: '개인별 누적 순액' }) });
-  const amounts = section.locator('.space-y-1\\.5 > div > span:last-child');
+  const section = page.locator('section', { has: page.getByRole('heading', { name: /^(개인별 누적 순액|경기 정산|최종 정산)$/ }) });
+  const amounts = section.locator('.space-y-1\\.5 > div > span.font-mono');
   await expect(amounts).toHaveText(totals.map(n => won(n) + '원'));
 }
 async function expectNoSideScroll(page: Page) {
@@ -70,9 +70,8 @@ test('다음 홀에 적용: 손으로 계산한 금액과 같고 새로고침해
   await expect(page.locator('#launch')).toHaveCount(0);
   await expectTotals(page, [29_000, 1_000, -23_000, -7_000]);
   // 총타수 A13 B14 C17 D15, 1타당 1,000원(기본값): 적게 친 사람이 많이 친 사람에게 차이만큼 준다.
-  await button(page, '핸디캡 적용').click();
-  for (const n of [29_000 - 7_000, 1_000 - 3_000, -23_000 + 9_000, -7_000 + 1_000])
-    await expect(page.getByText(won(n) + '원', { exact: true })).toBeVisible();
+  await button(page, '핸디캡 적용하고 최종 금액 보기').click();
+  await expectTotals(page, [29_000 - 7_000, 1_000 - 3_000, -23_000 + 9_000, -7_000 + 1_000]);
 });
 
 test('버디 보너스 0원 안내는 규칙 설명에만 있다', async ({ page }) => {
@@ -158,9 +157,9 @@ for (const [players, width] of [[3, 390], [4, 390], [6, 360], [8, 360]] as const
       await saveHole(page, hole);
     }
     await expect(page.getByText('18홀 완료')).toBeVisible();
-    await button(page, '핸디캡 적용').click();
-    await expect(page.getByText('핸디캡 적용 후 순액')).toBeVisible();
-    await expect(page.getByText('합계 0원 확인')).toHaveCount(2);
+    await button(page, '핸디캡 적용하고 최종 금액 보기').click();
+    await expect(page.getByRole('heading', { name: '최종 정산' })).toBeVisible();
+    await expect(page.getByText('합계 0원 확인')).toHaveCount(1);
     await expectNoSideScroll(page);
     await button(page, '18번 홀 상세·정정').click();
     await expectNoSideScroll(page);
@@ -192,7 +191,7 @@ test('핸디캡 금액이 저장되지 않은 옛 경기는 500원으로 정산�
     holes: [{ hole: 1, par: 4, near: 'none', strokes: [4, 4, 4, 5] }],
   })));
   await open(page);
-  await expect(page.getByText('1타당 500원', { exact: true })).toBeVisible();
+  await expect(page.getByText('핸디캡 1타당 500원')).toBeVisible();
 });
 
 // 손으로 계산한 정답: 4명, 1타 1,000원, 버디 보너스 0원(기본값), 현재 홀 적용.
@@ -262,9 +261,8 @@ test('새 경기는 버디 이상이면 모두 배판이고 정정하면 배수�
   // 남은 홀까지 기록하고 핸디캡을 적용한다. 총타수 A 28, 나머지 36: A −8,000×3, 나머지 +8,000.
   await page.keyboard.press('Escape');
   for (let hole = 5; hole <= 9; hole++) await saveHole(page, hole);
-  await button(page, '핸디캡 적용').click();
-  await expect(page.getByText('+30,000원', { exact: true })).toBeVisible();
-  await expect(page.getByText('−10,000원', { exact: true })).toHaveCount(3);
+  await button(page, '핸디캡 적용하고 최종 금액 보기').click();
+  await expectTotals(page, [30_000, -10_000, -10_000, -10_000]);
 });
 
 test('새 경기에서 다음 홀에 적용하면 이글 다음 홀만 2배다', async ({ page }) => {
@@ -298,8 +296,8 @@ for (const totalHoles of [3, 6]) test(`0.6.1에서 시작한 ${totalHoles}홀 �
   await expect(page.getByRole('dialog')).toContainText('홀에 버디가 한 명이라도 있거나');
   await expect(page.getByRole('dialog')).not.toContainText('버디 이상');
   await page.keyboard.press('Escape');
-  await button(page, '핸디캡 적용').click();
-  await expect(page.getByText('핸디캡 적용 후 순액')).toBeVisible();
+  await button(page, '핸디캡 적용하고 최종 금액 보기').click();
+  await expect(page.getByRole('heading', { name: '최종 정산' })).toBeVisible();
   expect(await page.evaluate(() => 'underParDouble' in JSON.parse(localStorage.getItem('holsem.round.v1')!))).toBe(false);
 });
 

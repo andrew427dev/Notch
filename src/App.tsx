@@ -293,6 +293,7 @@ export default function App() {
         <RoundScreen
           handicapRate={state.rates.handicap ?? LEGACY_HANDICAP_RATE}
           handicapApplied={state.handicapApplied === true}
+          saveLocked={saveLocked}
           onHandicap={apply => {
             if (roundDone && !resetting.current) patch({ handicapApplied: apply });
           }}

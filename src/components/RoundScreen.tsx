@@ -7,6 +7,8 @@ import { FlagIcon } from '@/components/Glyphs';
 interface Props {
   handicapRate: number;
   handicapApplied: boolean;
+  /** 홀을 저장한 직후. 저장을 두 번 누른 것이 핸디캡 적용으로 들어가지 않게 한다. */
+  saveLocked: boolean;
   onHandicap: (apply: boolean) => void;
   records: HoleRecord[];
   revision: ReactNode;
@@ -26,7 +28,7 @@ interface Props {
 
 /** 진행 중 라운드 화면: 누적 순액 + 배수 안내 + 점수표 */
 export function RoundScreen({
-  records, revision, results, saveStatus, handicapRate, handicapApplied, onHandicap,
+  records, revision, results, saveStatus, handicapRate, handicapApplied, saveLocked, onHandicap,
   totals,
   names,
   multMode,
@@ -106,7 +108,7 @@ export function RoundScreen({
         </p>
         {usesHandicap && (settlement ? (
           <>
-            <button type="button" onClick={() => onHandicap(!handicapApplied)}
+            <button type="button" disabled={saveLocked} onClick={() => onHandicap(!handicapApplied)}
               className={cn('mt-3 min-h-12 w-full rounded-xl border text-sm font-black',
                 handicapApplied ? 'border-ivory-50/40 text-ivory-50' : 'border-lime-400 bg-lime-400 text-turf-900')}>
               {handicapApplied ? '핸디캡 적용 취소' : '핸디캡 적용하고 최종 금액 보기'}

@@ -53,7 +53,10 @@ export function HoleInput({ rates, draft, names, multMode, underParDouble, multi
             <ParPicker value={draft.par} onChange={changePar} compact />
           </div>
         </div>
-        <p className="mt-1 text-xs text-turf-900/70">{lastHole && multMode === 'next' ? '마지막 홀' : doubleHint(draft.par, multMode, underParDouble)} · 버디는 계산 타수 1타 차감</p>
+        <div className="mt-1 break-keep text-xs text-turf-900/70">
+          <p>{lastHole && multMode === 'next' ? '마지막 홀' : doubleHint(draft.par, multMode, underParDouble)}</p>
+          <p>버디는 계산 타수 1타 차감</p>
+        </div>
       </section>
 
       {/* 타수 입력 (원문 기반) */}

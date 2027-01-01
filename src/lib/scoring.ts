@@ -64,7 +64,8 @@ export function scoreInfo(par: Par, strokes: number | null) {
     d === -1 ? '버디' : d === 0 ? '파' : d === 1 ? '보기' : d === 2 ? '더블 보기' :
     d === 3 ? '트리플 보기' : d === 4 ? '쿼드러플 보기' : d + '오버파';
   const title = strokes === 1 ? '홀인원' : strokes === par * 2 ? '더블 파' : label;
-  const alias = title !== label && d <= 4 ? label : '';
+  // 이름이 있는 차이(−4~+4)만 함께 적는다. 파6 홀인원(−5)에는 따로 부르는 이름이 없다.
+  const alias = title !== label && Math.abs(d) <= 4 ? label : '';
   return { title, alias, diff, full: [title, alias, diff].filter(Boolean).join(' · ') };
 }
 

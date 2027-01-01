@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn';
 import { LEGACY_HANDICAP_RATE, type Rates, formatPlain, OVER_LIMIT, formatWon, type Par, type Multiplier, type MultiplierMode } from '@/lib/scoring';
 import { FlagIcon } from '@/components/Glyphs';
 
-export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMode: MultiplierMode; onClose: () => void }) {
+export function RulesSheet({ rates, multMode, underParDouble, onClose }: { rates: Rates; multMode: MultiplierMode; underParDouble: boolean; onClose: () => void }) {
   const pair = 2 * rates.unit + rates.birdie;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label="정산 규칙">
@@ -25,11 +25,11 @@ export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMod
           </RuleBlock>
           <RuleBlock title="버디">
             실제 타수가 파보다 한 타 적으면 계산 타수를 한 타 더 줄이고 {multMode === 'current' ? '그' : '다음'} 홀은 2배가 됩니다.{' '}
-            {rates.birdie === 0 ? <b>버디 보너스가 0원이어도 타수 보정과 배판은 유지됩니다.</b>
+            {rates.birdie === 0 ? '버디 보너스가 0원이어도 타수 보정과 배판은 유지됩니다.'
               : <>나머지 각자에게서 <b>{formatPlain(rates.birdie)}원</b>을 받습니다. 니어리스트로도 선정되면 두 보너스를 합산합니다.</>}
           </RuleBlock>
           <RuleBlock title={multMode === 'current' ? '배판 기준 · 현재 홀 적용' : '배판 기준 · 다음 홀 적용'}>
-            {multMode === 'current' ? '' : '첫 홀은 1배. 직전 '}홀에 버디가 한 명이라도 있거나, 파3 {OVER_LIMIT[3]}타 · 파4 {OVER_LIMIT[4]}타 · 파5{' '}
+            {multMode === 'current' ? '' : '첫 홀은 1배. 직전 '}홀에 {underParDouble ? '버디 이상(버디·이글·알바트로스·콘도르·홀인원)이' : '버디가'} 한 명이라도 있거나, 파3 {OVER_LIMIT[3]}타 · 파4 {OVER_LIMIT[4]}타 · 파5{' '}
             {OVER_LIMIT[5]}타 · 파6 {OVER_LIMIT[6]}타 이상인 사람이 있으면 {multMode === 'current' ? '그' : '이번'} 홀 <b>2배</b>. 여러 조건이 겹쳐도
             최대 2배이며 {multMode === 'current' ? '첫 홀과 마지막 홀에도 적용되고 다음 홀로 이어지지 않습니다.' : '다음 한 홀에만 적용됩니다.'}
           </RuleBlock>
@@ -45,6 +45,7 @@ export function RulesSheet({ rates, multMode, onClose }: { rates: Rates; multMod
           <RuleBlock title="스코어 읽는 법">
             실제 타수와 파의 차이를 표시합니다. 한 타에 넣으면 홀인원, 파의 두 배를 치면 더블 파입니다.
             실제 타수가 파보다 정확히 한 타 적을 때만 버디 보정과 버디 보너스가 적용됩니다.
+            {underParDouble && ' 이글 이상은 배판만 적용됩니다.'}
           </RuleBlock>
           <RuleBlock title="적용 예시">
             <ul className="ml-4 list-disc space-y-1">
@@ -121,9 +122,9 @@ export function MultiplierBadge({ mult }: { mult: Multiplier }) {
   );
 }
 
-/** 배판 기준 안내 문구 */
-export function overLimitHint(par: Par, mode: MultiplierMode): string {
-  return `파${par} ${OVER_LIMIT[par]}타 이상이면 ${mode === 'current' ? '이' : '다음'} 홀 2배`;
+/** 홀 입력 화면의 배판 조건 안내 */
+export function doubleHint(par: Par, mode: MultiplierMode, underParDouble: boolean): string {
+  return `${underParDouble ? '버디 이상이나 ' : ''}파${par} ${OVER_LIMIT[par]}타 이상이면 ${mode === 'current' ? '이' : '다음'} 홀 2배`;
 }
 
 

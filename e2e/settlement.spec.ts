@@ -31,6 +31,7 @@ test('끝난 경기는 핸디캡 적용 전후로 제목, 큰 금액, 버튼이 
     await expect(live).toContainText('핸디캡 적용 전 금액입니다.');
     await expect(details).toHaveCount(0);
     // 키보드로 눌러도 같은 버튼에 머문다.
+    await expect(button(page, APPLY)).toBeEnabled();
     await button(page, APPLY).focus();
     await page.keyboard.press('Enter');
     await expectCard(page, '최종 정산', finalTotals, CANCEL);
@@ -65,6 +66,27 @@ test('끝난 경기는 핸디캡 적용 전후로 제목, 큰 금액, 버튼이 
   await expectCard(page, '최종 정산', [21_000, -3_000, -15_000, -3_000], CANCEL);
   await button(page, CANCEL).click();
   await expectCard(page, '경기 정산', [27_000, -1_000, -25_000, -1_000], APPLY);
+});
+
+test('마지막 홀 저장을 두 번 눌러도 핸디캡이 적용되지 않는다', async ({ page }) => {
+  const names = longNames.slice(0, 7);
+  await openRound(page, { names, totalHoles: 1 });
+  await button(page, '1번 홀 저장').evaluate((save: HTMLElement, label) => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    save.click();
+    for (const at of [100, 600, 1100]) setTimeout(() => {
+      const apply = [...document.querySelectorAll('button')].find(b => b.textContent === label)!;
+      seen.push(apply.disabled ? '잠김' : '가능');
+      apply.click();
+    }, at);
+  }, APPLY);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['잠김', '잠김', '잠김']);
+  await expect(button(page, APPLY)).toBeEnabled();
+  await expect(page.getByText('1번 홀 저장 완료')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('holsem.round.v1')!).handicapApplied)).toBeUndefined();
+  await button(page, APPLY).click();
+  await expectCard(page, '최종 정산', names.map(() => 0), CANCEL);
 });
 
 test('핸디캡 0원인 경기는 끝나면 바로 최종 정산이다', async ({ page }) => {

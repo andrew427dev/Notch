@@ -51,6 +51,8 @@ input[type='number'] {
   scroll-padding: 68px 0 20px;
   overscroll-behavior: contain;
 }
+/* 화면 아래에 붙는 저장 버튼 영역(약 99px)에 선택한 칸이 가리지 않게 한다. */
+#root:has([data-save-bar]) { scroll-padding-bottom: 112px; }
 #root:has([role="dialog"]) { overflow: hidden; }
 #root [role="dialog"] { bottom: var(--host-space); }
 #root [role="dialog"] > .overflow-y-auto {
@@ -86,6 +88,8 @@ input[type='number'] {
 #root [role="dialog"] .overflow-x-auto { overscroll-behavior-inline: contain; }
 #root button:disabled { cursor: not-allowed; }
 @media (max-height: 530px) {
+  #root [data-save-bar] { position: static; }
+  #root:has([data-save-bar]) { scroll-padding-bottom: 20px; }
   #root [role="dialog"] > .overflow-y-auto { scroll-padding: 54px 0 12px; }
   #root [role="dialog"] .sticky.top-0 { padding-block: 4px; }
   #root [role="dialog"] .sticky.bottom-0 { position: static; }

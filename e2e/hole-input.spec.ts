@@ -105,9 +105,10 @@ test('실제로 두 번 눌러도 한 홀만, 모두 파인 홀도 한 번에 �
   expect(await savedHoles(page)).toHaveLength(2);
 });
 
-test('탭으로 옮긴 칸이 머리글이나 저장 버튼에 가리지 않는다', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 664 });
+for (const [width, size] of [[390, 100], [390, 150], [390, 200], [320, 150], [320, 200]]) test(`폭 ${width}px, 글자 크기 ${size}%에서 탭으로 옮긴 칸이 머리글이나 저장 버튼에 가리지 않는다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 664 });
   await openRound(page, { names: longNames });
+  await page.evaluate(percent => { document.documentElement.style.fontSize = `${percent}%`; }, size);
   const fields = page.locator('input');
   await expect(fields).toHaveCount(8);
   const clear = () => page.evaluate(() => {
@@ -132,6 +133,23 @@ test('탭으로 옮긴 칸이 머리글이나 저장 버튼에 가리지 않는�
   expect(await walk('Shift+Tab', `${longNames[0]} 타수`)).toContain(`${longNames[0]} 타수`);
 });
 
+test('타수 칸을 고른 채 내려간 뒤 다른 창에서 돌아와도 화면이 튀지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openRound(page, { names: longNames });
+  await page.locator('input').nth(1).focus();
+  const before = await page.locator('#root').evaluate(root => { root.scrollTo(0, root.scrollHeight); return root.scrollTop; });
+  expect(before).toBeGreaterThan(500);
+  // 돌아오면 브라우저가 같은 칸에 스크롤 없이 초점을 다시 준다. Ctrl+Tab으로 오면 Tab을 떼는 신호도 들어온다.
+  await page.locator('input').nth(1).evaluate((el: HTMLInputElement) => {
+    el.blur();
+    el.focus({ preventScroll: true });
+    el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', ctrlKey: true, bubbles: true }));
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator('input').nth(1)).toBeFocused();
+  expect(await page.locator('#root').evaluate(root => root.scrollTop)).toBe(before);
+});
+
 test('높이가 낮은 화면에서는 저장 버튼 고정을 푼다', async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   await openRound(page);
@@ -140,7 +158,7 @@ test('높이가 낮은 화면에서는 저장 버튼 고정을 푼다', async ({
   await expect(page.locator('#root')).toHaveCSS('scroll-padding-bottom', '20px');
   await page.setViewportSize({ width: 390, height: 664 });
   await expect(bar).toHaveCSS('position', 'sticky');
-  await expect(page.locator('#root')).toHaveCSS('scroll-padding-bottom', '112px');
+  await expect(page.locator('#root')).toHaveCSS('scroll-padding-bottom', '128px');
 });
 
 for (const width of [320, 360, 390, 430]) test(`폭 ${width}px에서 8명의 긴 별칭과 저장 버튼 영역이 넘치거나 잘리지 않는다`, async ({ page }) => {

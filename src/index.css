@@ -51,8 +51,8 @@ input[type='number'] {
   scroll-padding: 68px 0 20px;
   overscroll-behavior: contain;
 }
-/* 화면 아래에 붙는 저장 버튼 영역(약 99px)에 선택한 칸이 가리지 않게 한다. */
-#root:has([data-save-bar]) { scroll-padding-bottom: 112px; }
+/* 선택한 칸이 머리글이나 화면 아래에 붙는 저장 버튼 영역(약 6rem, 큰 글자에서 안내가 두 줄이면 7rem)에 가리지 않게 한다. */
+#root:has([data-save-bar]) { scroll-padding-block: 4.25rem 8rem; }
 #root:has([role="dialog"]) { overflow: hidden; }
 #root [role="dialog"] { bottom: var(--host-space); }
 #root [role="dialog"] > .overflow-y-auto {

@@ -42,100 +42,81 @@ export function RoundScreen({
   const balanced = totals.length === names.length && totals.every(Number.isSafeInteger) && total === 0;
   const roundDone = nextHoleNumber === null;
   const settlement = roundDone && balanced ? handicapSettlement(records, totals, handicapRate) : null;
-  const largeAmounts = totals.some(amount => Math.abs(amount) >= 1_000_000);
+  const usesHandicap = roundDone && handicapRate > 0;
+  const applied = usesHandicap && handicapApplied ? settlement : null;
+  // 계산을 확인하지 못했거나 핸디캡이 남았으면 최종 금액이라고 하지 않는다.
+  const isFinal = settlement !== null && (!usesHandicap || applied !== null);
+  const amounts = applied ? applied.final : totals;
+  const largeAmounts = amounts.some(amount => Math.abs(amount) >= 1_000_000);
   const saveMessage = saveStatus === 'saved' ? '저장 완료' : saveStatus === 'pending' ? '저장 중' : '저장 실패';
 
   return (
     <div className="animate-slide-up space-y-3">
-      {/* 누적 순액 */}
+      {/* 경기 중에는 누적 순액, 끝나면 정산 금액 */}
       <section className="rounded-2xl border border-turf-900/10 bg-turf-700 p-4 text-ivory-50 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-bold">
             <FlagIcon className="h-4 w-4 text-lime-400" />
-            개인별 누적 순액
+            {!roundDone ? '개인별 누적 순액' : isFinal ? '최종 정산' : '경기 정산'}
           </h2>
           <span className="rounded-full bg-ivory-50/10 px-2 py-0.5 text-xs font-semibold text-lime-300">
             {!lastSaved ? '입력 대기' : balanced ? '합계 0원 확인' : '합계 확인 필요'}
           </span>
         </div>
-        {roundDone && handicapRate > 0 && (
-          <p className="mt-1 text-xs font-semibold text-lime-300">핸디캡 적용 전{handicapApplied && ' · 최종 순액은 아래에서 확인하세요.'}</p>
-        )}
-        <div className="mt-2.5 space-y-1.5">
-          {names.map((name, i) => (
-            <div key={name + i} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-ivory-50/10 px-3 py-2">
-              <span className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-bold">
-                <span className={cn("flex shrink-0 items-center justify-center bg-lime-400 text-sm font-black text-turf-900", name.length > 1 ? "max-w-[6.25rem] break-all rounded-lg px-2 py-1" : "h-7 w-7 rounded-full")}>
-                  {name}
+        {/* 핸디캡을 적용하거나 취소하면 바뀐 금액을 이름과 함께 통째로 읽는다. */}
+        <div aria-live={usesHandicap ? 'polite' : undefined} aria-atomic={usesHandicap || undefined}>
+          {usesHandicap && (
+            <p className="mt-1 text-xs font-semibold text-lime-300">{applied ? '핸디캡까지 적용한 금액입니다.' : '핸디캡 적용 전 금액입니다.'}</p>
+          )}
+          <div className="mt-2.5 space-y-1.5">
+            {names.map((name, i) => (
+              <div key={name + i} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-ivory-50/10 px-3 py-2">
+                <span className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-bold">
+                  <span className={cn("flex shrink-0 items-center justify-center bg-lime-400 text-sm font-black text-turf-900", name.length > 1 ? "max-w-[6.25rem] break-all rounded-lg px-2 py-1" : "h-7 w-7 rounded-full")}>
+                    {name}
+                  </span>
+                  <span className="text-sm text-ivory-50">
+                    {amounts[i] > 0 ? '받을 금액' : amounts[i] < 0 ? '낼 금액' : '정산 없음'}
+                  </span>
                 </span>
-                <span className="text-sm text-ivory-50">
-                  {totals[i] > 0 ? '받을 금액' : totals[i] < 0 ? '낼 금액' : '정산 없음'}
+                <span
+                  className={cn(
+                    'ml-auto max-w-full text-right font-mono font-black tabular-nums [overflow-wrap:anywhere]',
+                    roundDone ? 'text-xl' : 'text-base sm:text-lg',
+                    largeAmounts && 'w-full',
+                    amounts[i] > 0 && 'text-lime-300',
+                    amounts[i] < 0 && 'text-orange-200',
+                    amounts[i] === 0 && 'text-ivory-50/90'
+                  )}
+                >
+                  {formatWon(amounts[i])}
+                  <span className="ml-1 font-sans text-xs font-semibold">원</span>
                 </span>
-              </span>
-              <span
-                className={cn(
-                  'ml-auto max-w-full text-right font-mono text-base font-black tabular-nums [overflow-wrap:anywhere] sm:text-lg',
-                  largeAmounts && 'w-full',
-                  totals[i] > 0 && 'text-lime-300',
-                  totals[i] < 0 && 'text-orange-200',
-                  totals[i] === 0 && 'text-ivory-50/90'
+                {applied && (
+                  <span className="w-full break-keep text-right text-xs tabular-nums text-ivory-50/80">
+                    경기 {formatWon(totals[i])} · 핸디캡 {formatWon(applied.adjustments[i])} · {applied.gross[i]}타
+                  </span>
                 )}
-              >
-                {formatWon(totals[i])}
-                <span className="ml-1 font-sans text-xs font-semibold">원</span>
-              </span>
-            </div>
-          ))}
+              </div>
+            ))}
+          </div>
         </div>
         <p className="mt-2 text-xs leading-snug text-ivory-50/80">
           {balanced ? '+ 받을 금액 · − 낼 금액 · 모든 사람의 합은 0원입니다.' : '금액 합계가 일치하지 않습니다. 정산을 멈추고 기록을 확인하세요.'}
         </p>
+        {usesHandicap && (settlement ? (
+          <>
+            <button type="button" onClick={() => onHandicap(!handicapApplied)}
+              className={cn('mt-3 min-h-12 w-full rounded-xl border text-sm font-black',
+                handicapApplied ? 'border-ivory-50/40 text-ivory-50' : 'border-lime-400 bg-lime-400 text-turf-900')}>
+              {handicapApplied ? '핸디캡 적용 취소' : '핸디캡 적용하고 최종 금액 보기'}
+            </button>
+            <p className="mt-2 break-keep text-xs leading-snug text-ivory-50/80">
+              핸디캡 1타당 {formatPlain(handicapRate)}원 · 두 사람씩 비교해 실제 총타수가 적은 사람이 많은 사람에게 차이만큼 지급합니다. 동점이면 0원입니다.
+            </p>
+          </>
+        ) : <p role="alert" className="mt-2 text-sm font-bold">정산 기록을 확인하세요. 핸디캡을 적용할 수 없습니다.</p>)}
       </section>
-
-      {roundDone && (
-        <section className="rounded-2xl border border-turf-900/10 bg-ivory-50 p-3 text-turf-800 shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <h2 className="text-sm font-black">경기 후 핸디캡</h2>
-            <span className="text-xs font-bold">{handicapRate ? '1타당 ' + formatPlain(handicapRate) + '원' : '0원 · 미사용'}</span>
-          </div>
-          {handicapRate > 0 && (settlement ? (
-            <>
-              <p className="mt-1 text-xs leading-relaxed text-turf-700">
-                두 사람씩 비교해 실제 총타수가 적은 사람이 많은 사람에게 차이만큼 지급합니다. 동점이면 0원입니다.
-              </p>
-              <button type="button" aria-expanded={handicapApplied}
-                onClick={() => onHandicap(!handicapApplied)}
-                className={cn('mt-2 min-h-11 w-full rounded-xl text-sm font-bold',
-                  handicapApplied ? 'border border-turf-600 text-turf-700' : 'bg-turf-600 text-white')}>
-                {handicapApplied ? '핸디캡 적용 취소' : '핸디캡 적용'}
-              </button>
-              <div aria-live="polite">
-                {handicapApplied && (
-                  <div className="mt-3">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <h3 className="text-sm font-black">핸디캡 적용 후 순액</h3>
-                      <span className="rounded-full bg-lime-400/40 px-2 py-1 text-xs font-bold">합계 0원 확인</span>
-                    </div>
-                    <div className="mt-2 space-y-1.5">
-                      {names.map((name,i) => (
-                        <div key={i} className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-turf-500/10 px-3 py-2 text-xs">
-                          <div className="max-w-full break-all">
-                            <strong className="text-sm">{name}</strong> · {settlement.gross[i]}타
-                            <p className="mt-0.5 tabular-nums">조정 {formatWon(settlement.adjustments[i])}원</p>
-                          </div>
-                          <strong className={cn('ml-auto max-w-full text-right text-base tabular-nums [overflow-wrap:anywhere]',
-                            settlement.final[i] < 0 && 'text-clay-600')}>{formatWon(settlement.final[i])}원</strong>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-xs text-turf-700">+ 받을 금액 · − 낼 금액 · 타수 정정 시 자동 재계산</p>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : <p role="alert">정산 기록을 확인하세요. 핸디캡을 적용할 수 없습니다.</p>)}
-        </section>
-      )}
 
       {/* 배수 상태: 최근 저장 홀 / 다음 입력 홀 구분 */}
       <section className="grid grid-cols-2 gap-3">
@@ -259,7 +240,7 @@ export function RoundScreen({
 
       {roundDone && (
         <section className={cn("rounded-2xl border-2 p-4 text-center", saveStatus === 'error' ? 'border-clay-500 bg-ivory-50' : 'border-lime-500 bg-lime-400/20')}>
-          <p className="text-base font-black text-turf-800">라운드 완료! 최종 정산이 위에 표시됩니다.</p>
+          <p className="text-base font-black text-turf-800">라운드 완료</p>
           <p className="mt-1 text-xs font-semibold text-turf-900/70">
             {saveStatus === 'saved'
               ? '이 브라우저에 저장했습니다. 새로고침해도 이어집니다.'

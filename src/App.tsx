@@ -159,11 +159,12 @@ export default function App() {
     if (state.draft.near === 'selected' && !state.names.includes(state.draft.nearPlayer ?? '')) return;
     if (!state.draft.strokes.every(s => s !== null && Number.isInteger(s) && s >= 1 && s <= 20)) return;
     // Lock immediately, before React mounts an already valid all-E next hole.
+    // 저장 버튼이 같은 자리에 남으므로, 무심코 한 번 더 누른 것이 다음 홀로 저장되지 않게 충분히 잠근다.
     setSaveLocked(true);
     unlocking.current = window.setTimeout(() => {
       unlocking.current = null;
       setSaveLocked(false);
-    }, 650);
+    }, 1200);
     document.getElementById('root')?.scrollTo(0, 0);
     const saved: HoleRecord = { ...state.draft, hole: state.holes.length + 1 };
     const holes = [...state.holes, saved];

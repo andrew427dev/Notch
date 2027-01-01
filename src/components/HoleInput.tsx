@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { changeHolePar, setScore, strokeOrNull, formatPlain, type Rates, type HoleRecord, type Par, type Multiplier, type MultiplierMode } from '@/lib/scoring';
 import { FlagIcon } from '@/components/Glyphs';
-import { NearestPicker, ParPicker, MultiplierBadge, overLimitHint } from '@/components/RulesSheet';
+import { NearestPicker, ParPicker, MultiplierBadge, doubleHint } from '@/components/RulesSheet';
 import { StrokeField } from '@/components/StrokeField';
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
   rates: Rates;
   names: string[];
   multMode: MultiplierMode;
+  underParDouble: boolean;
   multiplier: Multiplier | null; // 이 홀에 적용되는 배수. 타수를 모두 확인하기 전이면 null
   multiplierReason: string[]; // 2배가 된 이유 (조건이 없으면 비어 있음)
   onDraftChange: (d: HoleRecord) => void;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** 다음 입력 홀 화면 — 타수 원문을 문자열로 유지, 전체가 1~20 정수일 때만 저장 가능 */
-export function HoleInput({ rates, draft, names, multMode, multiplier, multiplierReason, onDraftChange, onSave, lastHole, saveLocked }: Props) {
+export function HoleInput({ rates, draft, names, multMode, underParDouble, multiplier, multiplierReason, onDraftChange, onSave, lastHole, saveLocked }: Props) {
   const [raws, setRaws] = useState(() => draft.strokes.map(n => n === null ? '' : String(n)));
   function setRaw(i: number, raw: string | null) {
     setRaws(prev => prev.map((s,j) => i === j ? raw ?? '' : s));
@@ -52,17 +53,16 @@ export function HoleInput({ rates, draft, names, multMode, multiplier, multiplie
             <ParPicker value={draft.par} onChange={changePar} compact />
           </div>
         </div>
-        <p className="mt-1 text-xs text-turf-900/70">{lastHole && multMode === 'next' ? '마지막 홀' : overLimitHint(draft.par, multMode)} · 버디는 계산 타수 1타 차감</p>
+        <p className="mt-1 text-xs text-turf-900/70">{lastHole && multMode === 'next' ? '마지막 홀' : doubleHint(draft.par, multMode, underParDouble)} · 버디는 계산 타수 1타 차감</p>
       </section>
 
-      {rates.birdie === 0 && <p className="mt-2 px-1 text-xs font-bold text-turf-700">버디 보너스 0원 · {multMode === 'current' ? '계산 타수 1타 차감과 이 홀 2배는 유지됩니다.' : lastHole ? '계산 타수는 1타 차감합니다.' : '계산 타수 1타 차감과 다음 홀 2배는 유지됩니다.'}</p>}
       {/* 타수 입력 (원문 기반) */}
       <section className="mt-3 rounded-2xl border border-turf-900/10 bg-ivory-50 p-3 shadow-card">
         <h3 className="text-sm font-bold text-turf-800">타수 입력 <span className="ml-2 text-xs text-turf-700">E = 파 {draft.par}타</span></h3>
         <p className="mt-1 text-xs text-turf-700">파를 치면 E로 두세요. 파를 바꾸면 E만 따라 바뀌고 직접 입력한 타수는 그대로입니다.</p>
         <div className="mt-2 space-y-2">
           {names.map((name, i) => (
-            <StrokeField key={name + i} name={name} multMode={multMode} lastHole={lastHole} even={draft.autoPar?.[i]} resetEven={() => setRaw(i, null)}
+            <StrokeField key={name + i} name={name} multMode={multMode} underParDouble={underParDouble} lastHole={lastHole} even={draft.autoPar?.[i]} resetEven={() => setRaw(i, null)}
               raw={draft.autoPar?.[i] ? String(draft.par) : raws[i]} par={draft.par} onChange={raw => setRaw(i, raw)} />
           ))}
         </div>
@@ -95,8 +95,8 @@ export function HoleInput({ rates, draft, names, multMode, multiplier, multiplie
       </button>
       {saveLocked && <span id="hole-save-lock" className="sr-only">연속 저장을 막기 위해 잠시 기다려 주세요.</span>}
       <p className="mt-1 text-center text-xs text-turf-900/70">
-        타당 {formatPlain(rates.unit)}원 · 버디 보너스 {formatPlain(rates.birdie)}원
-        {draft.par === 3 && <> · 니어리스트 보너스 {formatPlain(rates.near)}원</>}
+        타당 {formatPlain(rates.unit)}원{rates.birdie > 0 && <> · 버디 보너스 {formatPlain(rates.birdie)}원</>}
+        {draft.par === 3 && rates.near > 0 && <> · 니어리스트 보너스 {formatPlain(rates.near)}원</>}
       </p>
     </div>
   );

@@ -123,6 +123,7 @@ export default function App() {
       par: v.par,
       totalHoles: v.totalHoles,
       multMode: v.multMode,
+      underParDouble: true,
       draft: makeInitialDraft(1, v.par, v.playerCount),
       holes: [],
     });
@@ -133,9 +134,10 @@ export default function App() {
   // 전체 재계산: 저장된 홀만으로 첫 홀부터 순서대로
   const computed = useMemo(() => {
     if (!state) return null;
-    return computeRound(state.holes, state.names, state.rates, state.multMode ?? 'next');
+    return computeRound(state.holes, state.names, state.rates, state.multMode ?? 'next', state.underParDouble);
   }, [state]);
   const multMode = state?.multMode ?? 'next';
+  const underParDouble = state?.underParDouble ?? false;
 
   const roundDone = !!state && state.holes.length >= state.totalHoles;
   const nextHoleNumber = roundDone ? null : (state?.holes.length ?? 0) + 1;
@@ -143,7 +145,7 @@ export default function App() {
   // 입력 중인 홀에 적용될 배수와 이유. '조건이 나온 홀' 설정에서는 입력 중인 타수로 바로 정해진다.
   // 이때 빠지거나 잘못된 타수가 있으면 배수가 아직 정해지지 않은 것이므로 null로 둔다.
   const nextMult: { multiplier: Multiplier | null; reasons: string[] } = state && multMode === 'current'
-    ? isCompleteHole(state.draft, state.names) ? computeNextMultiplier(state.draft, state.names) : { multiplier: null, reasons: [] }
+    ? isCompleteHole(state.draft, state.names) ? computeNextMultiplier(state.draft, state.names, underParDouble) : { multiplier: null, reasons: [] }
     : computed?.results.length
       ? { multiplier: computed.results[computed.results.length - 1].nextMultiplier, reasons: computed.results[computed.results.length - 1].nextReasons }
       : { multiplier: 1, reasons: [] };
@@ -251,7 +253,7 @@ export default function App() {
               {state.holes.length}/{state.totalHoles}홀
               {storageWarning && <strong className="ml-1 text-clay-600">미보관</strong>}
             </span>
-            <button type="button" onClick={() => setShowRules(true)} className="min-h-9 rounded-lg bg-turf-500/12 px-3 text-xs font-bold text-turf-700">
+            <button type="button" onClick={() => setShowRules(true)} className="min-h-9 rounded-lg bg-turf-500/[0.12] px-3 text-xs font-bold text-turf-700">
               규칙
             </button>
           </div>
@@ -273,6 +275,7 @@ export default function App() {
             saveLocked={saveLocked}
             rates={state.rates}
             multMode={multMode}
+            underParDouble={underParDouble}
             draft={state.draft}
             names={state.names}
             multiplier={nextMult.multiplier}
@@ -314,6 +317,7 @@ export default function App() {
           totalHoles={state.totalHoles}
           rates={state.rates}
           multMode={multMode}
+          underParDouble={underParDouble}
           records={state.holes}
           before={computed}
           holeIndex={editingHoleIndex}
@@ -326,7 +330,7 @@ export default function App() {
         />
       )}
 
-      {showRules && <RulesSheet rates={state.rates} multMode={multMode} onClose={() => setShowRules(false)} />}
+      {showRules && <RulesSheet rates={state.rates} multMode={multMode} underParDouble={underParDouble} onClose={() => setShowRules(false)} />}
 
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-labelledby="reset-title">

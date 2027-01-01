@@ -180,7 +180,7 @@ export function RoundScreen({
       <section className="rounded-2xl border border-turf-900/10 bg-ivory-50 p-3 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-turf-800">점수표</h2>
-          <button type="button" onClick={onRules} aria-haspopup="dialog" className="min-h-11 rounded-lg bg-turf-500/12 px-3 text-xs font-bold text-turf-700">
+          <button type="button" onClick={onRules} aria-haspopup="dialog" className="min-h-11 rounded-lg bg-turf-500/[0.12] px-3 text-xs font-bold text-turf-700">
             규칙 보기
           </button>
         </div>
@@ -204,7 +204,7 @@ export function RoundScreen({
               </thead>
               <tbody>
                 {results.map((r, idx) => (
-                  <tr key={r.hole} className="border-t border-turf-900/8">
+                  <tr key={r.hole} className="border-t border-turf-900/[0.08]">
                     <td className="px-1 py-1">
                       <button
                         type="button"
@@ -216,14 +216,15 @@ export function RoundScreen({
                       </button>
                     </td>
                     <td className="px-0.5 py-1 text-center font-mono">{r.par}</td>
-                    {r.perPlayer.map((p, i) => (
-                      <td key={i} className="px-0.5 py-1 text-center">
+                    {r.perPlayer.map((p, i) => {
+                      const underPar = p.strokes !== null && p.strokes < r.par;
+                      return <td key={i} className="px-0.5 py-1 text-center">
                         <span title={scoreInfo(r.par, p.strokes)?.full}
                           className={cn(
                             'inline-flex min-w-6 items-center justify-center rounded-md px-1 py-0.5 font-mono text-sm font-bold tabular-nums',
-                            p.isBirdie && 'bg-lime-400 text-turf-900',
+                            underPar && 'bg-lime-400 text-turf-900',
                             p.isOverLimit && 'bg-clay-500/15 text-clay-600',
-                            !p.isBirdie && !p.isOverLimit && 'text-turf-900/80'
+                            !underPar && !p.isOverLimit && 'text-turf-900/80'
                           )}
                         >
                           {p.strokes}
@@ -233,13 +234,13 @@ export function RoundScreen({
                         {r.par === 3 && records[idx]?.near === 'selected' && records[idx].nearPlayer === p.name && (
                           <span className="mx-auto mt-0.5 block w-fit rounded bg-turf-700 px-1 py-0.5 text-[10px] font-bold leading-none text-white"><span aria-hidden="true">핀</span><span className="sr-only">니어리스트</span></span>
                         )}
-                      </td>
-                    ))}
+                      </td>;
+                    })}
                     <td className="px-1 py-1 text-center">
                       <span
                         className={cn(
                           'inline-block rounded px-1 py-0.5 font-mono text-xs font-black',
-                          r.multiplier === 2 ? 'bg-clay-600 text-ivory-50' : 'bg-turf-900/8 text-turf-900/70'
+                          r.multiplier === 2 ? 'bg-clay-600 text-ivory-50' : 'bg-turf-900/[0.08] text-turf-900/70'
                         )}
                       >
                         {r.multiplier}
@@ -252,7 +253,7 @@ export function RoundScreen({
           </div>
         )}
         <p className="mt-1.5 text-xs leading-snug text-turf-900/70">
-          <Badge tone="lime">초록</Badge> 버디 · <Badge tone="clay">주황</Badge> 배판 기준 타수 이상 · <b>핀</b> 니어리스트
+          <Badge tone="lime">초록</Badge> 버디 이상 · <Badge tone="clay">주황</Badge> 배판 기준 타수 이상 · <b>핀</b> 니어리스트
         </p>
       </section>
 

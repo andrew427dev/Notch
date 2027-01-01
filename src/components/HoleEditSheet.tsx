@@ -23,6 +23,7 @@ interface Props {
   record: HoleRecord; // 원본(저장값) — 이 화면에서 절대 직접 수정하지 않음
   names: string[];
   multMode: MultiplierMode;
+  underParDouble: boolean;
   multiplier: 1 | 2; // 저장된 기록에서 이 홀에 적용된 배수
   isFirstHole: boolean;
   onApply: (rec: HoleRecord) => void; // '변경 저장' 눌렀을 때만 호출
@@ -30,7 +31,7 @@ interface Props {
 }
 
 /** 이전 홀 정정 화면: 로컬 임시값에서만 편집, 타수는 원문 문자열 유지, 명시적 저장/취소 */
-export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, record, names, multMode, multiplier: savedMultiplier, isFirstHole, onApply, onClose }: Props) {
+export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, record, names, multMode, underParDouble, multiplier: savedMultiplier, isFirstHole, onApply, onClose }: Props) {
   const lastHole = record.hole >= totalHoles;
   const [local, setLocal] = useState<HoleRecord>(() => clone(record));
   const [touched, setTouched] = useState(false);
@@ -45,8 +46,8 @@ export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, r
   }, [record]);
 
   // '조건이 나온 홀' 설정에서는 고친 타수에 따라 이 홀의 배수도 바뀐다.
-  const multiplier = multMode === 'current' ? computeNextMultiplier(local, names).multiplier : savedMultiplier;
-  const preview = useMemo(() => computeHole(local, names, multiplier, rates), [local, names, multiplier, rates]);
+  const multiplier = multMode === 'current' ? computeNextMultiplier(local, names, underParDouble).multiplier : savedMultiplier;
+  const preview = useMemo(() => computeHole(local, names, multiplier, rates, underParDouble), [local, names, multiplier, rates, underParDouble]);
   // 금액이 길면 여섯 열을 가로로 밀어 읽지 않도록 참가자별로 묶는다.
   const useCards = preview.perPlayer.some(p =>
     [p.base, p.bonusNet, p.net].some(value => Math.abs(value) >= 100_000));
@@ -59,8 +60,8 @@ export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, r
 
   const scoreSection = useRef<HTMLElement>(null);
   const comparison = useMemo(() => canSave
-    ? computeRound(records.map((h,i) => i === holeIndex ? local : h), names, rates, multMode)
-    : null, [canSave, records, holeIndex, local, names, rates, multMode]);
+    ? computeRound(records.map((h,i) => i === holeIndex ? local : h), names, rates, multMode, underParDouble)
+    : null, [canSave, records, holeIndex, local, names, rates, multMode, underParDouble]);
   const setRaw = (i: number, raw: string | null) => {
     setTouched(true);
     setRaws(prev => prev.map((s,j) => i === j ? raw ?? '' : s));
@@ -161,7 +162,7 @@ export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, r
                 </thead>
                 <tbody>
                   {preview.perPlayer.map((p, i) => (
-                    <tr key={i} className="border-t border-turf-900/8">
+                    <tr key={i} className="border-t border-turf-900/[0.08]">
                       <td className="px-1.5 py-1.5 font-bold break-all">{p.name}<span className="block break-keep text-[11px] font-semibold text-turf-700">{scoreInfo(local.par,p.strokes)?.title}</span></td>
                       <td className="px-1.5 py-1.5 text-center font-mono">{p.strokes ?? '—'}</td>
                       <td className="px-1.5 py-1.5 text-center font-mono">
@@ -224,7 +225,7 @@ export function HoleEditSheet({ rates, records, totalHoles, before, holeIndex, r
             <h3 className="text-sm font-bold text-turf-800">타수</h3>
             <div className="mt-2 space-y-2">
               {names.map((name, i) => (
-                <StrokeField key={name + i} name={name} multMode={multMode} lastHole={lastHole} even={local.autoPar?.[i]} resetEven={() => setRaw(i, null)}
+                <StrokeField key={name + i} name={name} multMode={multMode} underParDouble={underParDouble} lastHole={lastHole} even={local.autoPar?.[i]} resetEven={() => setRaw(i, null)}
                   raw={local.autoPar?.[i] ? String(local.par) : raws[i]} par={local.par} onChange={raw => setRaw(i, raw)} />
               ))}
             </div>

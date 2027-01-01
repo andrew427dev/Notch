@@ -1,7 +1,10 @@
-import { changeHolePar, DEFAULT_RATES, MIN_PLAYERS, MAX_PLAYERS, isRate, type Rates, type MultiplierMode, isValidStroke, type HoleRecord, type Par } from '@/lib/scoring';
+import { changeHolePar, LEGACY_RATES, MIN_PLAYERS, MAX_PLAYERS, isRate, type Rates, type MultiplierMode, isValidStroke, type HoleRecord, type Par } from '@/lib/scoring';
 export interface RoundState {
   version: 1 | 2; rates: Rates; handicapApplied?: boolean; startedAt: number; savedAt: number; names: string[];
-  par: Par; totalHoles: number; multMode?: MultiplierMode; draft: HoleRecord; holes: HoleRecord[];
+  par: Par; totalHoles: number; multMode?: MultiplierMode;
+  /** 버디 이상이면 모두 배판. 없으면 0.6.1 이하에서 시작한 경기이므로 정확히 1타 적을 때만 배판이다. */
+  underParDouble?: boolean;
+  draft: HoleRecord; holes: HoleRecord[];
 }
 
 // 홀셈에서 이어받은 저장 형식이다. 이름을 바꾸면 저장된 경기를 읽지 못한다.
@@ -33,7 +36,7 @@ export function loadRound() {
         !Array.isArray(holes) || holes.length > n || !holes.every(h => valid(h)) || !valid(draft,true))
       throw Error();
     if (p.version === 1 && p.rates === undefined) {
-      p.rates = { ...DEFAULT_RATES };
+      p.rates = { ...LEGACY_RATES };
       if (draft.strokes.every(x => x === null)) {
         draft.strokes = names.map(() => draft.par);
         draft.autoPar = names.map(() => true);
@@ -42,6 +45,7 @@ export function loadRound() {
     if (!p.rates || !isRate(p.rates.unit) || !isRate(p.rates.birdie) || !isRate(p.rates.near)) throw Error();
     if (p.rates.handicap !== undefined && !isRate(p.rates.handicap)) throw Error();
     if (p.handicapApplied !== undefined && typeof p.handicapApplied !== 'boolean') throw Error();
+    if (p.underParDouble !== undefined && typeof p.underParDouble !== 'boolean') throw Error();
     if (p.handicapApplied && (holes.length !== n || p.rates.handicap === 0)) throw Error();
     p.version = 2;
     if (p.multMode !== 'next' && p.multMode !== 'current') p.multMode = 'next';

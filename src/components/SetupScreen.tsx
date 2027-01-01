@@ -192,7 +192,6 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
           </div>
           {rates ? <p className="mt-2 text-xs text-turf-700">보너스는 상대 한 명당 금액입니다.
               <span className="mt-1 block leading-relaxed">핸디캡은 실제 총타수 차이 1타당 금액입니다. 마지막 홀 저장 후 적용할 수 있어요. 0원은 미사용입니다.</span>
-              {birdie === 0 && <strong className="mt-1 block text-clay-600">버디 보너스가 0원이어도 계산 타수 1타 차감과 {multMode === 'current' ? '이 홀' : '다음 홀'} 2배는 유지됩니다.</strong>}
               {near === 0 && <strong className="mt-1 block">니어리스트 보너스가 0원이면 선정 기록만 남습니다.</strong>}</p>
             : <div id="amount-error" className="mt-2 text-xs font-bold text-clay-600" role="alert">
                 {rateFields.map(([key,label]) => readRate(amounts[key]) === null && (
@@ -208,8 +207,8 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
           <h2 className="text-sm font-bold text-turf-800">경기 설정</h2>
           <div className="mt-2">
             <p className="text-xs font-semibold text-turf-700">홀 수</p>
-            <div className="mt-1.5 grid grid-cols-4 gap-2" role="group" aria-label="홀 수 선택">
-              {[3, 6, 9, 18].map(h => (
+            <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-label="홀 수 선택">
+              {[9, 18].map(h => (
                 <button
                   key={h}
                   type="button"
@@ -281,8 +280,8 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
             </div>
             <p className="mt-1 text-xs text-turf-700">
               {multMode === 'next'
-                ? '버디·과다 타수가 나온 홀의 다음 홀 금액이 2배가 됩니다.'
-                : '버디·과다 타수가 나온 그 홀 금액이 바로 2배가 됩니다.'}
+                ? '버디 이상이나 과다 타수가 나온 홀의 다음 홀 금액이 2배가 됩니다.'
+                : '버디 이상이나 과다 타수가 나온 그 홀 금액이 바로 2배가 됩니다.'}
             </p>
           </div>
         </section>
@@ -317,8 +316,8 @@ export function SetupScreen({ onStart }: { onStart: (v: SetupValues) => void }) 
           {showRules && rates && (
             <div className="animate-slide-up space-y-2 border-t border-turf-900/10 px-4 py-3 text-[13px] leading-relaxed text-turf-900/80">
               <p><b>1타 {formatPlain(rates.unit)}원</b> · 모두를 두 명씩 한 번씩 비교합니다.</p>
-              <p><b>버디</b>(실제 타수가 파보다 정확히 1타 적음): 계산용 타수를 1 더 줄이고, 나머지 각자에게 <b>{formatPlain(rates.birdie)}원</b> 받습니다.</p>
-              <p><b>배수</b>: {multMode === 'next' && '첫 홀 1배. '}홀에 버디가 있거나 파3 {OVER_LIMIT[3]}타·파4 {OVER_LIMIT[4]}타·파5 {OVER_LIMIT[5]}타·파6 {OVER_LIMIT[6]}타 이상이면 {multMode === 'next' ? '다음' : '그'} 홀이 <b>2배</b>(최대, 한 홀만 적용).</p>
+              <p><b>버디</b>(실제 타수가 파보다 정확히 1타 적음): {rates.birdie === 0 ? '계산용 타수를 1 더 줄입니다. 버디 보너스가 0원이어도 타수 보정과 배판은 유지됩니다.' : <>계산용 타수를 1 더 줄이고, 나머지 각자에게 <b>{formatPlain(rates.birdie)}원</b> 받습니다.</>}</p>
+              <p><b>배수</b>: {multMode === 'next' && '첫 홀 1배. '}홀에 버디 이상(버디·이글·알바트로스·콘도르·홀인원)이 있거나 파3 {OVER_LIMIT[3]}타·파4 {OVER_LIMIT[4]}타·파5 {OVER_LIMIT[5]}타·파6 {OVER_LIMIT[6]}타 이상이면 {multMode === 'next' ? '다음' : '그'} 홀이 <b>2배</b>(최대, 한 홀만 적용).</p>
               <p><b>니어리스트</b> · 파3에서 티샷이 그린에 올라간 사람 중 핀에 가장 가까운 한 명이 나머지 참가자에게서 각각 {formatPlain(rates.near)}원을 받습니다. 해당자가 없으면 ‘니어리스트 없음’으로 둡니다.</p>
               <p className="rounded-lg bg-lime-400/20 px-2.5 py-1.5">
                 {playerCount}명 예시 · 첫 홀 파4에서 한 명만 버디, 나머지는 파라면 {multMode === 'current' && '이 홀이 2배가 되어 '}버디를 한 사람은 <b>{formatWon((playerCount - 1) * birdieExample)}원</b>, 나머지 {playerCount - 1}명은 각 <b>{formatWon(-birdieExample)}원</b>입니다.

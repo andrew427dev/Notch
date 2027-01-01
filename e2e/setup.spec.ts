@@ -11,19 +11,27 @@ async function open(page: Page) {
 }
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('holsem.round.v1')!));
 
-test('새 경기의 기본값은 4명, 핸디캡 1,000원, 현재 홀 적용이다', async ({ page }) => {
+test('새 경기의 기본값은 4명, 18홀, 버디 보너스 0원, 핸디캡 1,000원, 현재 홀 적용이다', async ({ page }) => {
   await open(page);
   await expect(button(page, '4명')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('경기 후 핸디캡')).toHaveValue('1,000');
   const modes = page.getByRole('group', { name: '배판 적용 시점 선택' }).getByRole('button');
   await expect(modes).toHaveText(['현재 홀에 적용', '다음 홀에 적용']);
   await expect(modes.first()).toHaveAttribute('aria-pressed', 'true');
+  const holes = page.getByRole('group', { name: '홀 수 선택' }).getByRole('button');
+  await expect(holes).toHaveText(['9홀', '18홀']);
+  await expect(holes.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('버디 보너스')).toHaveValue('0');
+  await expect(page.getByLabel('니어리스트 보너스')).toHaveValue('5,000');
+  await page.getByLabel('버디 보너스').fill('5000');
   await page.getByLabel('경기 후 핸디캡').fill('300');
   await button(page, '기본값 복원').click();
   await expect(page.getByLabel('경기 후 핸디캡')).toHaveValue('1,000');
+  await expect(page.getByLabel('버디 보너스')).toHaveValue('0');
   await button(page, '라운드 시작').click();
   await expect.poll(async () => (await saved(page))?.multMode).toBe('current');
-  expect((await saved(page)).rates.handicap).toBe(1000);
+  expect((await saved(page)).rates).toEqual({ unit: 1000, birdie: 0, near: 5000, handicap: 1000 });
+  expect((await saved(page)).underParDouble).toBe(true);
 });
 
 test('이름 칸은 지우지 않고 바로 입력하고, 입력하지 않으면 기본 이름을 유지한다', async ({ page }) => {
@@ -92,7 +100,7 @@ for (const players of [3, 7, 8]) test(`${players}명 긴 이름으로 시작하�
   const names = Array.from({ length: players }, (_, i) => `가나다라마${i + 1}`);
   for (const [i, name] of names.entries()) await nameField(page, i + 1).fill(name);
   await button(page, '파3').click();
-  await button(page, '3홀').click();
+  await button(page, '9홀').click();
   const fits = async () => expect(await page.evaluate(() => {
     const root = document.getElementById('root')!;
     return Math.max(document.documentElement.scrollWidth - innerWidth, root.scrollWidth - root.clientWidth);

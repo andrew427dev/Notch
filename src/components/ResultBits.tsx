@@ -29,8 +29,8 @@ export function Badge({ children, tone = 'turf' }: { children: React.ReactNode; 
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
         tone === 'turf' && 'bg-turf-500/15 text-turf-700',
         tone === 'lime' && 'bg-lime-400/30 text-turf-800',
-        tone === 'clay' && 'bg-clay-500/12 text-clay-600',
-        tone === 'neutral' && 'bg-turf-900/8 text-turf-800/80'
+        tone === 'clay' && 'bg-clay-500/[0.12] text-clay-600',
+        tone === 'neutral' && 'bg-turf-900/[0.08] text-turf-800/80'
       )}
     >
       {children}

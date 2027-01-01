@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { parseStrokeRaw, scoreInfo, OVER_LIMIT, type MultiplierMode, type Par } from '@/lib/scoring';
+import { parseStrokeRaw, scoreInfo, doublesUnderPar, OVER_LIMIT, type MultiplierMode, type Par } from '@/lib/scoring';
 import { StepperGlyph } from '@/components/Glyphs';
 
 /**
@@ -12,6 +12,7 @@ export function StrokeField({
   even = false,
   lastHole = false,
   multMode,
+  underParDouble,
   resetEven,
   par,
   onChange,
@@ -21,6 +22,7 @@ export function StrokeField({
   even?: boolean;
   lastHole?: boolean;
   multMode: MultiplierMode;
+  underParDouble: boolean;
   resetEven: () => void;
   par: Par;
   onChange: (raw: string) => void;
@@ -31,7 +33,7 @@ export function StrokeField({
   const value: number | null = filled ? parsed.value : null;
   const score = scoreInfo(par, value);
   // 마지막 홀에는 다음 홀이 없지만, 그 홀에 바로 적용하는 설정에서는 마지막 홀도 2배가 된다.
-  const doubles = (multMode === 'current' || !lastHole) && value !== null && (value === par - 1 || value >= OVER_LIMIT[par]);
+  const doubles = (multMode === 'current' || !lastHole) && value !== null && (doublesUnderPar(par, value, underParDouble) || value >= OVER_LIMIT[par]);
   const doublesText = multMode === 'current' ? '이 홀 2배' : '다음 홀 2배';
 
   const step = (delta: number) => {

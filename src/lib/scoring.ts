@@ -4,13 +4,17 @@
  */
 
 export const UNIT = 1_000;
-export const BONUS = 5_000;
+/** 새 경기의 버디 보너스 기본값 */
+export const BIRDIE_BONUS = 0;
+export const NEAR_BONUS = 5_000;
 export type Rates = { unit: number; birdie: number; near: number; handicap?: number };
 /** 새 경기의 경기 후 핸디캡 기본값 */
 export const HANDICAP_RATE = 1_000;
 /** 핸디캡 금액이 저장되지 않은 옛 경기의 금액. 이미 정산한 결과가 바뀌지 않도록 그대로 둔다. */
 export const LEGACY_HANDICAP_RATE = 500;
-export const DEFAULT_RATES: Rates = { unit: UNIT, birdie: BONUS, near: BONUS };
+export const DEFAULT_RATES: Rates = { unit: UNIT, birdie: BIRDIE_BONUS, near: NEAR_BONUS };
+/** 금액이 저장되지 않은 가장 오래된 경기의 금액. 새 기본값을 따라가지 않는다. */
+export const LEGACY_RATES: Rates = { unit: 1_000, birdie: 5_000, near: 5_000 };
 export const MAX_RATE = 9_999_999;
 export function isRate(n: unknown): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= MAX_RATE;
@@ -32,6 +36,14 @@ export type MultiplierMode = 'next' | 'current';
 
 /** 파별 배판 기준 (이 이상이면 2배 조건) */
 export const OVER_LIMIT: Record<Par, number> = { 3: 5, 4: 7, 5: 8, 6: 9 };
+
+/**
+ * 적게 친 타수가 배판 조건인지. 새 규칙(underParDouble)은 버디 이상이면 모두,
+ * 0.6.1 이하에서 시작한 경기의 예전 규칙은 파보다 정확히 1타 적을 때만이다.
+ */
+export function doublesUnderPar(par: Par, strokes: number, underParDouble: boolean): boolean {
+  return underParDouble ? strokes < par : strokes === par - 1;
+}
 
 /** 한 홀의 확정 데이터 */
 export interface HoleRecord {
@@ -148,30 +160,34 @@ export function isCompleteHole(rec: HoleRecord, names: string[]): boolean {
       !!rec.nearPlayer && names.includes(rec.nearPlayer)));
 }
 
-/** 직전 홀 데이터로 다음 홀 배수 산정 */
+/** 한 홀의 타수가 배판 조건을 만드는지 판정. underParDouble을 넘기지 않으면 예전 규칙이다. */
 export function computeNextMultiplier(
   rec: HoleRecord,
-  names: string[]
+  names: string[],
+  underParDouble = false
 ): { multiplier: Multiplier; reasons: string[] } {
   if (!isCompleteHole(rec, names)) return { multiplier: 1, reasons: [] };
   const reasons: string[] = [];
-  let birdie = false;
+  const unders: string[] = [];
   const overs: string[] = [];
 
   rec.strokes.forEach((s, i) => {
     if (s === null) return;
-    if (s === rec.par - 1) birdie = true;
+    if (doublesUnderPar(rec.par, s, underParDouble)) {
+      const title = scoreInfo(rec.par, s)!.title;
+      if (!unders.includes(title)) unders.push(title);
+    }
     if (s >= OVER_LIMIT[rec.par]) overs.push(`${names[i] ?? `참가자 ${i + 1}`}(${s}타)`);
   });
 
-  if (birdie) reasons.push('버디 기록');
+  if (unders.length) reasons.push(`${unders.join('·')} 기록`);
   if (overs.length) reasons.push(`배판 기준 충족 · 파${rec.par} ${OVER_LIMIT[rec.par]}타 이상 · ${overs.join(', ')}`);
 
-  return { multiplier: birdie || overs.length ? MAX_MULTIPLIER : 1, reasons };
+  return { multiplier: unders.length || overs.length ? MAX_MULTIPLIER : 1, reasons };
 }
 
 /** 한 홀 정산 계산 */
-export function computeHole(rec: HoleRecord, names: string[], multiplier: Multiplier, rates: Rates = DEFAULT_RATES): HoleResult {
+export function computeHole(rec: HoleRecord, names: string[], multiplier: Multiplier, rates: Rates = DEFAULT_RATES, underParDouble = false): HoleResult {
   const n = names.length;
   const allFilled = isCompleteHole(rec, names);
 
@@ -230,7 +246,7 @@ export function computeHole(rec: HoleRecord, names: string[], multiplier: Multip
 
   for (const p of perPlayer) p.net = p.base + p.bonusNet;
 
-  const next = computeNextMultiplier(rec, names);
+  const next = computeNextMultiplier(rec, names, underParDouble);
   return {
     hole: rec.hole,
     par: rec.par,
@@ -254,14 +270,15 @@ export function computeRound(
   holes: HoleRecord[],
   names: string[],
   rates: Rates = DEFAULT_RATES,
-  mode: MultiplierMode = 'next'
+  mode: MultiplierMode = 'next',
+  underParDouble = false
 ): RoundComputation {
   const totals = names.map(() => 0);
   const results: HoleResult[] = [];
   let mult: Multiplier = 1;
   for (const rec of holes) {
-    const applied: Multiplier = mode === 'current' ? computeNextMultiplier(rec, names).multiplier : mult;
-    const r = computeHole(rec, names, applied, rates);
+    const applied: Multiplier = mode === 'current' ? computeNextMultiplier(rec, names, underParDouble).multiplier : mult;
+    const r = computeHole(rec, names, applied, rates, underParDouble);
     results.push(r);
     r.perPlayer.forEach((p, i) => (totals[i] += p.net));
     mult = r.nextMultiplier;

@@ -1,8 +1,6 @@
 # Notch · 노치
 
-![버디 스코어를 모티프로 한 시작 화면과 0.4.3의 입력 화면](notch-brand.png)
-
-그림의 입력 화면은 0.4.3입니다. 0.5.0부터 로고와 스플래시만 이어서 씁니다.
+![밝은 모드와 어두운 모드의 시작 화면, 아이보리와 초록을 쓰는 타수 입력 화면](notch-brand.png)
 
 Par 4를 3타로 마치면 버디(−1)다. 노치의 심볼은 스코어카드에서 버디를 표시하는 원, 마이너스 기호, 숫자 1을 닮은 골프 깃대로 구성한다. 깃발 끝에는 V자 눈금을 남겼다. 시작 화면의 4와 3은 브랜드를 설명하는 고정 예시다. 사용자의 라운드나 장부에 쓰지 않는다.
 
@@ -18,8 +16,6 @@ Par 4를 3타로 마치면 버디(−1)다. 노치의 심볼은 스코어카드�
 - [1차 확정 시안](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=52-1117)
 - [Figma 브랜드 원본](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=46-890)
 - [편집 가능한 설치 아이콘](https://www.figma.com/design/lnxy0SuEb4FUmj7i4HYW22?node-id=46-927)
-- [필드 시작 프로토타입](https://www.figma.com/proto/lnxy0SuEb4FUmj7i4HYW22/Notch?node-id=39-1071&starting-point-node-id=39%3A1071)
-- [스크린 시작 프로토타입](https://www.figma.com/proto/lnxy0SuEb4FUmj7i4HYW22/Notch?node-id=39-1075&starting-point-node-id=39%3A1075)
 - [웹 SVG](../public/notch.svg) · [운영 PWA](https://notch-ave.pages.dev/)
 
 웹은 한 SVG의 원과 깃발을 각각 참조해 테마 색과 애니메이션을 적용한다. 설치용 아이콘을 갱신할 때 Figma의 512px 아이콘 프레임을 public/icon-512.png로 내보낸 뒤 Pillow가 설치된 Python으로 scripts/icons.py를 실행하면 180·192px를 생성한다.
